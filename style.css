@@ -631,7 +631,12 @@ body:has(.modal-overlay.active) .badge-dot {
    ========================================================================== */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* 5 KPIs: operações, acumulado, win rate, média e drawdown máximo. Com 5
+     colunas na faixa de 1128px o card fica com ~210px: ícone ao lado do texto
+     deixava ~110px para o texto, e o rótulo quebrava em duas linhas e o valor
+     ("- $520.00") partia no meio. Por isso, nesta grade, o ícone vai para cima
+     do texto (ver `.kpi-grid .kpi-card` abaixo) e o texto ganha a largura toda. */
+  grid-template-columns: repeat(5, 1fr);
   gap: 16px;
   margin-bottom: 24px;
 }
@@ -671,6 +676,23 @@ body:has(.modal-overlay.active) .badge-dot {
      seja, corta fora justamente o 1px em que o fio de luz cobre a borda de
      cima. A barra de progresso, único filho que precisava de recorte, tem o
      `overflow: hidden` dela mesma em `.progress-bar-container`. */
+}
+
+/* Ícone em cima, texto embaixo (ver o comentário de `.kpi-grid`). Os ícones
+   continuam no mesmo Y nos cinco cards — agora porque todos começam no topo. */
+.kpi-grid .kpi-card {
+  grid-template-columns: minmax(0, 1fr);
+  /* `1fr` na linha do texto: sem isso a altura que sobra nos cards mais baixos
+     vai para a linha do ícone e os rótulos descem, desalinhados do Win rate. */
+  grid-template-rows: auto 1fr;
+  gap: 14px;
+}
+.kpi-grid .kpi-card .kpi-icon-wrapper,
+.kpi-grid .kpi-card .kpi-data {
+  align-self: start;
+}
+.kpi-grid .kpi-value {
+  white-space: nowrap;
 }
 
 .kpi-card:hover {

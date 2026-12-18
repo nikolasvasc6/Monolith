@@ -57,6 +57,11 @@ são nomes velhos do mesmo app.
   denominador do win rate** (`takes ÷ (total − zeros)`), mas conta nas operações e na média.
   Sem operação decidida: `—`, não `0%`. Zero exato sai sem sinal e sem cor. Só o win rate tem
   linha de indicador (`3 de 5 vitoriosos`); acumulado e média não.
+- **Drawdown máximo** (5º KPI, Diário = bloco ativo, Dashboard = conta; dez/2026): maior queda
+  em USD do pico do acumulado até um fundo posterior, na ordem bloco/posição, com pico inicial 0
+  (`computeMaxDrawdown`). Não existe em % (o app não guarda saldo). Valor negativo em vermelho,
+  `$0.00` neutro sem queda, nunca verde; sem linha de indicador. Com 5 colunas o ícone do KPI fica
+  **em cima** do texto (`.kpi-grid .kpi-card`): lado a lado o rótulo e o valor quebravam.
 - **Calculadoras** (Forex, Futuros CME, B3, BTC CFD) não persistem e **arredondam para baixo**.
   Forex: XAU/USD e USTEC (1 pip = 0,1 ponto → $0,10/lote) registrados em `INDEX_CFD_SPECS` ou
   `FX_NON_CURRENCY_ASSETS`. Painel de resultado só com risco máximo, valor do pip, lote e risco
@@ -69,7 +74,7 @@ são nomes velhos do mesmo app.
   Dados" apagam **primeiro no banco**, depois no Storage (falha só vai ao console). Export JSON
   não leva imagens.
 - **Ocultar valores:** máscara `•••••` em todo valor sensível do Diário e do Dashboard
-  (acumulado, win rate e indicador, média, gráfico, card, coluna de resultado). "Operações
+  (acumulado, win rate e indicador, média, drawdown, gráfico, card, coluna de resultado). "Operações
   registradas" e "Trades: N" ficam visíveis; a cor take/stop dos cards fica (de propósito).
   Supressão de cor por CSS em `body.valores-ocultos`. Estado no `localStorage`
   (`monolith:valores-ocultos`), não no banco. Duas abas não sincronizam o modo.

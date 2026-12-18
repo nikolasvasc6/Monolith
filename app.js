@@ -108,6 +108,8 @@ function cacheDOM() {
   DOM.kpiAccumulatedCard= document.getElementById('kpi-accumulated');
   DOM.kpiWinrateCard    = document.getElementById('kpi-winrate');
   DOM.kpiAverageCard    = document.getElementById('kpi-average');
+  DOM.valDrawdown       = document.getElementById('val-drawdown');
+  DOM.kpiDrawdownCard   = document.getElementById('kpi-drawdown');
 
   DOM.summaryTradesCount= document.getElementById('summary-trades-count');
   DOM.summaryWinrate    = document.getElementById('summary-winrate');
@@ -128,6 +130,8 @@ function cacheDOM() {
   DOM.dashValWinrate         = document.getElementById('dash-val-winrate');
   DOM.dashIndWinrate         = document.getElementById('dash-ind-winrate');
   DOM.dashValAverage         = document.getElementById('dash-val-average');
+  DOM.dashValDrawdown        = document.getElementById('dash-val-drawdown');
+  DOM.dashKpiDrawdownCard    = document.getElementById('dash-kpi-drawdown');
 
   DOM.btnToggleGrid     = document.getElementById('btn-toggle-grid');
   DOM.btnToggleList     = document.getElementById('btn-toggle-list');
@@ -506,11 +510,51 @@ function computeStats(trades) {
   // null, não 0: bloco sem operação decidida não tem taxa de acerto para mostrar
   const winRate = decided > 0 ? Math.round((winTrades / decided) * 100) : null;
   const average = count > 0 ? (accumulated / count) : 0;
-  return { count, accumulated, winTrades, zeroTrades, decided, winRate, average };
+  const maxDrawdown = computeMaxDrawdown(trades);
+  return { count, accumulated, winTrades, zeroTrades, decided, winRate, average, maxDrawdown };
+}
+
+/**
+ * Drawdown máximo, em USD: a maior queda do resultado acumulado a partir de um
+ * pico até um fundo posterior, na ordem do gráfico (bloco, depois posição).
+ * O pico parte de 0 (início do bloco/conta), então perder logo de cara já
+ * conta. Devolve o valor negativo (ou 0 sem queda). Não há saldo de conta no
+ * app, por isso não existe versão em %.
+ */
+function computeMaxDrawdown(trades) {
+  let acumulado = 0;
+  let pico = 0;
+  let pior = 0;
+  for (const t of trades) {
+    acumulado += t.pnl;
+    if (acumulado > pico) pico = acumulado;
+    const queda = acumulado - pico;
+    if (queda < pior) pior = queda;
+  }
+  // Centavos: a soma em float deixa resíduo (ex.: -80.00000000001).
+  const arredondado = Math.round(pior * 100) / 100;
+  return arredondado === 0 ? 0 : arredondado; // evita -0
+}
+
+/**
+ * Card de drawdown máximo (Diário e Dashboard). Sem linha de indicador, como o
+ * acumulado e a média. Queda sai em vermelho com o card em `loss-trend`; sem
+ * queda (bloco vazio ou só subindo) sai `$0.00` neutro. Nunca fica verde:
+ * drawdown não tem lado bom.
+ */
+function renderDrawdownKPI(valorEl, cardEl, maxDrawdown) {
+  cardEl.classList.remove('win-trend', 'loss-trend');
+  escreverValor(valorEl, formatCurrency(maxDrawdown));
+  if (maxDrawdown < 0) {
+    valorEl.className = 'kpi-value pnl-negative';
+    cardEl.classList.add('loss-trend');
+  } else {
+    valorEl.className = 'kpi-value';
+  }
 }
 
 function updateKPIs(trades) {
-  const { count, accumulated, winTrades, decided, winRate, average } = computeStats(trades);
+  const { count, accumulated, winTrades, decided, winRate, average, maxDrawdown } = computeStats(trades);
 
   DOM.valRegistered.textContent = count;
   DOM.subRegistered.textContent = `/ 35 no bloco`;
@@ -559,6 +603,8 @@ function updateKPIs(trades) {
     DOM.valAverage.className = 'kpi-value pnl-negative';
     DOM.kpiAverageCard.classList.add('loss-trend');
   }
+
+  renderDrawdownKPI(DOM.valDrawdown, DOM.kpiDrawdownCard, maxDrawdown);
 
   DOM.summaryTradesCount.textContent = count;
   escreverValor(DOM.summaryWinrate, winRate === null ? '—' : `${winRate}%`);
@@ -921,7 +967,7 @@ function getAllTrades() {
 function renderDashboard() {
   if (!domReady) return;
   const trades = getAllTrades();
-  const { count, accumulated, winTrades, decided, winRate, average } = computeStats(trades);
+  const { count, accumulated, winTrades, decided, winRate, average, maxDrawdown } = computeStats(trades);
 
   // Cards de KPI da conta
   const totalBlocks = Math.max(1, Object.keys(state.blocks).length);
@@ -966,6 +1012,8 @@ function renderDashboard() {
     DOM.dashValAverage.className = 'kpi-value pnl-negative';
     DOM.dashKpiAverageCard.classList.add('loss-trend');
   }
+
+  renderDrawdownKPI(DOM.dashValDrawdown, DOM.dashKpiDrawdownCard, maxDrawdown);
 
   // Resumo do card do gráfico
   DOM.dashSummaryTradesCount.textContent = count;
