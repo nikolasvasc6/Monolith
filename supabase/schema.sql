@@ -223,6 +223,13 @@ create policy "plans_delete_own"
   on public.trading_plans for delete
   using (auth.uid() = user_id);
 
+-- Conta de mesa proprietária (dez/2026): tamanho da conta e drawdown máximo
+-- permitido, em %, para o card de drawdown mostrar quanto falta até o limite.
+-- Nulos = não informado.
+alter table public.trading_plans
+  add column if not exists account_size     numeric(18,2),
+  add column if not exists max_drawdown_pct numeric(6,2);
+
 -- ----------------------------------------------------------------------------
 -- 8. Imagens por operação
 --    Os caminhos ficam na linha do trade; os arquivos, no bucket trade-images.

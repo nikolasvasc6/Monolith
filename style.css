@@ -2503,7 +2503,7 @@ textarea:focus {
    reescreve className a cada render e apagaria qualquer ajuste feito em JS.
    ========================================================================== */
 body.valores-ocultos :is(.kpi-value, .table-pnl):is(.pnl-positive, .pnl-negative),
-body.valores-ocultos :is(#summary-pl, #dash-summary-pl) {
+body.valores-ocultos :is(#summary-pl, #dash-summary-pl, #dash-ind-drawdown) {
   color: var(--text-secondary) !important;
 }
 

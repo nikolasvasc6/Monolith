@@ -57,10 +57,12 @@ são nomes velhos do mesmo app.
   denominador do win rate** (`takes ÷ (total − zeros)`), mas conta nas operações e na média.
   Sem operação decidida: `—`, não `0%`. Zero exato sai sem sinal e sem cor. Só o win rate tem
   linha de indicador (`3 de 5 vitoriosos`); acumulado e média não.
-- **Drawdown máximo** (5º KPI, Diário = bloco ativo, Dashboard = conta; dez/2026): maior queda
-  em USD do pico do acumulado até um fundo posterior, na ordem bloco/posição, com pico inicial 0
-  (`computeMaxDrawdown`). Não existe em % (o app não guarda saldo). Valor negativo em vermelho,
-  `$0.00` neutro sem queda, nunca verde; sem linha de indicador. Com 5 colunas o ícone do KPI fica
+- **Drawdown máximo** (5º KPI, Diário = bloco ativo, Dashboard = conta; dez/2026): **estático**,
+  como nas mesas proprietárias: o ponto mais baixo do acumulado abaixo do início (0), na ordem
+  bloco/posição (`computeMaxDrawdown`). **Não** é a queda desde o topo (trailing; foi a 1ª versão
+  e o Nikolas recusou). Valor negativo em vermelho, `$0.00` neutro, nunca verde. Só o do
+  Dashboard tem linha de indicador: "Faltam $X do limite de $Y", com limite = tamanho da conta ×
+  % do Plano Operacional (`account_size`, `max_drawdown_pct` em `trading_plans`). Com 5 colunas o ícone do KPI fica
   **em cima** do texto (`.kpi-grid .kpi-card`): lado a lado o rótulo e o valor quebravam.
 - **Calculadoras** (Forex, Futuros CME, B3, BTC CFD) não persistem e **arredondam para baixo**.
   Forex: XAU/USD e USTEC (1 pip = 0,1 ponto → $0,10/lote) registrados em `INDEX_CFD_SPECS` ou
@@ -78,6 +80,9 @@ são nomes velhos do mesmo app.
   registradas" e "Trades: N" ficam visíveis; a cor take/stop dos cards fica (de propósito).
   Supressão de cor por CSS em `body.valores-ocultos`. Estado no `localStorage`
   (`monolith:valores-ocultos`), não no banco. Duas abas não sincronizam o modo.
+
+- **Cache:** `index.html` carrega `style.css`, `auth.css` e `app.js` com `?v=...`. Mudou CSS ou
+  JS? Suba a versão, senão o navegador junta HTML novo com CSS/JS velhos.
 
 ## Convenções de código e layout
 

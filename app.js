@@ -132,6 +132,7 @@ function cacheDOM() {
   DOM.dashValAverage         = document.getElementById('dash-val-average');
   DOM.dashValDrawdown        = document.getElementById('dash-val-drawdown');
   DOM.dashKpiDrawdownCard    = document.getElementById('dash-kpi-drawdown');
+  DOM.dashIndDrawdown        = document.getElementById('dash-ind-drawdown');
 
   DOM.btnToggleGrid     = document.getElementById('btn-toggle-grid');
   DOM.btnToggleList     = document.getElementById('btn-toggle-list');
@@ -394,6 +395,8 @@ const PLAN_FIELDS = {
   weeklyStop:        'plan-weekly-stop',
   riskPerTrade:      'plan-risk-per-trade',
   maxDailyRisk:      'plan-max-daily-risk',
+  accountSize:       'plan-account-size',
+  maxDrawdownPct:    'plan-max-drawdown-pct',
   setup1Name:        'plan-setup1-name',
   setup1Description: 'plan-setup1-desc',
   setup2Name:        'plan-setup2-name',
@@ -403,7 +406,7 @@ const PLAN_FIELDS = {
   noTradeRules:      'plan-no-trade-rules'
 };
 
-const PLAN_NUMERIC_KEYS = ['dailyStop', 'weeklyStop', 'riskPerTrade', 'maxDailyRisk'];
+const PLAN_NUMERIC_KEYS = ['dailyStop', 'weeklyStop', 'riskPerTrade', 'maxDailyRisk', 'accountSize', 'maxDrawdownPct'];
 
 function renderPlanForm() {
   if (!domReady || !state.plan) return;
@@ -440,6 +443,7 @@ async function handleSavePlan() {
   try {
     await savePlan(currentUser.id, plan);
     state.plan = plan;
+    renderDashboard(); // o card de drawdown usa conta e % do plano
     toast('Plano operacional salvo.', 'success');
   } catch (err) {
     toast(err.message, 'error');
@@ -515,21 +519,18 @@ function computeStats(trades) {
 }
 
 /**
- * Drawdown máximo, em USD: a maior queda do resultado acumulado a partir de um
- * pico até um fundo posterior, na ordem do gráfico (bloco, depois posição).
- * O pico parte de 0 (início do bloco/conta), então perder logo de cara já
- * conta. Devolve o valor negativo (ou 0 sem queda). Não há saldo de conta no
- * app, por isso não existe versão em %.
+ * Drawdown máximo ESTÁTICO, em USD (decisão do Nikolas, dez/2026, o modelo das
+ * mesas proprietárias): o ponto mais baixo do resultado acumulado abaixo do
+ * início (0), na ordem do gráfico (bloco, depois posição). Não é a queda desde
+ * o topo (trailing): lucro acumulado não sobe o piso. Devolve o valor negativo,
+ * ou 0 se o acumulado nunca ficou abaixo do início.
  */
 function computeMaxDrawdown(trades) {
   let acumulado = 0;
-  let pico = 0;
   let pior = 0;
   for (const t of trades) {
     acumulado += t.pnl;
-    if (acumulado > pico) pico = acumulado;
-    const queda = acumulado - pico;
-    if (queda < pior) pior = queda;
+    if (acumulado < pior) pior = acumulado;
   }
   // Centavos: a soma em float deixa resíduo (ex.: -80.00000000001).
   const arredondado = Math.round(pior * 100) / 100;
@@ -550,6 +551,30 @@ function renderDrawdownKPI(valorEl, cardEl, maxDrawdown) {
     cardEl.classList.add('loss-trend');
   } else {
     valorEl.className = 'kpi-value';
+  }
+}
+
+/**
+ * Linha do card de drawdown no Dashboard: quanto falta até o limite da conta
+ * (tamanho × % do Plano Operacional). Só no Dashboard, porque o limite da mesa
+ * vale para a conta inteira, não para um bloco.
+ */
+function renderDrawdownLimit(maxDrawdown) {
+  const plano = state.plan || {};
+  const conta = plano.accountSize;
+  const pct = plano.maxDrawdownPct;
+  DOM.dashIndDrawdown.classList.remove('pnl-negative');
+  if (!(conta > 0) || !(pct > 0)) {
+    escreverValor(DOM.dashIndDrawdown, 'Defina a conta no Plano Operacional');
+    return;
+  }
+  const limite = Math.round(conta * pct) / 100;
+  const restante = Math.round((limite + maxDrawdown) * 100) / 100;
+  if (restante > 0) {
+    escreverValor(DOM.dashIndDrawdown, `Faltam ${formatCurrency(restante)} do limite de ${formatCurrency(limite)}`);
+  } else {
+    escreverValor(DOM.dashIndDrawdown, `Limite de ${formatCurrency(limite)} atingido`);
+    DOM.dashIndDrawdown.classList.add('pnl-negative');
   }
 }
 
@@ -1014,6 +1039,7 @@ function renderDashboard() {
   }
 
   renderDrawdownKPI(DOM.dashValDrawdown, DOM.dashKpiDrawdownCard, maxDrawdown);
+  renderDrawdownLimit(maxDrawdown);
 
   // Resumo do card do gráfico
   DOM.dashSummaryTradesCount.textContent = count;
