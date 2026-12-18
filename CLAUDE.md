@@ -26,6 +26,7 @@ são nomes velhos do mesmo app.
 | `js/image-processing.js`, `js/ui/lightbox.js` | Compressão para WebP e visualização das imagens |
 | `js/ui/ocultar-valores.js` | Modo privacidade (máscara `•••••`) |
 | `js/data-local.js` | `dataLocalISO()` |
+| `js/contexto.js` | Listas e normalização do contexto da operação (horário, setup, emoção, plano) |
 | `style.css`, `auth.css` | Estilos, tema dark/light |
 | `supabase/schema.sql` | Schema idempotente (tabelas, triggers, RLS, realtime) |
 
@@ -35,6 +36,10 @@ são nomes velhos do mesmo app.
   (`take`/`stop`/`zero`), `pnl numeric(18,2)`, `trade_date`, `notes`, `images` (jsonb, até 10),
   `risk_reward numeric(6,2)` **nullable** (só o lado do retorno para risco 1: `3` = 3:1; nulo =
   não informado, nunca zero). Índice único `(user_id, block_index, position)` garante 35 por bloco.
+  **Contexto** (dez/2026, todos nullable): `entry_time time`, `setup text` (nome do setup do
+  Plano na hora do registro, ou `Fora do plano`), `emotion` (`calmo`/`confiante`/`ansioso`/
+  `impaciente`/`medo`/`recuperar`/`cansado`), `followed_plan` (`sim`/`parcial`/`nao`). Listas e
+  normalização em `js/contexto.js`, espelhando as constraints do schema.
 - **`user_preferences`:** `user_id`, `active_block_index`, `theme`. Linha criada por trigger
   no cadastro (`handle_new_user`); `updated_at` automático.
 - **RLS:** cada usuário só vê os próprios dados. Realtime nas duas tabelas.
@@ -64,6 +69,13 @@ são nomes velhos do mesmo app.
   Dashboard tem linha de indicador: "Faltam $X do limite de $Y", com limite = tamanho da conta ×
   % do Plano Operacional (`account_size`, `max_drawdown_pct` em `trading_plans`). Com 5 colunas o ícone do KPI fica
   **em cima** do texto (`.kpi-grid .kpi-card`): lado a lado o rótulo e o valor quebravam.
+- **Análise por contexto** (aba própria, dez/2026): resultado da conta por segmento, com filtro
+  de período e ativo. Fase 1: ativo e dia da semana; fase 2: horário, setup e emoção; fase 3: mapa
+  de calor dia × horário e cartões de melhor/pior contexto. Mesmas regras dos KPIs (0x0 fora do
+  win rate). Grupo com menos de 5 trades fica esmaecido. Expectativa em R só com trades que têm
+  R:R (take = +R:R, stop = −1R, 0x0 = 0R). No modal, horário nasce com a hora atual só ao
+  registrar; editar operação antiga não inventa contexto. Emoção e "seguiu o plano?" são botões
+  que desmarcam ao clicar de novo (campos opcionais).
 - **Calculadoras** (Forex, Futuros CME, B3, BTC CFD) não persistem e **arredondam para baixo**.
   Forex: XAU/USD e USTEC (1 pip = 0,1 ponto → $0,10/lote) registrados em `INDEX_CFD_SPECS` ou
   `FX_NON_CURRENCY_ASSETS`. Painel de resultado só com risco máximo, valor do pip, lote e risco

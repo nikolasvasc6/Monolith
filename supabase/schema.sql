@@ -312,3 +312,35 @@ alter table public.trades add constraint trades_type_check
 alter table public.trades drop constraint if exists trades_zero_sem_valor;
 alter table public.trades add constraint trades_zero_sem_valor
   check (type <> 'zero' or pnl = 0);
+
+-- ----------------------------------------------------------------------------
+-- 11. Contexto da operação (Análise por contexto, dez/2026)
+--     Quatro campos opcionais que dizem EM QUE SITUAÇÃO o trade aconteceu,
+--     para comparar resultados por horário, setup, emoção e disciplina.
+--     Todos nullable: as operações antigas não têm esse dado e entram na
+--     análise como "sem contexto" (null), nunca como um valor inventado.
+--     - entry_time:    horário local de entrada (sem fuso, como trade_date)
+--     - setup:         nome do setup na hora do registro (vem do Plano
+--                      Operacional) ou 'Fora do plano'. Texto, não id: o
+--                      histórico continua legível se o plano mudar depois.
+--     - emotion:       estado emocional ao entrar (lista fechada abaixo)
+--     - followed_plan: se seguiu o plano: sim / parcial / nao
+-- ----------------------------------------------------------------------------
+alter table public.trades
+  add column if not exists entry_time    time,
+  add column if not exists setup         text,
+  add column if not exists emotion       text,
+  add column if not exists followed_plan text;
+
+alter table public.trades drop constraint if exists trades_setup_tamanho;
+alter table public.trades add constraint trades_setup_tamanho
+  check (setup is null or char_length(setup) between 1 and 80);
+
+alter table public.trades drop constraint if exists trades_emotion_valida;
+alter table public.trades add constraint trades_emotion_valida
+  check (emotion is null or emotion in
+    ('calmo','confiante','ansioso','impaciente','medo','recuperar','cansado'));
+
+alter table public.trades drop constraint if exists trades_followed_plan_valido;
+alter table public.trades add constraint trades_followed_plan_valido
+  check (followed_plan is null or followed_plan in ('sim','parcial','nao'));

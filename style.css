@@ -2072,6 +2072,7 @@ body.light-theme .input-with-icon select {
 
 .calc-card-result,
 .card-chart-container,
+.card-analise,
 .kpi-card {
   background: linear-gradient(165deg, var(--bg-card) 0%, var(--surface-1) 100%);
   position: relative;
@@ -2090,6 +2091,7 @@ body.light-theme .input-with-icon select {
    24%. Agora a borda aparece só nas pontas, onde o fio já desvaneceu. */
 .calc-card-result::before,
 .card-chart-container::before,
+.card-analise::before,
 .kpi-card::before {
   content: '';
   position: absolute;
@@ -2502,7 +2504,7 @@ textarea:focus {
    e o realce de tendência do card fica suspenso. Precisa ser CSS: updateKPIs
    reescreve className a cada render e apagaria qualquer ajuste feito em JS.
    ========================================================================== */
-body.valores-ocultos :is(.kpi-value, .table-pnl):is(.pnl-positive, .pnl-negative),
+body.valores-ocultos :is(.kpi-value, .table-pnl, .analise-tabela td):is(.pnl-positive, .pnl-negative),
 body.valores-ocultos :is(#summary-pl, #dash-summary-pl, #dash-ind-drawdown) {
   color: var(--text-secondary) !important;
 }
@@ -2834,4 +2836,266 @@ body.light-theme .plan-card .form-group select {
   .lightbox-fechar   { top: 12px; right: 12px; }
   .lightbox-anterior { left: 8px; }
   .lightbox-proxima  { right: 8px; }
+}
+
+/* ==========================================================================
+   CONTEXTO DA OPERAÇÃO (modal)
+   Horário, setup, "seguiu o plano?" e emoção: todos opcionais. Ficam abaixo
+   da fileira principal, em grid próprio, para não mexer nas colunas dela.
+   ========================================================================== */
+.modal-contexto {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  gap: 0 16px;
+  flex-shrink: 0;
+}
+
+.modal-contexto-emocao {
+  grid-column: 1 / -1;
+}
+
+/* Rótulo de grupo que não é <label> (os botões não são um campo único) */
+.form-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  letter-spacing: 0.2px;
+}
+
+.chips-emocao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip-emocao {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  font-family: var(--font-secondary);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.seletor-segmentado {
+  display: inline-flex;
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.segmento-opcao {
+  flex: 1;
+  padding: 11px 8px;
+  border: none;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  font-family: var(--font-secondary);
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.segmento-opcao + .segmento-opcao {
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.chip-emocao:hover,
+.segmento-opcao:hover {
+  color: var(--text-active);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.chip-emocao[aria-checked="true"],
+.segmento-opcao[aria-checked="true"] {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+  font-weight: 600;
+}
+
+.chip-emocao:focus-visible,
+.segmento-opcao:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+  .modal-contexto {
+    grid-template-columns: 1fr;
+  }
+}
+
+body.light-theme .chip-emocao,
+body.light-theme .segmento-opcao {
+  border-color: rgba(0, 0, 0, 0.15);
+  background: rgba(0, 0, 0, 0.03);
+}
+
+body.light-theme .seletor-segmentado {
+  border-color: rgba(0, 0, 0, 0.15);
+}
+
+body.light-theme .chip-emocao[aria-checked="true"],
+body.light-theme .segmento-opcao[aria-checked="true"] {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+/* ==========================================================================
+   ANÁLISE POR CONTEXTO
+   O fundo do card vem do PAINEL EM DEGRADÊ (sem background-color aqui).
+   ========================================================================== */
+.analise-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.analise-filtro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 180px;
+}
+
+.analise-filtro span {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.analise-filtro select {
+  padding: 10px 12px;
+  background-color: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--radius-md);
+  color: var(--text-active);
+  font-family: var(--font-secondary);
+  font-size: 0.88rem;
+  font-weight: 500;
+  outline: none;
+  cursor: pointer;
+}
+
+.analise-filtro select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-glow);
+}
+
+.analise-filtro select option {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+}
+
+body.light-theme .analise-filtro select {
+  background-color: #fff;
+  border-color: rgba(0, 0, 0, 0.15);
+}
+
+.card-analise {
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 40px;
+}
+
+.analise-abas {
+  display: flex;
+  gap: 4px;
+  padding: 12px 16px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.analise-aba {
+  padding: 10px 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--text-secondary);
+  font-family: var(--font-primary);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  margin-bottom: -1px;
+}
+
+.analise-aba:hover {
+  color: var(--text-active);
+}
+
+.analise-aba.active {
+  color: var(--text-active);
+  font-weight: 700;
+  border-bottom-color: var(--color-primary);
+}
+
+.analise-tabela-wrap {
+  overflow-x: auto;
+}
+
+.analise-tabela th {
+  background-color: transparent;
+}
+
+.analise-tabela .num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.analise-tabela td:first-child {
+  color: var(--text-active);
+  font-weight: 600;
+}
+
+.analise-col-barra {
+  width: 22%;
+  min-width: 120px;
+}
+
+.analise-barra {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.analise-barra.positiva { background: var(--color-success); }
+.analise-barra.negativa { background: var(--color-danger); }
+.analise-barra.neutra   { background: var(--text-muted); }
+
+/* Amostra pequena: a linha fica, mas não pode parecer conclusão */
+.analise-amostra-pequena td,
+.analise-linha-vazia td {
+  opacity: 0.45;
+}
+
+.analise-vazio {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 32px 20px !important;
+}
+
+.analise-nota {
+  padding: 14px 20px 18px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  border-top: 1px solid var(--border-light);
+}
+
+/* Tamanho da barra também é valor: some no modo oculto */
+body.valores-ocultos .analise-barra {
+  visibility: hidden;
 }

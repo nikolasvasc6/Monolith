@@ -21,8 +21,8 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=drawdown-2">
-  <link rel="stylesheet" href="auth.css?v=drawdown-2">
+  <link rel="stylesheet" href="style.css?v=contexto-1">
+  <link rel="stylesheet" href="auth.css?v=contexto-1">
 </head>
 <body>
 
@@ -88,6 +88,12 @@
             <a href="#" class="nav-item" data-tab="dashboard">
               <i data-lucide="layout-dashboard"></i>
               <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item" data-tab="analise-contexto">
+              <i data-lucide="scan-search"></i>
+              <span>Análise por contexto</span>
             </a>
           </li>
           <li>
@@ -292,6 +298,64 @@
       </section>
 
       <!-- Conteúdo das Páginas (Selecionável via Menu) -->
+      <!-- ANÁLISE POR CONTEXTO: resultado da conta quebrado por segmento -->
+      <section class="page-section" id="page-analise-contexto">
+
+        <div class="page-header">
+          <div class="page-title-area">
+            <h1>Análise por contexto</h1>
+            <p id="analise-subtitulo">Onde você ganha e onde perde dinheiro</p>
+          </div>
+          <div class="page-header-actions">
+            <button id="btn-ocultar-valores-analise" class="btn-ocultar-valores" title="Ocultar valores" aria-label="Ocultar valores">
+              <i data-lucide="eye-off"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="analise-filtros">
+          <label class="analise-filtro">
+            <span>Período</span>
+            <select id="analise-periodo">
+              <option value="tudo">Toda a conta</option>
+              <option value="30">Últimos 30 dias</option>
+              <option value="90" selected>Últimos 90 dias</option>
+              <option value="180">Últimos 180 dias</option>
+            </select>
+          </label>
+          <label class="analise-filtro">
+            <span>Ativo</span>
+            <select id="analise-ativo">
+              <option value="">Todos</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="card-analise">
+          <div class="analise-abas" role="tablist">
+            <button type="button" class="analise-aba active" role="tab" aria-selected="true" data-segmento="ativo">Ativo</button>
+            <button type="button" class="analise-aba" role="tab" aria-selected="false" data-segmento="dia">Dia da semana</button>
+          </div>
+          <div class="analise-tabela-wrap">
+            <table class="trades-table analise-tabela">
+              <thead>
+                <tr>
+                  <th id="analise-col-segmento">Ativo</th>
+                  <th class="num">Trades</th>
+                  <th class="num">Win rate</th>
+                  <th class="num">Resultado</th>
+                  <th class="num">Média</th>
+                  <th class="num" title="Média em múltiplos do risco, só com trades que têm Risco/Retorno informado">Expect.</th>
+                  <th class="analise-col-barra" aria-hidden="true"></th>
+                </tr>
+              </thead>
+              <tbody id="analise-corpo"></tbody>
+            </table>
+          </div>
+          <p class="analise-nota">Grupos com menos de 5 trades aparecem esmaecidos: amostra pequena demais para conclusão. Expectativa em R usa só os trades com Risco/Retorno informado (take = +R:R, stop = −1R, 0x0 = 0R).</p>
+        </div>
+      </section>
+
       <section class="page-section active" id="page-trading-journal">
         
         <!-- Título do Diário -->
@@ -1010,6 +1074,37 @@
             </div>
           </div>
 
+          <!-- Contexto da operação: tudo opcional, alimenta a Análise por contexto -->
+          <div class="modal-contexto">
+            <div class="form-group">
+              <label for="trade-entry-time">Horário de entrada</label>
+              <div class="input-with-icon">
+                <i data-lucide="clock"></i>
+                <input type="time" id="trade-entry-time">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="trade-setup">Setup</label>
+              <div class="input-with-icon">
+                <i data-lucide="crosshair"></i>
+                <select id="trade-setup">
+                  <option value="">Não informado</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <span class="form-label" id="trade-plano-rotulo">Seguiu o plano?</span>
+              <div class="seletor-segmentado" id="trade-followed-plan" role="radiogroup" aria-labelledby="trade-plano-rotulo"></div>
+            </div>
+
+            <div class="form-group modal-contexto-emocao">
+              <span class="form-label" id="trade-emocao-rotulo">Como você estava ao entrar?</span>
+              <div class="chips-emocao" id="trade-emotion" role="radiogroup" aria-labelledby="trade-emocao-rotulo"></div>
+            </div>
+          </div>
+
           <div class="form-group form-group-notes">
             <label for="trade-notes">Observações / Anotações (Opcional)</label>
             <textarea id="trade-notes" rows="3" placeholder="Descreva seu racional, contexto do trade, emoções, erros ou acertos..."></textarea>
@@ -1054,6 +1149,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=drawdown-2"></script>
+  <script type="module" src="./app.js?v=contexto-1"></script>
 </body>
 </html>

@@ -54,6 +54,11 @@ import {
   MASCARA,
   MASCARA_CURTA
 } from './js/ui/ocultar-valores.js';
+import {
+  EMOCOES,
+  SEGUIU_PLANO,
+  SETUP_FORA_DO_PLANO
+} from './js/contexto.js';
 
 // ==========================================================================
 // CONSTANTES & ESTADO
@@ -95,6 +100,13 @@ function cacheDOM() {
   DOM.pageBtcCalc       = document.getElementById('page-btc-calc');
   DOM.pageTradingPlan   = document.getElementById('page-trading-plan');
   DOM.pageDashboard     = document.getElementById('page-dashboard');
+  DOM.pageAnalise       = document.getElementById('page-analise-contexto');
+  DOM.analiseSubtitulo  = document.getElementById('analise-subtitulo');
+  DOM.analisePeriodo    = document.getElementById('analise-periodo');
+  DOM.analiseAtivo      = document.getElementById('analise-ativo');
+  DOM.analiseAbas       = document.querySelectorAll('.analise-aba');
+  DOM.analiseColSegmento= document.getElementById('analise-col-segmento');
+  DOM.analiseCorpo      = document.getElementById('analise-corpo');
 
   DOM.userEmailEl       = document.getElementById('header-user-email');
 
@@ -156,6 +168,10 @@ function cacheDOM() {
   DOM.tradeDate         = document.getElementById('trade-date');
   DOM.tradeNotes        = document.getElementById('trade-notes');
   DOM.tradeRR           = document.getElementById('trade-rr');
+  DOM.tradeEntryTime    = document.getElementById('trade-entry-time');
+  DOM.tradeSetup        = document.getElementById('trade-setup');
+  DOM.tradeEmotion      = document.getElementById('trade-emotion');
+  DOM.tradeFollowedPlan = document.getElementById('trade-followed-plan');
   DOM.tradeImagesStrip  = document.getElementById('trade-images-strip');
   DOM.tradeImageInput   = document.getElementById('trade-image-input');
   DOM.btnAddImage       = document.getElementById('btn-add-image');
@@ -174,6 +190,7 @@ function cacheDOM() {
   DOM.btnThemeToggle    = document.getElementById('btn-theme-toggle');
   DOM.btnOcultarValores     = document.getElementById('btn-ocultar-valores');
   DOM.btnOcultarValoresDash = document.getElementById('btn-ocultar-valores-dash');
+  DOM.btnOcultarValoresAnalise = document.getElementById('btn-ocultar-valores-analise');
   DOM.btnLogout         = document.getElementById('btn-logout');
   DOM.planForm          = document.getElementById('plan-form');
   DOM.btnSavePlan       = document.getElementById('btn-save-plan');
@@ -494,6 +511,7 @@ function renderApp() {
   if (journalChartInstance) journalChartInstance.destroy();
   journalChartInstance = renderChart(DOM.canvasChart, blockTrades);
   renderDashboard();
+  renderAnaliseContexto();
 
   if (currentView === 'grid') renderGridView(blockTrades);
   else                        renderListView(blockTrades);
@@ -1058,6 +1076,237 @@ function renderDashboard() {
 }
 
 // ==========================================================================
+// ANÁLISE POR CONTEXTO
+// ==========================================================================
+// Quebra o resultado da conta por segmento (ativo, dia da semana; horário,
+// setup e emoção entram na fase 2) para achar o que rende e o que custa.
+// Mesmas regras de domínio dos KPIs: o 0x0 conta em trades e na média, mas
+// fica fora do denominador do win rate.
+
+/** Abaixo disto o grupo aparece esmaecido: amostra pequena para conclusão. */
+const AMOSTRA_MINIMA = 5;
+
+const DIAS_DA_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+/** Ordem de exibição: semana útil primeiro, fim de semana só se houver trade. */
+const ORDEM_DIAS = [1, 2, 3, 4, 5, 6, 0];
+
+let segmentoAnalise = 'ativo';
+
+/** 'YYYY-MM-DD' → dia da semana local (0 = domingo). Sem UTC, como a data do trade. */
+function diaDaSemana(isoData) {
+  const [a, m, d] = String(isoData).split('-').map(Number);
+  if (!a || !m || !d) return null;
+  return new Date(a, m - 1, d).getDay();
+}
+
+/** Data local de N dias atrás em 'YYYY-MM-DD' (comparável como texto com trade.date). */
+function dataLocalMenosDias(dias) {
+  const d = new Date();
+  d.setDate(d.getDate() - dias);
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+/**
+ * Resultado de um trade em múltiplos do risco, ou null quando não dá para
+ * saber: sem R:R informado o take não tem tamanho em R. Take = +R:R,
+ * stop = −1R (perdeu o risco), 0x0 = 0R.
+ */
+function resultadoEmR(trade) {
+  if (trade.riskReward === null || trade.riskReward === undefined) return null;
+  if (trade.type === 'zero') return 0;
+  if (trade.type === 'stop') return -1;
+  return Number(trade.riskReward);
+}
+
+function estatisticasDoGrupo(trades) {
+  const base = computeStats(trades);
+  const rs = trades.map(resultadoEmR).filter((r) => r !== null);
+  const expectativa = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : null;
+  return { ...base, expectativa, comR: rs.length };
+}
+
+function formatR(valor) {
+  if (valor === null) return '—';
+  const txt = Math.abs(valor).toFixed(2).replace('.', ',');
+  if (Math.abs(valor) < 0.005) return '0,00R';
+  return `${valor > 0 ? '+' : '-'}${txt}R`;
+}
+
+function tradesDoFiltroDeAnalise() {
+  let trades = getAllTrades();
+  const periodo = DOM.analisePeriodo.value;
+  if (periodo !== 'tudo') {
+    const corte = dataLocalMenosDias(Number(periodo));
+    trades = trades.filter((t) => t.date >= corte);
+  }
+  const ativo = DOM.analiseAtivo.value;
+  if (ativo) trades = trades.filter((t) => normalizaAtivo(t.asset) === ativo);
+  return trades;
+}
+
+function normalizaAtivo(asset) {
+  return String(asset || '').trim().toUpperCase() || '(sem ativo)';
+}
+
+/** Lista de ativos do filtro: todos os da conta, preservando a escolha atual. */
+function atualizarOpcoesDeAtivo() {
+  const escolhido = DOM.analiseAtivo.value;
+  const ativos = [...new Set(getAllTrades().map((t) => normalizaAtivo(t.asset)))].sort();
+  DOM.analiseAtivo.innerHTML = '<option value="">Todos</option>' +
+    ativos.map((a) => `<option value="${escapeHTML(a)}">${escapeHTML(a)}</option>`).join('');
+  DOM.analiseAtivo.value = ativos.includes(escolhido) ? escolhido : '';
+}
+
+function agruparParaAnalise(trades, segmento) {
+  const grupos = new Map();
+  const add = (chave, rotulo, t) => {
+    if (!grupos.has(chave)) grupos.set(chave, { rotulo, trades: [] });
+    grupos.get(chave).trades.push(t);
+  };
+  if (segmento === 'dia') {
+    for (const t of trades) {
+      const d = diaDaSemana(t.date);
+      if (d !== null) add(d, DIAS_DA_SEMANA[d], t);
+    }
+    return ORDEM_DIAS
+      .filter((d) => grupos.has(d) || (d >= 1 && d <= 5))
+      .map((d) => ({ rotulo: DIAS_DA_SEMANA[d], trades: grupos.get(d)?.trades || [] }));
+  }
+  for (const t of trades) {
+    const a = normalizaAtivo(t.asset);
+    add(a, a, t);
+  }
+  // Por ativo: o que mais rende em cima, o que mais custa embaixo
+  return [...grupos.values()].sort((x, y) =>
+    y.trades.reduce((s, t) => s + t.pnl, 0) - x.trades.reduce((s, t) => s + t.pnl, 0));
+}
+
+function classeDeValor(v) {
+  return v > 0 ? 'pnl-positive' : v < 0 ? 'pnl-negative' : '';
+}
+
+function renderAnaliseContexto() {
+  if (!domReady || !DOM.analiseCorpo) return;
+  atualizarOpcoesDeAtivo();
+  const trades = tradesDoFiltroDeAnalise();
+  const grupos = agruparParaAnalise(trades, segmentoAnalise);
+
+  DOM.analiseColSegmento.textContent = segmentoAnalise === 'dia' ? 'Dia da semana' : 'Ativo';
+  DOM.analiseSubtitulo.textContent = trades.length === 1
+    ? '1 operação no filtro atual'
+    : `${trades.length} operações no filtro atual`;
+
+  if (trades.length === 0) {
+    DOM.analiseCorpo.innerHTML =
+      '<tr><td colspan="7" class="analise-vazio">Nenhuma operação no período e filtro escolhidos.</td></tr>';
+    return;
+  }
+
+  const linhas = grupos.map((g) => ({ rotulo: g.rotulo, ...estatisticasDoGrupo(g.trades) }));
+  const maiorAbs = Math.max(...linhas.map((l) => Math.abs(l.accumulated)), 0);
+
+  DOM.analiseCorpo.innerHTML = linhas.map((l) => {
+    const pouca = l.count < AMOSTRA_MINIMA;
+    if (l.count === 0) {
+      return `<tr class="analise-linha-vazia"><td>${escapeHTML(l.rotulo)}</td>` +
+        '<td class="num">0</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td></td></tr>';
+    }
+    const largura = maiorAbs > 0 ? Math.max(2, Math.round((Math.abs(l.accumulated) / maiorAbs) * 100)) : 0;
+    const corBarra = l.accumulated > 0 ? 'positiva' : l.accumulated < 0 ? 'negativa' : 'neutra';
+    const res = l.accumulated === 0 ? formatCurrency(0) : formatCurrencySigned(l.accumulated);
+    const med = l.average === 0 ? formatCurrency(0) : formatCurrencySigned(l.average);
+    const wr  = l.winRate === null ? '—' : `${l.winRate}%`;
+    const tituloR = l.comR === l.count ? '' : ` title="Calculada com ${l.comR} de ${l.count} trades (os que têm Risco/Retorno)"`;
+    return `<tr class="${pouca ? 'analise-amostra-pequena' : ''}">
+      <td>${escapeHTML(l.rotulo)}</td>
+      <td class="num">${l.count}</td>
+      <td class="num" data-valor-real="${wr}">${wr}</td>
+      <td class="num ${classeDeValor(l.accumulated)}" data-valor-real="${escapeHTML(res)}">${escapeHTML(res)}</td>
+      <td class="num ${classeDeValor(l.average)}" data-valor-real="${escapeHTML(med)}">${escapeHTML(med)}</td>
+      <td class="num ${classeDeValor(l.expectativa ?? 0)}" data-valor-real="${formatR(l.expectativa)}"${tituloR}>${formatR(l.expectativa)}</td>
+      <td class="analise-col-barra"><span class="analise-barra ${corBarra}" style="width:${largura}%"></span></td>
+    </tr>`;
+  }).join('');
+  aplicarOcultacao(DOM.analiseCorpo);
+}
+
+// ==========================================================================
+// CONTEXTO DA OPERAÇÃO (campos do modal)
+// ==========================================================================
+/** Hora local atual em 'HH:MM' — padrão do horário de entrada ao registrar. */
+function horaLocalHHMM() {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/**
+ * Botões de escolha única que podem ser desmarcados (clicar de novo no
+ * marcado limpa): os campos são opcionais, e um radio nativo não volta a
+ * "nenhum". Montados uma vez; o estado fica em aria-checked.
+ */
+function montarGrupoDeEscolha(container, opcoes, classeBotao) {
+  container.innerHTML = opcoes.map((o) =>
+    `<button type="button" class="${classeBotao}" role="radio" aria-checked="false" data-valor="${o.valor}">${escapeHTML(o.rotulo)}</button>`
+  ).join('');
+  container.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-valor]');
+    if (!btn) return;
+    const jaMarcado = btn.getAttribute('aria-checked') === 'true';
+    marcarEscolha(container, jaMarcado ? null : btn.dataset.valor);
+  });
+}
+
+function marcarEscolha(container, valor) {
+  container.querySelectorAll('button[data-valor]').forEach((b) => {
+    b.setAttribute('aria-checked', String(b.dataset.valor === valor));
+  });
+}
+
+function escolhaMarcada(container) {
+  return container.querySelector('button[aria-checked="true"]')?.dataset.valor ?? null;
+}
+
+function montarCamposDeContexto() {
+  montarGrupoDeEscolha(DOM.tradeEmotion, EMOCOES, 'chip-emocao');
+  montarGrupoDeEscolha(DOM.tradeFollowedPlan, SEGUIU_PLANO, 'segmento-opcao');
+}
+
+/**
+ * Opções do setup: os setups com nome do Plano Operacional + "Fora do plano".
+ * Se a operação editada tem um setup que não está mais no plano (renomeado ou
+ * apagado), ele entra como opção extra — senão o select o perderia ao salvar.
+ */
+function preencherOpcoesDeSetup(setupAtual) {
+  const plano = state.plan || {};
+  const nomes = [plano.setup1Name, plano.setup2Name, plano.setup3Name]
+    .map((n) => (n || '').trim())
+    .filter(Boolean);
+  const opcoes = [...new Set([...nomes, SETUP_FORA_DO_PLANO])];
+  if (setupAtual && !opcoes.includes(setupAtual)) opcoes.unshift(setupAtual);
+  DOM.tradeSetup.innerHTML = '<option value="">Não informado</option>' +
+    opcoes.map((n) => `<option value="${escapeHTML(n)}">${escapeHTML(n)}</option>`).join('');
+  DOM.tradeSetup.value = setupAtual || '';
+}
+
+function preencherContextoDoModal({ entryTime, setup, emotion, followedPlan }) {
+  DOM.tradeEntryTime.value = entryTime || '';
+  preencherOpcoesDeSetup(setup || null);
+  marcarEscolha(DOM.tradeEmotion, emotion || null);
+  marcarEscolha(DOM.tradeFollowedPlan, followedPlan || null);
+}
+
+function lerContextoDoModal() {
+  return {
+    entryTime:    DOM.tradeEntryTime.value || null,
+    setup:        DOM.tradeSetup.value || null,
+    emotion:      escolhaMarcada(DOM.tradeEmotion),
+    followedPlan: escolhaMarcada(DOM.tradeFollowedPlan)
+  };
+}
+
+// ==========================================================================
 // IMAGENS DO MODAL
 // ==========================================================================
 const MAX_IMAGENS_POR_TRADE = 10;
@@ -1325,6 +1574,7 @@ function openTradeModal(trade = null, slotIndex = null) {
     DOM.tradePnL.value = '';
     DOM.tradeNotes.value = '';
     DOM.tradeRR.value = '';
+    preencherContextoDoModal({ entryTime: horaLocalHHMM(), setup: null, emotion: null, followedPlan: null });
     resetModalImagens([]);
     imagensOriginaisDoModal = [];
     DOM.btnDeleteTrade.style.display = 'none';
@@ -1344,6 +1594,9 @@ function openTradeModal(trade = null, slotIndex = null) {
     // Operação sem R:R (antiga ou deixada em branco) abre com o campo vazio,
     // não com 0 — vazio é o que o usuário digitaria para dizer "não sei"
     DOM.tradeRR.value = trade.riskReward ?? '';
+    // Operação antiga, sem contexto, abre com tudo vazio — inclusive o
+    // horário: preencher com a hora de agora inventaria um dado na edição
+    preencherContextoDoModal(trade);
     resetModalImagens(trade.images || []);
     imagensOriginaisDoModal = (trade.images || []).slice();
     DOM.btnDeleteTrade.style.display = 'inline-flex';
@@ -1393,6 +1646,7 @@ async function handleSaveTrade() {
   const rrBruto = DOM.tradeRR.value.trim();
   const rrDigitado = DOM.tradeRR.validity?.badInput === true;
   const riskReward = rrBruto === '' ? null : parseFloat(rrBruto);
+  const contexto = lerContextoDoModal();
 
   // No 0x0 o valor não é digitado — vem travado em 0 —, então não é obrigatório
   if (!asset || !date || (type !== 'zero' && isNaN(rawPnl))) {
@@ -1427,9 +1681,9 @@ async function handleSaveTrade() {
     const images = await resolverImagensDoModal();
 
     if (id === '') {
-      await createTrade({ asset, type, pnl, date, notes, images, riskReward });
+      await createTrade({ asset, type, pnl, date, notes, images, riskReward, ...contexto });
     } else {
-      await editTrade(id, { asset, type, pnl, date, notes, images, riskReward });
+      await editTrade(id, { asset, type, pnl, date, notes, images, riskReward, ...contexto });
       // Arquivos que saíram da faixa nesta edição não têm mais dono
       const mantidos = new Set(images.map((i) => i.full));
       const orfas = originais.filter((i) => !mantidos.has(i.full));
@@ -1450,7 +1704,7 @@ async function handleSaveTrade() {
   }
 }
 
-async function createTrade({ asset, type, pnl, date, notes, images, riskReward }) {
+async function createTrade({ asset, type, pnl, date, notes, images, riskReward, entryTime, setup, emotion, followedPlan }) {
   let blockIndex = state.activeBlockIndex;
   let blockArr   = state.blocks[String(blockIndex)] || [];
 
@@ -1467,7 +1721,8 @@ async function createTrade({ asset, type, pnl, date, notes, images, riskReward }
 
   const position = blockArr.length;
   const trade = await insertTrade(currentUser.id, {
-    blockIndex, position, asset, type, pnl, date, notes, images, riskReward
+    blockIndex, position, asset, type, pnl, date, notes, images, riskReward,
+    entryTime, setup, emotion, followedPlan
   });
 
   blockArr.push(trade);
@@ -1565,8 +1820,26 @@ async function handleDeleteTrade(id) {
 // EVENT LISTENERS
 // ==========================================================================
 function setupEventListeners() {
+  montarCamposDeContexto();
+
+  // Análise por contexto: filtros e abas re-renderizam só a tabela
+  DOM.analisePeriodo.addEventListener('change', renderAnaliseContexto);
+  DOM.analiseAtivo.addEventListener('change', renderAnaliseContexto);
+  DOM.analiseAbas.forEach((aba) => {
+    aba.addEventListener('click', () => {
+      segmentoAnalise = aba.dataset.segmento;
+      DOM.analiseAbas.forEach((a) => {
+        const ativa = a === aba;
+        a.classList.toggle('active', ativa);
+        a.setAttribute('aria-selected', String(ativa));
+      });
+      renderAnaliseContexto();
+    });
+  });
+
   const tabToPage = {
     'dashboard':       DOM.pageDashboard,
+    'analise-contexto':DOM.pageAnalise,
     'trading-journal': DOM.pageTradingJournal,
     'forex-calc':      DOM.pageForexCalc,
     'futures-calc':    DOM.pageFuturesCalc,
@@ -1587,6 +1860,7 @@ function setupEventListeners() {
         target.classList.add('active');
         if (tabName === 'trading-journal') renderApp();
         else if (tabName === 'dashboard') renderDashboard();
+        else if (tabName === 'analise-contexto') renderAnaliseContexto();
         lucide.createIcons();
       } else {
         DOM.pagePlaceholder.classList.add('active');
@@ -1739,6 +2013,7 @@ function setupEventListeners() {
 
   DOM.btnOcultarValores.addEventListener('click', alternarValoresOcultos);
   DOM.btnOcultarValoresDash.addEventListener('click', alternarValoresOcultos);
+  DOM.btnOcultarValoresAnalise.addEventListener('click', alternarValoresOcultos);
 
   // Logout
   if (DOM.btnLogout) {
@@ -1893,7 +2168,7 @@ function atualizarBotoesOcultar() {
   const oculto = estaOculto();
   const icone  = oculto ? 'eye' : 'eye-off';
   const rotulo = oculto ? 'Mostrar valores' : 'Ocultar valores';
-  [DOM.btnOcultarValores, DOM.btnOcultarValoresDash].forEach((btn) => {
+  [DOM.btnOcultarValores, DOM.btnOcultarValoresDash, DOM.btnOcultarValoresAnalise].forEach((btn) => {
     if (!btn) return;
     btn.innerHTML = `<i data-lucide="${icone}"></i>`;
     btn.title = rotulo;

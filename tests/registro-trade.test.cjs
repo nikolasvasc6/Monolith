@@ -63,6 +63,13 @@ async function ambiente(instante) {
       classList: { add() {} }, focus() {}
     };
   }
+  // Contexto da operação: horário e setup são campos; emoção e "seguiu o
+  // plano?" são grupos de botões, aqui sem botões (só o estado importa)
+  app.namespace.DOM.tradeEntryTime = { value: '' };
+  app.namespace.DOM.tradeSetup = { value: '', innerHTML: '' };
+  for (const nome of ['tradeEmotion', 'tradeFollowedPlan']) {
+    app.namespace.DOM[nome] = { querySelectorAll: () => [], querySelector: () => null };
+  }
   return {
     app: app.namespace,
     trades: modulos.get(path.join(raiz, 'js', 'services', 'trades.js')).namespace,
@@ -101,4 +108,36 @@ test('importação usa data local só quando o arquivo não informa data', async
   assert.equal(gravadas[1].trade_date, '2026-08-01');
   assert.equal(gravadas[0].pnl, 100);
   assert.equal(gravadas[1].pnl, -50);
+});
+
+test('novo registro preenche o horário de entrada com a hora local', async () => {
+  const { app } = await ambiente('2026-09-05T22:07:00-03:00');
+  app.openTradeModal(null, 0);
+  assert.equal(app.DOM.tradeEntryTime.value, '22:07');
+});
+
+test('editar operação antiga sem contexto não inventa horário nem setup', async () => {
+  const { app } = await ambiente('2026-09-09T22:00:00-03:00');
+  app.openTradeModal({ id: 'antigo', asset: 'EURUSD', type: 'take', pnl: 100, date: '2026-08-01' }, 0);
+  assert.equal(app.DOM.tradeEntryTime.value, '');
+  assert.equal(app.DOM.tradeSetup.value, '');
+});
+
+test('importação leva o contexto e descarta valores fora da lista', async () => {
+  const { trades, gravadas } = await ambiente('2026-09-05T22:00:00-03:00');
+  await trades.bulkImportTrades('usuario-sintetico', { '1': [
+    { asset: 'EURUSD', type: 'take', pnl: 100, date: '2026-08-01',
+      entryTime: '09:42', setup: '  Pullback ', emotion: 'ansioso', followedPlan: 'parcial' },
+    { asset: 'EURUSD', type: 'stop', pnl: -50, date: '2026-08-01',
+      entryTime: '25:00', setup: '', emotion: 'eufórico', followedPlan: 'talvez' },
+    { asset: 'EURUSD', type: 'stop', pnl: -50, date: '2026-08-01' }
+  ] });
+  assert.deepEqual(
+    [gravadas[0].entry_time, gravadas[0].setup, gravadas[0].emotion, gravadas[0].followed_plan],
+    ['09:42', 'Pullback', 'ansioso', 'parcial']);
+  for (const linha of [gravadas[1], gravadas[2]]) {
+    assert.deepEqual(
+      [linha.entry_time, linha.setup, linha.emotion, linha.followed_plan],
+      [null, null, null, null]);
+  }
 });

@@ -7,6 +7,12 @@
  */
 import { supabase } from '../supabase-client.js';
 import { dataLocalISO } from '../data-local.js';
+import {
+  normalizaHorario,
+  normalizaSetup,
+  normalizaEmocao,
+  normalizaSeguiuPlano
+} from '../contexto.js';
 
 const TABLE = 'trades';
 
@@ -41,7 +47,7 @@ export async function fetchAllTradesByBlock(userId) {
   return blocks;
 }
 
-export async function insertTrade(userId, { blockIndex, position, asset, type, pnl, date, notes, images, riskReward }) {
+export async function insertTrade(userId, { blockIndex, position, asset, type, pnl, date, notes, images, riskReward, entryTime, setup, emotion, followedPlan }) {
   const payload = {
     user_id:     userId,
     block_index: blockIndex,
@@ -54,7 +60,13 @@ export async function insertTrade(userId, { blockIndex, position, asset, type, p
     images:      Array.isArray(images) ? images : [],
     // Campo opcional: qualquer coisa que não seja número positivo vira null,
     // senão a constraint do banco recusaria a linha inteira
-    risk_reward: normalizaRiskReward(riskReward)
+    risk_reward: normalizaRiskReward(riskReward),
+    // Contexto (todos opcionais): valor fora da lista vira null aqui, em vez
+    // de a constraint do banco recusar a linha inteira
+    entry_time:    normalizaHorario(entryTime),
+    setup:         normalizaSetup(setup),
+    emotion:       normalizaEmocao(emotion),
+    followed_plan: normalizaSeguiuPlano(followedPlan)
   };
   const { data, error } = await supabase
     .from(TABLE)
@@ -65,7 +77,7 @@ export async function insertTrade(userId, { blockIndex, position, asset, type, p
   return rowToTrade(data);
 }
 
-export async function updateTrade(tradeId, { asset, type, pnl, date, notes, blockIndex, position, images, riskReward }) {
+export async function updateTrade(tradeId, { asset, type, pnl, date, notes, blockIndex, position, images, riskReward, entryTime, setup, emotion, followedPlan }) {
   const payload = {
     asset,
     type,
@@ -84,6 +96,11 @@ export async function updateTrade(tradeId, { asset, type, pnl, date, notes, bloc
   // o guard é defesa para o próximo chamador, não para um caso atual.
   // `null` aqui é valor legítimo: é como o usuário limpa o campo.
   if (riskReward !== undefined) payload.risk_reward = normalizaRiskReward(riskReward);
+  // Mesmo guard para o contexto: só grava o que veio na chamada
+  if (entryTime    !== undefined) payload.entry_time    = normalizaHorario(entryTime);
+  if (setup        !== undefined) payload.setup         = normalizaSetup(setup);
+  if (emotion      !== undefined) payload.emotion       = normalizaEmocao(emotion);
+  if (followedPlan !== undefined) payload.followed_plan = normalizaSeguiuPlano(followedPlan);
 
   const { data, error } = await supabase
     .from(TABLE)
@@ -156,7 +173,12 @@ export async function bulkImportTrades(userId, blocks, blockOffset = 0) {
         images:      [],
         // O R:R vai no backup, mas é normalizado na volta: arquivo antigo não
         // tem o campo, e um valor estragado no JSON não pode derrubar o lote
-        risk_reward: normalizaRiskReward(t.riskReward)
+        risk_reward: normalizaRiskReward(t.riskReward),
+        // Backup anterior ao contexto não tem esses campos: tudo vira null
+        entry_time:    normalizaHorario(t.entryTime),
+        setup:         normalizaSetup(t.setup),
+        emotion:       normalizaEmocao(t.emotion),
+        followed_plan: normalizaSeguiuPlano(t.followedPlan)
       });
     });
   }
@@ -217,6 +239,12 @@ function rowToTrade(row) {
     riskReward: row.risk_reward === null || row.risk_reward === undefined
       ? null
       : Number(row.risk_reward),
+    // Contexto: null quando não informado (linha antiga ou campo em branco).
+    // O Postgres devolve time como 'HH:MM:SS'; o app trabalha com 'HH:MM'.
+    entryTime:    normalizaHorario(row.entry_time),
+    setup:        row.setup ?? null,
+    emotion:      row.emotion ?? null,
+    followedPlan: row.followed_plan ?? null,
     blockIndex: row.block_index,
     position:   row.position
   };
