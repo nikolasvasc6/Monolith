@@ -66,7 +66,9 @@ async function ambiente(instante) {
   // Contexto da operação: horário e setup são campos; emoção e "seguiu o
   // plano?" são grupos de botões, aqui sem botões (só o estado importa)
   app.namespace.DOM.tradeEntryTime = { value: '' };
-  app.namespace.DOM.tradeSetup = { value: '', innerHTML: '' };
+  app.namespace.DOM.tradeSetup = { value: '', innerHTML: '', options: [] };
+  app.namespace.DOM.tradeSetupNovo = { value: '' };
+  app.namespace.DOM.tradeSetupNovoWrap = { hidden: true };
   for (const nome of ['tradeEmotion', 'tradeFollowedPlan']) {
     app.namespace.DOM[nome] = { querySelectorAll: () => [], querySelector: () => null };
   }

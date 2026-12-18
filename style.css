@@ -3014,6 +3014,7 @@ body.light-theme .analise-filtro select {
 .analise-abas {
   display: flex;
   gap: 4px;
+  overflow-x: auto;
   padding: 12px 16px 0;
   border-bottom: 1px solid var(--border-color);
 }
@@ -3074,6 +3075,22 @@ body.light-theme .analise-filtro select {
 .analise-barra.positiva { background: var(--color-success); }
 .analise-barra.negativa { background: var(--color-danger); }
 .analise-barra.neutra   { background: var(--text-muted); }
+
+/* Campo do "Novo setup…": aparece logo abaixo do seletor */
+.setup-novo-wrap {
+  margin-top: 8px;
+}
+
+.setup-novo-wrap[hidden] {
+  display: none;
+}
+
+/* Grupo das operações sem o dado (histórico antigo): rótulo em itálico */
+.analise-sem-dado td:first-child {
+  font-style: italic;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
 
 /* Amostra pequena: a linha fica, mas não pode parecer conclusão */
 .analise-amostra-pequena td,

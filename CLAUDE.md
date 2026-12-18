@@ -70,8 +70,11 @@ são nomes velhos do mesmo app.
   % do Plano Operacional (`account_size`, `max_drawdown_pct` em `trading_plans`). Com 5 colunas o ícone do KPI fica
   **em cima** do texto (`.kpi-grid .kpi-card`): lado a lado o rótulo e o valor quebravam.
 - **Análise por contexto** (aba própria, dez/2026): resultado da conta por segmento, com filtro
-  de período e ativo. Fase 1: ativo e dia da semana; fase 2: horário, setup e emoção; fase 3: mapa
-  de calor dia × horário e cartões de melhor/pior contexto. Mesmas regras dos KPIs (0x0 fora do
+  de período, ativo, setup e emoção. Abas: ativo, dia da semana, horário (hora cheia de entrada),
+  setup, emoção, seguiu o plano; operações sem o dado viram o grupo "Sem …" no fim. Pendente
+  (fase 3): mapa de calor dia × horário e cartões de melhor/pior contexto. Setups no modal: os do
+  Plano + os já usados em operações + "Fora do plano" + "Novo setup…" (digitar; mesma grafia em
+  outra caixa reaproveita o existente). Mesmas regras dos KPIs (0x0 fora do
   win rate). Grupo com menos de 5 trades fica esmaecido. Expectativa em R só com trades que têm
   R:R (take = +R:R, stop = −1R, 0x0 = 0R). No modal, horário nasce com a hora atual só ao
   registrar; editar operação antiga não inventa contexto. Emoção e "seguiu o plano?" são botões

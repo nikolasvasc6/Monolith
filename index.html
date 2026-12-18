@@ -21,8 +21,8 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=contexto-1">
-  <link rel="stylesheet" href="auth.css?v=contexto-1">
+  <link rel="stylesheet" href="style.css?v=contexto-2">
+  <link rel="stylesheet" href="auth.css?v=contexto-2">
 </head>
 <body>
 
@@ -329,12 +329,28 @@
               <option value="">Todos</option>
             </select>
           </label>
+          <label class="analise-filtro">
+            <span>Setup</span>
+            <select id="analise-setup">
+              <option value="">Todos</option>
+            </select>
+          </label>
+          <label class="analise-filtro">
+            <span>Emoção</span>
+            <select id="analise-emocao">
+              <option value="">Todas</option>
+            </select>
+          </label>
         </div>
 
         <div class="card-analise">
           <div class="analise-abas" role="tablist">
             <button type="button" class="analise-aba active" role="tab" aria-selected="true" data-segmento="ativo">Ativo</button>
             <button type="button" class="analise-aba" role="tab" aria-selected="false" data-segmento="dia">Dia da semana</button>
+            <button type="button" class="analise-aba" role="tab" aria-selected="false" data-segmento="horario">Horário</button>
+            <button type="button" class="analise-aba" role="tab" aria-selected="false" data-segmento="setup">Setup</button>
+            <button type="button" class="analise-aba" role="tab" aria-selected="false" data-segmento="emocao">Emoção</button>
+            <button type="button" class="analise-aba" role="tab" aria-selected="false" data-segmento="plano">Seguiu o plano</button>
           </div>
           <div class="analise-tabela-wrap">
             <table class="trades-table analise-tabela">
@@ -1092,6 +1108,10 @@
                   <option value="">Não informado</option>
                 </select>
               </div>
+              <div class="input-with-icon setup-novo-wrap" id="trade-setup-novo-wrap" hidden>
+                <i data-lucide="plus"></i>
+                <input type="text" id="trade-setup-novo" maxlength="80" placeholder="Nome do setup, ex.: IFVG" aria-label="Nome do novo setup">
+              </div>
             </div>
 
             <div class="form-group">
@@ -1149,6 +1169,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=contexto-1"></script>
+  <script type="module" src="./app.js?v=contexto-2"></script>
 </body>
 </html>

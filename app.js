@@ -104,6 +104,8 @@ function cacheDOM() {
   DOM.analiseSubtitulo  = document.getElementById('analise-subtitulo');
   DOM.analisePeriodo    = document.getElementById('analise-periodo');
   DOM.analiseAtivo      = document.getElementById('analise-ativo');
+  DOM.analiseSetup      = document.getElementById('analise-setup');
+  DOM.analiseEmocao     = document.getElementById('analise-emocao');
   DOM.analiseAbas       = document.querySelectorAll('.analise-aba');
   DOM.analiseColSegmento= document.getElementById('analise-col-segmento');
   DOM.analiseCorpo      = document.getElementById('analise-corpo');
@@ -170,6 +172,8 @@ function cacheDOM() {
   DOM.tradeRR           = document.getElementById('trade-rr');
   DOM.tradeEntryTime    = document.getElementById('trade-entry-time');
   DOM.tradeSetup        = document.getElementById('trade-setup');
+  DOM.tradeSetupNovo    = document.getElementById('trade-setup-novo');
+  DOM.tradeSetupNovoWrap= document.getElementById('trade-setup-novo-wrap');
   DOM.tradeEmotion      = document.getElementById('trade-emotion');
   DOM.tradeFollowedPlan = document.getElementById('trade-followed-plan');
   DOM.tradeImagesStrip  = document.getElementById('trade-images-strip');
@@ -1078,8 +1082,8 @@ function renderDashboard() {
 // ==========================================================================
 // ANÁLISE POR CONTEXTO
 // ==========================================================================
-// Quebra o resultado da conta por segmento (ativo, dia da semana; horário,
-// setup e emoção entram na fase 2) para achar o que rende e o que custa.
+// Quebra o resultado da conta por segmento (ativo, dia da semana, horário,
+// setup, emoção, seguiu o plano) para achar o que rende e o que custa.
 // Mesmas regras de domínio dos KPIs: o 0x0 conta em trades e na média, mas
 // fica fora do denominador do win rate.
 
@@ -1143,6 +1147,10 @@ function tradesDoFiltroDeAnalise() {
   }
   const ativo = DOM.analiseAtivo.value;
   if (ativo) trades = trades.filter((t) => normalizaAtivo(t.asset) === ativo);
+  const setup = DOM.analiseSetup.value;
+  if (setup) trades = trades.filter((t) => t.setup === setup);
+  const emocao = DOM.analiseEmocao.value;
+  if (emocao) trades = trades.filter((t) => t.emotion === emocao);
   return trades;
 }
 
@@ -1150,16 +1158,46 @@ function normalizaAtivo(asset) {
   return String(asset || '').trim().toUpperCase() || '(sem ativo)';
 }
 
-/** Lista de ativos do filtro: todos os da conta, preservando a escolha atual. */
-function atualizarOpcoesDeAtivo() {
-  const escolhido = DOM.analiseAtivo.value;
-  const ativos = [...new Set(getAllTrades().map((t) => normalizaAtivo(t.asset)))].sort();
-  DOM.analiseAtivo.innerHTML = '<option value="">Todos</option>' +
-    ativos.map((a) => `<option value="${escapeHTML(a)}">${escapeHTML(a)}</option>`).join('');
-  DOM.analiseAtivo.value = ativos.includes(escolhido) ? escolhido : '';
+/** Repõe as opções de um filtro preservando a escolha atual (se ainda existir). */
+function preencherFiltro(select, rotuloTodos, opcoes) {
+  const escolhido = select.value;
+  select.innerHTML = `<option value="">${rotuloTodos}</option>` +
+    opcoes.map((o) => `<option value="${escapeHTML(o.valor)}">${escapeHTML(o.rotulo)}</option>`).join('');
+  select.value = opcoes.some((o) => o.valor === escolhido) ? escolhido : '';
+}
+
+/** Opções dos filtros: só o que existe na conta, preservando a escolha atual. */
+function atualizarOpcoesDosFiltros() {
+  const todas = getAllTrades();
+  const ativos = [...new Set(todas.map((t) => normalizaAtivo(t.asset)))].sort();
+  preencherFiltro(DOM.analiseAtivo, 'Todos', ativos.map((a) => ({ valor: a, rotulo: a })));
+  preencherFiltro(DOM.analiseSetup, 'Todos', setupsUsados().map((n) => ({ valor: n, rotulo: n })));
+  const emocoes = new Set(todas.map((t) => t.emotion).filter(Boolean));
+  preencherFiltro(DOM.analiseEmocao, 'Todas', EMOCOES.filter((e) => emocoes.has(e.valor)));
+}
+
+/** Setups já gravados em alguma operação, em ordem alfabética. */
+function setupsUsados() {
+  return [...new Set(getAllTrades().map((t) => t.setup).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+
+const ROTULO_SEGMENTO = {
+  ativo: 'Ativo', dia: 'Dia da semana', horario: 'Horário',
+  setup: 'Setup', emocao: 'Emoção', plano: 'Seguiu o plano'
+};
+
+/** Grupo das operações sem o dado (antigas ou deixadas em branco): sempre por último. */
+const ROTULO_SEM_DADO = {
+  horario: 'Sem horário', setup: 'Sem setup', emocao: 'Sem emoção', plano: 'Não informado'
+};
+
+function somaPnl(trades) {
+  return trades.reduce((s, t) => s + t.pnl, 0);
 }
 
 function agruparParaAnalise(trades, segmento) {
+  if (segmento in ROTULO_SEM_DADO) return agruparPorContexto(trades, segmento);
   const grupos = new Map();
   const add = (chave, rotulo, t) => {
     if (!grupos.has(chave)) grupos.set(chave, { rotulo, trades: [] });
@@ -1179,8 +1217,48 @@ function agruparParaAnalise(trades, segmento) {
     add(a, a, t);
   }
   // Por ativo: o que mais rende em cima, o que mais custa embaixo
-  return [...grupos.values()].sort((x, y) =>
-    y.trades.reduce((s, t) => s + t.pnl, 0) - x.trades.reduce((s, t) => s + t.pnl, 0));
+  return [...grupos.values()].sort((x, y) => somaPnl(y.trades) - somaPnl(x.trades));
+}
+
+/**
+ * Horário (por hora cheia de entrada), setup, emoção e seguiu o plano. As
+ * operações sem o dado viram um grupo próprio, no fim e marcado: elas são a
+ * maior parte do histórico antigo e não podem sumir da conta nem se misturar.
+ */
+function agruparPorContexto(trades, segmento) {
+  const chaveDe = {
+    horario: (t) => (t.entryTime ? Number(t.entryTime.slice(0, 2)) : null),
+    setup:   (t) => t.setup || null,
+    emocao:  (t) => t.emotion || null,
+    plano:   (t) => t.followedPlan || null
+  }[segmento];
+  const grupos = new Map();
+  const semDado = [];
+  for (const t of trades) {
+    const k = chaveDe(t);
+    if (k === null) { semDado.push(t); continue; }
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(t);
+  }
+
+  let linhas;
+  if (segmento === 'horario') {
+    linhas = [...grupos.keys()].sort((a, b) => a - b).map((h) => ({
+      rotulo: `${String(h).padStart(2, '0')}h–${String((h + 1) % 24).padStart(2, '0')}h`,
+      trades: grupos.get(h)
+    }));
+  } else if (segmento === 'emocao') {
+    linhas = EMOCOES.filter((e) => grupos.has(e.valor))
+      .map((e) => ({ rotulo: e.rotulo, trades: grupos.get(e.valor) }));
+  } else if (segmento === 'plano') {
+    linhas = SEGUIU_PLANO.filter((p) => grupos.has(p.valor))
+      .map((p) => ({ rotulo: p.rotulo, trades: grupos.get(p.valor) }));
+  } else {
+    linhas = [...grupos.entries()].map(([nome, ts]) => ({ rotulo: nome, trades: ts }))
+      .sort((x, y) => somaPnl(y.trades) - somaPnl(x.trades));
+  }
+  if (semDado.length) linhas.push({ rotulo: ROTULO_SEM_DADO[segmento], trades: semDado, semDado: true });
+  return linhas;
 }
 
 function classeDeValor(v) {
@@ -1189,11 +1267,11 @@ function classeDeValor(v) {
 
 function renderAnaliseContexto() {
   if (!domReady || !DOM.analiseCorpo) return;
-  atualizarOpcoesDeAtivo();
+  atualizarOpcoesDosFiltros();
   const trades = tradesDoFiltroDeAnalise();
   const grupos = agruparParaAnalise(trades, segmentoAnalise);
 
-  DOM.analiseColSegmento.textContent = segmentoAnalise === 'dia' ? 'Dia da semana' : 'Ativo';
+  DOM.analiseColSegmento.textContent = ROTULO_SEGMENTO[segmentoAnalise];
   DOM.analiseSubtitulo.textContent = trades.length === 1
     ? '1 operação no filtro atual'
     : `${trades.length} operações no filtro atual`;
@@ -1204,7 +1282,7 @@ function renderAnaliseContexto() {
     return;
   }
 
-  const linhas = grupos.map((g) => ({ rotulo: g.rotulo, ...estatisticasDoGrupo(g.trades) }));
+  const linhas = grupos.map((g) => ({ rotulo: g.rotulo, semDado: !!g.semDado, ...estatisticasDoGrupo(g.trades) }));
   const maiorAbs = Math.max(...linhas.map((l) => Math.abs(l.accumulated)), 0);
 
   DOM.analiseCorpo.innerHTML = linhas.map((l) => {
@@ -1219,7 +1297,8 @@ function renderAnaliseContexto() {
     const med = l.average === 0 ? formatCurrency(0) : formatCurrencySigned(l.average);
     const wr  = l.winRate === null ? '—' : `${l.winRate}%`;
     const tituloR = l.comR === l.count ? '' : ` title="Calculada com ${l.comR} de ${l.count} trades (os que têm Risco/Retorno)"`;
-    return `<tr class="${pouca ? 'analise-amostra-pequena' : ''}">
+    const classes = [pouca && 'analise-amostra-pequena', l.semDado && 'analise-sem-dado'].filter(Boolean).join(' ');
+    return `<tr class="${classes}">
       <td>${escapeHTML(l.rotulo)}</td>
       <td class="num">${l.count}</td>
       <td class="num" data-valor-real="${wr}">${wr}</td>
@@ -1271,6 +1350,11 @@ function escolhaMarcada(container) {
 function montarCamposDeContexto() {
   montarGrupoDeEscolha(DOM.tradeEmotion, EMOCOES, 'chip-emocao');
   montarGrupoDeEscolha(DOM.tradeFollowedPlan, SEGUIU_PLANO, 'segmento-opcao');
+  DOM.tradeSetup.addEventListener('change', () => {
+    const novo = DOM.tradeSetup.value === SETUP_NOVO;
+    mostrarCampoSetupNovo(novo);
+    if (novo) DOM.tradeSetupNovo.focus();
+  });
 }
 
 /**
@@ -1278,16 +1362,29 @@ function montarCamposDeContexto() {
  * Se a operação editada tem um setup que não está mais no plano (renomeado ou
  * apagado), ele entra como opção extra — senão o select o perderia ao salvar.
  */
+/** Valor da opção "Novo setup…" do seletor; nunca é gravado. */
+const SETUP_NOVO = '__novo__';
+
 function preencherOpcoesDeSetup(setupAtual) {
   const plano = state.plan || {};
-  const nomes = [plano.setup1Name, plano.setup2Name, plano.setup3Name]
+  const doPlano = [plano.setup1Name, plano.setup2Name, plano.setup3Name]
     .map((n) => (n || '').trim())
     .filter(Boolean);
-  const opcoes = [...new Set([...nomes, SETUP_FORA_DO_PLANO])];
+  // Plano primeiro; depois os já usados em operações (é assim que um setup
+  // digitado em "Novo setup…" passa a aparecer na lista); "Fora do plano" no fim
+  const usados = setupsUsados().filter((n) => n !== SETUP_FORA_DO_PLANO);
+  const opcoes = [...new Set([...doPlano, ...usados, SETUP_FORA_DO_PLANO])];
   if (setupAtual && !opcoes.includes(setupAtual)) opcoes.unshift(setupAtual);
   DOM.tradeSetup.innerHTML = '<option value="">Não informado</option>' +
-    opcoes.map((n) => `<option value="${escapeHTML(n)}">${escapeHTML(n)}</option>`).join('');
+    opcoes.map((n) => `<option value="${escapeHTML(n)}">${escapeHTML(n)}</option>`).join('') +
+    `<option value="${SETUP_NOVO}">Novo setup…</option>`;
   DOM.tradeSetup.value = setupAtual || '';
+  mostrarCampoSetupNovo(false);
+}
+
+function mostrarCampoSetupNovo(mostrar) {
+  DOM.tradeSetupNovoWrap.hidden = !mostrar;
+  if (!mostrar) DOM.tradeSetupNovo.value = '';
 }
 
 function preencherContextoDoModal({ entryTime, setup, emotion, followedPlan }) {
@@ -1297,10 +1394,22 @@ function preencherContextoDoModal({ entryTime, setup, emotion, followedPlan }) {
   marcarEscolha(DOM.tradeFollowedPlan, followedPlan || null);
 }
 
+function setupDigitado(texto) {
+  const nome = String(texto || '').trim().slice(0, 80);
+  if (!nome) return null;
+  const existentes = [...DOM.tradeSetup.options].map((o) => o.value).filter((v) => v && v !== SETUP_NOVO);
+  return existentes.find((v) => v.toLocaleLowerCase('pt-BR') === nome.toLocaleLowerCase('pt-BR')) ?? nome;
+}
+
 function lerContextoDoModal() {
   return {
     entryTime:    DOM.tradeEntryTime.value || null,
-    setup:        DOM.tradeSetup.value || null,
+    // "Novo setup…" grava o que foi digitado; em branco vale como não informado.
+    // Se o nome digitado já existe com outra caixa (ifvg × IFVG), usa o existente
+    // para não partir o mesmo setup em dois grupos na análise.
+    setup:        DOM.tradeSetup.value === SETUP_NOVO
+                    ? setupDigitado(DOM.tradeSetupNovo.value)
+                    : (DOM.tradeSetup.value || null),
     emotion:      escolhaMarcada(DOM.tradeEmotion),
     followedPlan: escolhaMarcada(DOM.tradeFollowedPlan)
   };
@@ -1825,6 +1934,8 @@ function setupEventListeners() {
   // Análise por contexto: filtros e abas re-renderizam só a tabela
   DOM.analisePeriodo.addEventListener('change', renderAnaliseContexto);
   DOM.analiseAtivo.addEventListener('change', renderAnaliseContexto);
+  DOM.analiseSetup.addEventListener('change', renderAnaliseContexto);
+  DOM.analiseEmocao.addEventListener('change', renderAnaliseContexto);
   DOM.analiseAbas.forEach((aba) => {
     aba.addEventListener('click', () => {
       segmentoAnalise = aba.dataset.segmento;
