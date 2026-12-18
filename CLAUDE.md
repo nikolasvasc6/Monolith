@@ -71,8 +71,10 @@ são nomes velhos do mesmo app.
   **em cima** do texto (`.kpi-grid .kpi-card`): lado a lado o rótulo e o valor quebravam.
 - **Análise por contexto** (aba própria, dez/2026): resultado da conta por segmento, com filtro
   de período, ativo, setup e emoção. Abas: ativo, dia da semana, horário (hora cheia de entrada),
-  setup, emoção, seguiu o plano; operações sem o dado viram o grupo "Sem …" no fim. Pendente
-  (fase 3): mapa de calor dia × horário e cartões de melhor/pior contexto. Setups no modal: os do
+  setup, emoção, seguiu o plano; operações sem o dado viram o grupo "Sem …" no fim. Cartões
+  "contexto que mais rende/custa": melhor e pior combinação de DOIS fatores (setup, ativo, hora,
+  emoção, dia) com 5+ trades, pelo resultado somado. Mapa de calor dia × hora de entrada (soma do
+  resultado; operações sem horário ficam de fora e a legenda diz quantas). Setups no modal: os do
   Plano + os já usados em operações + "Fora do plano" + "Novo setup…" (digitar; mesma grafia em
   outra caixa reaproveita o existente). Mesmas regras dos KPIs (0x0 fora do
   win rate). Grupo com menos de 5 trades fica esmaecido. Expectativa em R só com trades que têm

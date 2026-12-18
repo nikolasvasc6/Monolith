@@ -21,8 +21,8 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=contexto-2">
-  <link rel="stylesheet" href="auth.css?v=contexto-2">
+  <link rel="stylesheet" href="style.css?v=contexto-3">
+  <link rel="stylesheet" href="auth.css?v=contexto-3">
 </head>
 <body>
 
@@ -343,6 +343,20 @@
           </label>
         </div>
 
+        <!-- Destaques: o contexto (combinação de dois fatores) que mais rendeu e o que mais custou -->
+        <div class="analise-destaques">
+          <div class="analise-destaque melhor" id="analise-destaque-melhor">
+            <span class="analise-destaque-rotulo">Contexto que mais rende</span>
+            <strong class="analise-destaque-titulo"></strong>
+            <span class="analise-destaque-detalhe"></span>
+          </div>
+          <div class="analise-destaque pior" id="analise-destaque-pior">
+            <span class="analise-destaque-rotulo">Contexto que mais custa</span>
+            <strong class="analise-destaque-titulo"></strong>
+            <span class="analise-destaque-detalhe"></span>
+          </div>
+        </div>
+
         <div class="card-analise">
           <div class="analise-abas" role="tablist">
             <button type="button" class="analise-aba active" role="tab" aria-selected="true" data-segmento="ativo">Ativo</button>
@@ -369,6 +383,16 @@
             </table>
           </div>
           <p class="analise-nota">Grupos com menos de 5 trades aparecem esmaecidos: amostra pequena demais para conclusão. Expectativa em R usa só os trades com Risco/Retorno informado (take = +R:R, stop = −1R, 0x0 = 0R).</p>
+        </div>
+
+        <div class="card-analise card-mapa-calor">
+          <div class="mapa-calor-cabecalho">
+            <h3>Dia × horário</h3>
+            <p id="mapa-calor-legenda">Resultado somado por dia da semana e hora de entrada</p>
+          </div>
+          <div class="mapa-calor-wrap">
+            <div class="mapa-calor" id="mapa-calor"></div>
+          </div>
         </div>
       </section>
 
@@ -1169,6 +1193,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=contexto-2"></script>
+  <script type="module" src="./app.js?v=contexto-3"></script>
 </body>
 </html>

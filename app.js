@@ -109,6 +109,10 @@ function cacheDOM() {
   DOM.analiseAbas       = document.querySelectorAll('.analise-aba');
   DOM.analiseColSegmento= document.getElementById('analise-col-segmento');
   DOM.analiseCorpo      = document.getElementById('analise-corpo');
+  DOM.analiseMelhor     = document.getElementById('analise-destaque-melhor');
+  DOM.analisePior       = document.getElementById('analise-destaque-pior');
+  DOM.mapaCalor         = document.getElementById('mapa-calor');
+  DOM.mapaCalorLegenda  = document.getElementById('mapa-calor-legenda');
 
   DOM.userEmailEl       = document.getElementById('header-user-email');
 
@@ -1276,6 +1280,9 @@ function renderAnaliseContexto() {
     ? '1 operação no filtro atual'
     : `${trades.length} operações no filtro atual`;
 
+  renderDestaquesDeContexto(trades);
+  renderMapaDeCalor(trades);
+
   if (trades.length === 0) {
     DOM.analiseCorpo.innerHTML =
       '<tr><td colspan="7" class="analise-vazio">Nenhuma operação no período e filtro escolhidos.</td></tr>';
@@ -1309,6 +1316,142 @@ function renderAnaliseContexto() {
     </tr>`;
   }).join('');
   aplicarOcultacao(DOM.analiseCorpo);
+}
+
+// ---------- Destaques: contexto que mais rende / mais custa ----------
+// Um "contexto" é a combinação de DOIS fatores (ex.: Pullback · XAUUSD), que
+// é o que dá para agir em cima; um fator sozinho já aparece nas abas. Só
+// entram combinações com amostra mínima, e a régua é o resultado somado:
+// a pergunta é onde o dinheiro foi ganho ou perdido, não a taxa de acerto.
+
+function faixaHoraria(t) {
+  if (!t.entryTime) return null;
+  const h = Number(t.entryTime.slice(0, 2));
+  return `${String(h).padStart(2, '0')}h–${String((h + 1) % 24).padStart(2, '0')}h`;
+}
+
+const FATORES_DE_CONTEXTO = [
+  (t) => t.setup || null,
+  (t) => normalizaAtivo(t.asset),
+  faixaHoraria,
+  (t) => (t.emotion ? `Estado “${EMOCOES.find((e) => e.valor === t.emotion)?.rotulo ?? t.emotion}”` : null),
+  (t) => { const d = diaDaSemana(t.date); return d === null ? null : DIAS_DA_SEMANA[d]; }
+];
+
+function melhorEPiorContexto(trades) {
+  const grupos = new Map();
+  for (let i = 0; i < FATORES_DE_CONTEXTO.length; i++) {
+    for (let j = i + 1; j < FATORES_DE_CONTEXTO.length; j++) {
+      for (const t of trades) {
+        const a = FATORES_DE_CONTEXTO[i](t);
+        const b = FATORES_DE_CONTEXTO[j](t);
+        if (a === null || b === null) continue;
+        const chave = `${a} · ${b}`;
+        if (!grupos.has(chave)) grupos.set(chave, []);
+        grupos.get(chave).push(t);
+      }
+    }
+  }
+  let melhor = null;
+  let pior = null;
+  for (const [rotulo, ts] of grupos) {
+    if (ts.length < AMOSTRA_MINIMA) continue;
+    const total = somaPnl(ts);
+    // Empate no total: fica a amostra maior, que é a conclusão mais firme
+    if (total > 0 && (!melhor || total > melhor.total || (total === melhor.total && ts.length > melhor.trades.length))) {
+      melhor = { rotulo, trades: ts, total };
+    }
+    if (total < 0 && (!pior || total < pior.total || (total === pior.total && ts.length > pior.trades.length))) {
+      pior = { rotulo, trades: ts, total };
+    }
+  }
+  return { melhor, pior };
+}
+
+function preencherDestaque(card, achado, textoVazio) {
+  const titulo = card.querySelector('.analise-destaque-titulo');
+  const detalhe = card.querySelector('.analise-destaque-detalhe');
+  card.classList.toggle('vazio', !achado);
+  if (!achado) {
+    titulo.textContent = '—';
+    detalhe.textContent = textoVazio;
+    return;
+  }
+  const st = estatisticasDoGrupo(achado.trades);
+  const wr = st.winRate === null ? '—' : `${st.winRate}%`;
+  titulo.textContent = achado.rotulo;
+  const res = formatCurrencySigned(st.accumulated);
+  detalhe.innerHTML =
+    `${st.count} trades · win rate <span data-valor-real="${wr}">${wr}</span> · ` +
+    `<span class="${classeDeValor(st.accumulated)}" data-valor-real="${escapeHTML(res)}">${escapeHTML(res)}</span>` +
+    (st.expectativa === null ? '' : ` · expectativa <span data-valor-real="${formatR(st.expectativa)}">${formatR(st.expectativa)}</span>`);
+  aplicarOcultacao(detalhe);
+}
+
+function renderDestaquesDeContexto(trades) {
+  const { melhor, pior } = melhorEPiorContexto(trades);
+  preencherDestaque(DOM.analiseMelhor, melhor,
+    `Nenhuma combinação com ${AMOSTRA_MINIMA}+ trades no lucro neste filtro.`);
+  preencherDestaque(DOM.analisePior, pior,
+    `Nenhuma combinação com ${AMOSTRA_MINIMA}+ trades no prejuízo neste filtro.`);
+}
+
+// ---------- Mapa de calor: dia da semana × hora de entrada ----------
+function renderMapaDeCalor(trades) {
+  const comHora = trades.filter((t) => t.entryTime && diaDaSemana(t.date) !== null);
+  const semHora = trades.length - comHora.length;
+  DOM.mapaCalorLegenda.textContent = semHora > 0
+    ? `Resultado somado por dia e hora de entrada · ${semHora} ${semHora === 1 ? 'operação sem horário fica' : 'operações sem horário ficam'} de fora`
+    : 'Resultado somado por dia e hora de entrada';
+
+  if (comHora.length === 0) {
+    DOM.mapaCalor.style.gridTemplateColumns = '';
+    DOM.mapaCalor.innerHTML = '<div class="mapa-calor-vazio">Registre o horário de entrada nas operações para ver o mapa.</div>';
+    return;
+  }
+
+  const celulas = new Map(); // "dia|hora" → trades
+  const horas = new Set();
+  const dias = new Set([1, 2, 3, 4, 5]);
+  for (const t of comHora) {
+    const d = diaDaSemana(t.date);
+    const h = Number(t.entryTime.slice(0, 2));
+    horas.add(h);
+    dias.add(d);
+    const k = `${d}|${h}`;
+    if (!celulas.has(k)) celulas.set(k, []);
+    celulas.get(k).push(t);
+  }
+  const colunas = ORDEM_DIAS.filter((d) => dias.has(d));
+  const linhas = [...horas].sort((a, b) => a - b);
+  const maiorAbs = Math.max(...[...celulas.values()].map((ts) => Math.abs(somaPnl(ts))), 0);
+  const ABREV = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+  let html = '<div class="mc-canto"></div>' +
+    colunas.map((d) => `<div class="mc-cabecalho">${ABREV[d]}</div>`).join('');
+  for (const h of linhas) {
+    html += `<div class="mc-hora">${String(h).padStart(2, '0')}h</div>`;
+    for (const d of colunas) {
+      const ts = celulas.get(`${d}|${h}`);
+      if (!ts) { html += '<div class="mc-celula mc-vazia">—</div>'; continue; }
+      const total = somaPnl(ts);
+      const st = computeStats(ts);
+      // Intensidade de 12% a 55%: a célula mais extrema satura, as outras
+      // ficam proporcionais; zero exato fica neutro
+      const alfa = maiorAbs > 0 ? (0.12 + 0.43 * Math.abs(total) / maiorAbs).toFixed(2) : 0;
+      const cor = total > 0 ? `rgba(16, 185, 129, ${alfa})` : total < 0 ? `rgba(244, 63, 94, ${alfa})` : 'var(--surface-2)';
+      const valor = total === 0 ? '0' : `${total > 0 ? '+' : '-'}${Math.round(Math.abs(total)).toLocaleString('en-US')}`;
+      const wr = st.winRate === null ? '—' : `${st.winRate}%`;
+      const dica = `${DIAS_DA_SEMANA[d]}, ${String(h).padStart(2, '0')}h: ${ts.length} ${ts.length === 1 ? 'trade' : 'trades'}`;
+      html += `<div class="mc-celula${ts.length < AMOSTRA_MINIMA ? ' mc-pouca' : ''}" style="--mc-cor:${cor}" ` +
+        `title="${escapeHTML(dica)}">` +
+        `<span class="mc-valor" data-valor-real="${escapeHTML(valor)}">${escapeHTML(valor)}</span>` +
+        `<span class="mc-n">${ts.length}t · <span data-valor-real="${wr}">${wr}</span></span></div>`;
+    }
+  }
+  DOM.mapaCalor.style.gridTemplateColumns = `56px repeat(${colunas.length}, minmax(64px, 1fr))`;
+  DOM.mapaCalor.innerHTML = html;
+  aplicarOcultacao(DOM.mapaCalor);
 }
 
 // ==========================================================================

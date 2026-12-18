@@ -3116,3 +3116,138 @@ body.light-theme .analise-filtro select {
 body.valores-ocultos .analise-barra {
   visibility: hidden;
 }
+
+/* ==========================================================================
+   ANÁLISE POR CONTEXTO — destaques e mapa de calor (fase 3)
+   ========================================================================== */
+.analise-destaques {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.analise-destaque {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 20px;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(165deg, var(--bg-card) 0%, var(--surface-1) 100%);
+}
+
+.analise-destaque.melhor { border-left: 3px solid var(--color-success); }
+.analise-destaque.pior   { border-left: 3px solid var(--color-danger); }
+.analise-destaque.vazio  { border-left-color: var(--border-card); }
+
+.analise-destaque-rotulo {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-muted);
+}
+
+.analise-destaque-titulo {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-active);
+}
+
+.analise-destaque-detalhe {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 800px) {
+  .analise-destaques { grid-template-columns: 1fr; }
+}
+
+.mapa-calor-cabecalho {
+  padding: 18px 20px 4px;
+}
+
+.mapa-calor-cabecalho h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-active);
+  margin-bottom: 3px;
+}
+
+.mapa-calor-cabecalho p {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.mapa-calor-wrap {
+  overflow-x: auto;
+  padding: 14px 20px 20px;
+}
+
+.mapa-calor {
+  display: grid;
+  gap: 4px;
+  min-width: 420px;
+}
+
+.mc-cabecalho,
+.mc-hora {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mc-cabecalho { height: 22px; }
+
+.mc-celula {
+  min-height: 44px;
+  border-radius: 6px;
+  background: var(--mc-cor);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: default;
+}
+
+.mc-valor {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-active);
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-n {
+  font-size: 0.64rem;
+  color: var(--text-secondary);
+}
+
+.mc-vazia {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.mc-pouca { opacity: 0.55; }
+
+.mapa-calor-vazio {
+  grid-column: 1 / -1;
+  padding: 24px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+/* Cor é valor: no modo oculto o mapa e os destaques ficam neutros */
+body.valores-ocultos .mc-celula:not(.mc-vazia) {
+  background: var(--surface-2);
+}
+
+body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative) {
+  color: var(--text-secondary) !important;
+}
