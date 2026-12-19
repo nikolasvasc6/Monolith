@@ -109,6 +109,8 @@ são nomes velhos do mesmo app.
   `style.css`: painel novo entra nos seletores existentes e **não pode ter `background-color`
   próprio**. Painel tem `--border-card` (mais forte); o que fica sobre card usa
   `--border-color`. Os valores dos dois temas estão no `:root` e não se convertem por fórmula.
+- **Cor de resultado e de link em texto** usa `--texto-success`, `--texto-danger` e `--texto-link`;
+  `--color-*` fica para barra, borda e ponto. No tema claro o verde vivo sobre branco não se lê.
 - **Card de KPI:** `display: grid` sem `align-content`/`align-items`; ícone e `.kpi-data` com
   `align-self: center` cada um (alinhar os dois juntos desalinha os ícones).
 - **Fio de luz** no topo do painel usa `top: -1px` (por isso o `.kpi-card` não corta overflow).

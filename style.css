@@ -83,10 +83,19 @@
   --color-danger-bg: rgba(244, 63, 94, 0.08);
   --color-danger-border: rgba(244, 63, 94, 0.25);
   --color-danger-glow: rgba(244, 63, 94, 0.12);
+
+  /* As mesmas cores quando são TEXTO. No escuro coincidem; no claro escurecem,
+     porque o verde vivo sobre branco dá só 2.5:1. Barra, borda e ponto usam a
+     --color-*; número e palavra usam estas. */
+  --texto-success: var(--color-success);
+  --texto-danger: var(--color-danger);
+  --texto-link: var(--color-primary-hover);
   
   --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  /* Legendas, rótulos de KPI e cabeçalhos de tabela: 4.5:1 ou mais sobre o
+     --bg-card. O #64748b anterior dava 3.55. */
+  --text-muted: #8291a7;
   --text-active: #ffffff;
 
   /* Surface tints (semânticos, invertem no tema claro) */
@@ -145,6 +154,9 @@
      faixa de baixo sem preenchimento nenhum. Mudou aqui, muda lá junto. */
   --altura-grafico: 380px;
 
+  /* Altura dos campos com ícone e do seletor segmentado, lado a lado no modal */
+  --altura-campo: 44px;
+
   /* Shadow & Blur */
   --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.1);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.2);
@@ -177,10 +189,18 @@ body {
   background-color: var(--bg-main);
   background-image: radial-gradient(circle at 50% 0%, var(--bg-gradient-glow) 0%, var(--bg-gradient-end) 75%);
   color: var(--text-primary);
+  /* Controles desenhados pelo navegador (ícones de data e hora, listas dos
+     selects) seguem o tema do app; sem isto saem pretos no escuro. */
+  color-scheme: dark;
   min-height: 100vh;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   transition: background-color var(--transition-normal), color var(--transition-normal);
+}
+
+/* Botão não herda a fonte da página por padrão: sem isto sai em Arial */
+button {
+  font-family: inherit;
 }
 
 /* Custom Scrollbar */
@@ -394,7 +414,7 @@ body {
 
 .sidebar-menu-item.sidebar-menu-item-danger:hover {
   background-color: rgba(244, 63, 94, 0.08);
-  color: var(--color-danger);
+  color: var(--texto-danger);
 }
 
 /* ==========================================================================
@@ -456,7 +476,7 @@ body {
   font-weight: 600;
   background-color: rgba(16, 185, 129, 0.08);
   border: 1px solid rgba(16, 185, 129, 0.2);
-  color: var(--color-success);
+  color: var(--texto-success);
   padding: 4px 10px;
   border-radius: var(--radius-xl);
 }
@@ -813,7 +833,7 @@ body:has(.modal-overlay.active) .badge-dot {
   border-left: 3px solid var(--color-success);
 }
 .kpi-card.win-trend .kpi-icon-wrapper {
-  color: var(--color-success);
+  color: var(--texto-success);
   background-color: var(--color-success-bg);
   border-color: var(--color-success-border);
 }
@@ -822,7 +842,7 @@ body:has(.modal-overlay.active) .badge-dot {
   border-left: 3px solid var(--color-danger);
 }
 .kpi-card.loss-trend .kpi-icon-wrapper {
-  color: var(--color-danger);
+  color: var(--texto-danger);
   background-color: var(--color-danger-bg);
   border-color: var(--color-danger-border);
 }
@@ -860,7 +880,7 @@ body:has(.modal-overlay.active) .badge-dot {
   width: 36px;
   height: 36px;
   background-color: var(--color-primary-glow);
-  color: var(--color-primary-hover);
+  color: var(--texto-link);
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
@@ -911,10 +931,10 @@ body:has(.modal-overlay.active) .badge-dot {
 
 /* Positive and Negative highlights in chart header */
 .pnl-positive {
-  color: var(--color-success) !important;
+  color: var(--texto-success) !important;
 }
 .pnl-negative {
-  color: var(--color-danger) !important;
+  color: var(--texto-danger) !important;
 }
 /* 0x0: nem lucro nem prejuízo. Sai de --text-secondary, que já existe nos dois
    temas — o neutro acompanha dark e light sem cor nova no arquivo. */
@@ -1093,7 +1113,7 @@ body:has(.modal-overlay.active) .badge-dot {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  color: var(--color-primary-hover);
+  color: var(--texto-link);
   font-weight: 700;
   font-size: 0.72rem;
   letter-spacing: 0.5px;
@@ -1282,7 +1302,7 @@ body:has(.modal-overlay.active) .badge-dot {
   box-shadow: 0 4px 14px var(--color-success-glow);
 }
 .grid-slot.slot-win .slot-pnl {
-  color: var(--color-success);
+  color: var(--texto-success);
 }
 
 .grid-slot.slot-loss {
@@ -1294,7 +1314,7 @@ body:has(.modal-overlay.active) .badge-dot {
   box-shadow: 0 4px 14px var(--color-danger-glow);
 }
 .grid-slot.slot-loss .slot-pnl {
-  color: var(--color-danger);
+  color: var(--texto-danger);
 }
 
 .grid-slot.slot-zero {
@@ -1426,7 +1446,7 @@ body:has(.modal-overlay.active) .badge-dot {
 }
 
 .btn-table-action.btn-delete:hover {
-  color: var(--color-danger);
+  color: var(--texto-danger);
   border-color: rgba(244, 63, 94, 0.2);
   background-color: rgba(244, 63, 94, 0.06);
 }
@@ -1711,7 +1731,7 @@ body:has(.modal-overlay.active) .badge-dot {
   gap: 8px;
   background: none;
   border: none;
-  color: var(--color-primary-hover);
+  color: var(--texto-link);
   font-family: var(--font-primary);
   font-size: 0.82rem;
   font-weight: 600;
@@ -1831,7 +1851,7 @@ body:has(.modal-overlay.active) .badge-dot {
 .calc-card h3 :is(i, svg) {
   width: 20px;
   height: 20px;
-  color: var(--color-primary-hover);
+  color: var(--texto-link);
 }
 
 .calc-card-subtitle {
@@ -1920,6 +1940,9 @@ body:has(.modal-overlay.active) .badge-dot {
 .input-with-icon input,
 .input-with-icon select {
   width: 100%;
+  /* Altura fixa: data e hora têm partes internas mais altas que as de um campo
+     de texto, e cada um ficava com uma altura na mesma fileira do modal */
+  height: var(--altura-campo);
   padding: 12px 14px 12px 42px; /* Espaço para o ícone à esquerda */
   background-color: rgba(255, 255, 255, 0.04); /* Fundo com leve contraste no escuro */
   border: 1px solid rgba(255, 255, 255, 0.18); /* Borda clara e bem visível */
@@ -1991,12 +2014,12 @@ body.light-theme #trade-type {
 
 #trade-type[data-tipo="take"],
 #trade-type option[value="take"] {
-  color: var(--color-success);
+  color: var(--texto-success);
 }
 
 #trade-type[data-tipo="stop"],
 #trade-type option[value="stop"] {
-  color: var(--color-danger);
+  color: var(--texto-danger);
 }
 
 #trade-type[data-tipo="zero"],
@@ -2249,7 +2272,7 @@ select optgroup {
 
 select optgroup {
   font-weight: 700;
-  color: var(--color-primary-hover);
+  color: var(--texto-link);
 }
 
 textarea {
@@ -2303,7 +2326,7 @@ textarea:focus {
   gap: 8px;
   background-color: rgba(244, 63, 94, 0.08);
   border: 1px solid rgba(244, 63, 94, 0.2);
-  color: var(--color-danger);
+  color: var(--texto-danger);
   padding: 10px 16px;
   border-radius: var(--radius-md);
   font-size: 0.88rem;
@@ -2564,7 +2587,7 @@ body.light-theme {
   /* Texto */
   --text-primary: #1f2937;
   --text-secondary: #4b5563;
-  --text-muted: #6b7280;
+  --text-muted: #5b6270;
   --text-active: #111827;
 
   /* Surface tints invertidos (preto suave em vez de branco) */
@@ -2591,6 +2614,14 @@ body.light-theme {
   --color-danger-border: rgba(244, 63, 94, 0.35);
   --color-danger-glow: rgba(244, 63, 94, 0.06);
   --color-primary-glow: rgba(37, 99, 235, 0.08);
+
+  /* Resultado e links como texto: 4.5:1 também sobre os cards tingidos do
+     diário e a base do painel em degradê, não só sobre o branco */
+  --texto-success: #047252;
+  --texto-danger: #be123c;
+  --texto-link: #1d4ed8;
+
+  color-scheme: light;
 }
 
 /* Pequenos ajustes finos que dependem de regra adicional (não só var) */
@@ -2739,7 +2770,7 @@ body.light-theme .plan-card .form-group select {
 
 .plan-card-danger h3,
 .plan-card-danger h3 :is(i, svg) {
-  color: var(--color-danger);
+  color: var(--texto-danger);
 }
 
 /* Ações do formulário */
@@ -2856,11 +2887,12 @@ body.light-theme .plan-card .form-group select {
 
 /* Rótulo de grupo que não é <label> (os botões não são um campo único) */
 .form-label {
-  font-size: 0.8rem;
+  display: block;
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--text-secondary);
   margin-bottom: 8px;
-  letter-spacing: 0.2px;
+  letter-spacing: 0.1px;
 }
 
 .chips-emocao {
@@ -2885,6 +2917,7 @@ body.light-theme .plan-card .form-group select {
 .seletor-segmentado {
   display: inline-flex;
   width: 100%;
+  height: var(--altura-campo);
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -3095,7 +3128,7 @@ body.light-theme .analise-filtro select {
 /* Amostra pequena: a linha fica, mas não pode parecer conclusão */
 .analise-amostra-pequena td,
 .analise-linha-vazia td {
-  opacity: 0.45;
+  opacity: 0.7;
 }
 
 .analise-vazio {
@@ -3223,7 +3256,7 @@ body.valores-ocultos .analise-barra {
 }
 
 .mc-n {
-  font-size: 0.64rem;
+  font-size: 0.7rem;
   color: var(--text-secondary);
 }
 
@@ -3233,7 +3266,7 @@ body.valores-ocultos .analise-barra {
   font-size: 0.75rem;
 }
 
-.mc-pouca { opacity: 0.55; }
+.mc-pouca { opacity: 0.75; }
 
 .mapa-calor-vazio {
   grid-column: 1 / -1;
