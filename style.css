@@ -1392,6 +1392,11 @@ body:has(.modal-overlay.active) .badge-dot {
   font-weight: 500;
 }
 
+/* O sinal não se separa do valor: "+ $12,845.50" quebrava em duas linhas */
+.trades-table .table-pnl {
+  white-space: nowrap;
+}
+
 .trades-table tr:last-child td {
   border-bottom: none;
 }

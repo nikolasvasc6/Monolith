@@ -929,7 +929,7 @@ function renderListView(trades) {
     const pnlClass  = ehZero ? 'pnl-neutral' : trade.pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
     const typeLabel = ehZero ? '0x0' : trade.type === 'take' ? 'Take' : 'Stop';
     const typeClass = ehZero ? 'type-zero' : trade.type === 'take' ? 'pnl-positive' : 'pnl-negative';
-    const textoPnl = `${ehZero ? '' : trade.pnl >= 0 ? '+' : ''}${formatCurrency(trade.pnl)}`;
+    const textoPnl = ehZero ? formatCurrency(trade.pnl) : formatCurrencySigned(trade.pnl);
     tr.innerHTML = `
       <td class="table-index">#${String(index + 1).padStart(2, '0')}</td>
       <td class="table-asset">${escapeHTML(trade.asset)}</td>
@@ -993,7 +993,7 @@ function desenharGraficoDaConta() {
 
 function renderChart(canvas, trades, opts = {}) {
   const startLabel = opts.startLabel || 'Início do Bloco';
-  const labels = ['Start'];
+  const labels = ['Início'];
   const data = [0];
   let currentSum = 0;
   trades.forEach((trade, index) => {
@@ -1007,13 +1007,17 @@ function renderChart(canvas, trades, opts = {}) {
   const oculto = estaOculto();
   const isPositive = !oculto && currentSum > 0;
   const isNegative = !oculto && currentSum < 0;
-  let colorPrimary, colorGradientStart;
+  // O fim do degradê é a mesma cor, transparente: com outra cor ali, o meio do
+  // caminho ficava tingido dela (o lucro terminava avermelhado).
+  let colorPrimary, colorGradientStart, colorGradientEnd;
   if (isPositive) {
     colorPrimary = '#10b981';
     colorGradientStart = 'rgba(16, 185, 129, 0.25)';
+    colorGradientEnd = 'rgba(16, 185, 129, 0)';
   } else if (isNegative) {
     colorPrimary = '#f43f5e';
     colorGradientStart = 'rgba(244, 63, 94, 0.25)';
+    colorGradientEnd = 'rgba(244, 63, 94, 0)';
   } else {
     // Acumulado exatamente 0: nem lucro nem prejuízo — mesmo neutro do card
     // e da tabela (--text-secondary), não verde. Lido em document.body (não
@@ -1022,8 +1026,9 @@ function renderChart(canvas, trades, opts = {}) {
     const neutralColor = getComputedStyle(document.body).getPropertyValue('--text-secondary').trim();
     colorPrimary = neutralColor;
     colorGradientStart = `color-mix(in srgb, ${neutralColor} 25%, transparent)`;
+    // 1%, e não 0%: com 0% o color-mix devolve preto transparente
+    colorGradientEnd = `color-mix(in srgb, ${neutralColor} 1%, transparent)`;
   }
-  const colorGradientEnd   = 'rgba(244, 63, 94, 0.0)';
 
   const ctx = canvas.getContext('2d');
   // Altura do gradiente vem do CSS (--altura-grafico, o mesmo do .chart-wrapper):
@@ -1116,7 +1121,7 @@ function renderChart(canvas, trades, opts = {}) {
             label: (c) => {
               if (estaOculto()) return `Acumulado: ${MASCARA}`;
               const v = c.raw;
-              return `Acumulado: ${v > 0 ? '+' : ''}${formatCurrency(v)}`;
+              return `Acumulado: ${v > 0 ? formatCurrencySigned(v) : formatCurrency(v)}`;
             },
             // Verde no lucro, vermelho no prejuízo — o mesmo sinal que o card e
             // a tabela já dão. Sai das variáveis do tema (não de hex fixo) para

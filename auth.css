@@ -9,8 +9,7 @@
   display: none;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 30% 20%, rgba(99, 102, 241, 0.18), transparent 50%),
-              radial-gradient(circle at 70% 80%, rgba(16, 185, 129, 0.12), transparent 50%),
+  background: radial-gradient(circle at 30% 20%, rgba(37, 99, 235, 0.2), transparent 50%),
               var(--bg-gradient-end, #080b12);
   z-index: 9999;
   padding: 1.25rem;
@@ -19,8 +18,7 @@
 #auth-screen.active { display: flex; }
 
 body.light-theme #auth-screen {
-  background: radial-gradient(circle at 30% 20%, rgba(99, 102, 241, 0.12), transparent 50%),
-              radial-gradient(circle at 70% 80%, rgba(16, 185, 129, 0.08), transparent 50%),
+  background: radial-gradient(circle at 30% 20%, rgba(37, 99, 235, 0.1), transparent 50%),
               #f8fafc;
 }
 
@@ -105,7 +103,7 @@ body.light-theme .auth-card {
   color: inherit;
   font-size: 0.95rem;
   font-family: inherit;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
 }
 
 body.light-theme .auth-field input {
@@ -113,15 +111,19 @@ body.light-theme .auth-field input {
   border-color: rgba(0, 0, 0, 0.1);
 }
 
-.auth-field input:focus {
+/* O seletor do tema claro precisa estar aqui: a regra dele, logo acima, é mais
+   específica que `.auth-field input:focus` e escondia o foco. */
+.auth-field input:focus,
+body.light-theme .auth-field input:focus {
   outline: none;
-  border-color: #6366f1;
-  background: rgba(99, 102, 241, 0.06);
+  border-color: var(--color-primary);
+  background: transparent;
+  box-shadow: 0 0 0 3px var(--color-primary-glow);
 }
 
 #auth-submit {
   width: 100%;
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: var(--color-primary);
   color: white;
   border: 0;
   border-radius: 10px;
@@ -150,15 +152,12 @@ body.light-theme .auth-field input {
 .auth-footer button {
   background: none;
   border: 0;
-  color: #818cf8;
+  color: var(--texto-link);
   cursor: pointer;
   font-family: inherit;
   font-size: inherit;
   padding: 0;
 }
-
-body.light-theme .auth-footer a,
-body.light-theme .auth-footer button { color: #4f46e5; }
 
 .auth-footer a:hover,
 .auth-footer button:hover { text-decoration: underline; }
@@ -220,8 +219,8 @@ body.light-theme #app-loading {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  border: 3px solid rgba(99, 102, 241, 0.2);
-  border-top-color: #6366f1;
+  border: 3px solid var(--color-primary-glow);
+  border-top-color: var(--color-primary);
   animation: spin 0.8s linear infinite;
 }
 
@@ -258,9 +257,11 @@ body.light-theme #app-loading {
 
 .toast.success { border-left: 3px solid #10b981; }
 .toast.error   { border-left: 3px solid #f43f5e; }
-.toast.info    { border-left: 3px solid #6366f1; }
+.toast.info    { border-left: 3px solid var(--color-primary); }
 
-body.light-theme .toast {
+/* `:where` não soma especificidade: sem ele, esta borda cobria a faixa
+   colorida de .success, .error e .info no tema claro. */
+:where(body.light-theme) .toast {
   background: #ffffff;
   color: #1f2937;
   border-color: rgba(0, 0, 0, 0.08);
