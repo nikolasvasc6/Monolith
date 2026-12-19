@@ -107,9 +107,10 @@ são nomes velhos do mesmo app.
   ocupada (`posicaoOcupada`, 23505) recarrega e tenta de novo. Consulta a `trades` é paginada.
 - **Valor sensível novo** nasce por `escreverValor()` (ou `data-valor-real` + `aplicarOcultacao`);
   nunca `textContent =`. A fonte da verdade é o atributo, não o texto da tela.
-- **Grid do diário:** card de largura fixa com `auto-fill`, teto de 5 colunas
-  (`--colunas-card-trade`; 5 × 7 = 35, muda junto com `TRADES_PER_BLOCK`).
-- **Uma coluna de conteúdo:** `--largura-conteudo` (1128px) centraliza toda `.page-section`
+- **Grid do diário:** `auto-fill` com teto de 5 colunas (`--colunas-card-trade`; 5 × 7 = 35, muda
+  junto com `TRADES_PER_BLOCK`). Card de até 216px, que só encolhe quando as 5 não cabem; até
+  1100px o número de colunas cai, com mínimo de 2. Cards abrem com Enter ou espaço.
+- **Uma coluna de conteúdo:** `--largura-secao` (1256px) centraliza toda `.page-section`
   (max-width soma o padding; `width: 100%`); a topbar fica de fora. Página nova herda, não cria
   centralização própria.
 - **Painel em degradê** (KPIs, gráfico, resultado das calculadoras) é regra compartilhada do

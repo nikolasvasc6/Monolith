@@ -223,6 +223,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   lucide.createIcons();
   initLightbox();
   initMenuCelular();
+  redesenharGraficosComAFonte();
 
   // Recuperar sessão persistida
   showLoading(true);
@@ -609,8 +610,7 @@ function renderApp() {
   DOM.userEmailEl.textContent = state.userEmail || '';
 
   updateKPIs(blockTrades);
-  if (journalChartInstance) journalChartInstance.destroy();
-  journalChartInstance = renderChart(DOM.canvasChart, blockTrades);
+  desenharGraficoDoDiario();
   renderDashboard();
   renderAnaliseContexto();
 
@@ -758,6 +758,24 @@ function updateKPIs(trades) {
                           : '';
 }
 
+// Posição do card que abriu o modal pelo teclado, para devolver o foco a ele
+let slotAbertoPeloTeclado = null;
+
+/**
+ * Card como botão: entra na ordem de Tab, e Enter ou espaço faz o mesmo que o
+ * clique. Os slots vazios seguintes ficam de fora — repetiriam o "+ Trade".
+ */
+function tornarAcionavelPeloTeclado(slotEl, posicao) {
+  slotEl.tabIndex = 0;
+  slotEl.setAttribute('role', 'button');
+  slotEl.addEventListener('keydown', (e) => {
+    if (e.target !== slotEl || e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault(); // espaço rolaria a página; Enter cairia no campo focado
+    slotEl.click();
+    slotAbertoPeloTeclado = posicao;
+  });
+}
+
 function renderGridView(trades) {
   DOM.gridContainer.innerHTML = '';
   for (let i = 0; i < TRADES_PER_BLOCK; i++) {
@@ -795,6 +813,7 @@ function renderGridView(trades) {
         </div>
       `;
       slotEl.addEventListener('click', () => openTradeModal(trade, i));
+      tornarAcionavelPeloTeclado(slotEl, i);
     } else if (i === trades.length) {
       slotEl.className = 'grid-slot slot-active-empty';
       slotEl.innerHTML = `
@@ -804,6 +823,8 @@ function renderGridView(trades) {
         </div>
       `;
       slotEl.addEventListener('click', () => openTradeModal(null, i));
+      slotEl.setAttribute('aria-label', 'Registrar nova operação');
+      tornarAcionavelPeloTeclado(slotEl, i);
     } else {
       slotEl.className = 'grid-slot slot-empty';
       slotEl.innerHTML = `<span>Trade</span>`;
@@ -941,6 +962,35 @@ function renderListView(trades) {
 // ==========================================================================
 // CHART.JS
 // ==========================================================================
+const FONTE_DOS_EIXOS = '11px Inter';
+
+/**
+ * O Chart.js mede os rótulos uma vez e guarda a medida. Desenhado antes de a
+ * Inter chegar, o gráfico reserva a largura da fonte substituta, mais estreita,
+ * e o eixo corta o começo do rótulo: "- $2,000.00" aparecia como "$2,000.00".
+ * Recriar o gráfico quando a fonte chega refaz a medida.
+ */
+function redesenharGraficosComAFonte() {
+  if (!document.fonts || document.fonts.check(FONTE_DOS_EIXOS)) return;
+  document.fonts.load(FONTE_DOS_EIXOS).then(() => {
+    if (journalChartInstance) desenharGraficoDoDiario();
+    if (dashChartInstance) desenharGraficoDaConta();
+  }).catch(() => { /* sem a fonte, o gráfico segue com a substituta */ });
+}
+
+function desenharGraficoDoDiario() {
+  if (journalChartInstance) journalChartInstance.destroy();
+  journalChartInstance = renderChart(DOM.canvasChart, state.blocks[String(state.activeBlockIndex)] || []);
+}
+
+function desenharGraficoDaConta() {
+  // Canvas em seção oculta tem tamanho 0 — só desenha com a aba visível;
+  // a troca de aba chama renderDashboard() de novo.
+  if (!DOM.pageDashboard.classList.contains('active')) return;
+  if (dashChartInstance) dashChartInstance.destroy();
+  dashChartInstance = renderChart(DOM.canvasDashChart, getAllTrades(), { startLabel: 'Início da Conta' });
+}
+
 function renderChart(canvas, trades, opts = {}) {
   const startLabel = opts.startLabel || 'Início do Bloco';
   const labels = ['Start'];
@@ -1168,12 +1218,7 @@ function renderDashboard() {
                               : accumulated < 0 ? 'pnl-negative'
                               : '';
 
-  // Canvas em seção oculta tem tamanho 0 — só desenha com a aba visível;
-  // a troca de aba chama renderDashboard() de novo.
-  if (!DOM.pageDashboard.classList.contains('active')) return;
-
-  if (dashChartInstance) dashChartInstance.destroy();
-  dashChartInstance = renderChart(DOM.canvasDashChart, trades, { startLabel: 'Início da Conta' });
+  desenharGraficoDaConta();
 }
 
 // ==========================================================================
@@ -1960,6 +2005,10 @@ function closeTradeModal() {
   DOM.tradeModal.classList.remove('active');
   resetModalImagens([]);
   DOM.tradeForm.reset();
+  if (slotAbertoPeloTeclado !== null) {
+    DOM.gridContainer.children[slotAbertoPeloTeclado]?.focus();
+    slotAbertoPeloTeclado = null;
+  }
 }
 
 /**

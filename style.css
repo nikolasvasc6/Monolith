@@ -711,8 +711,22 @@ body:has(.modal-overlay.active) .badge-dot {
 .kpi-grid .kpi-card .kpi-data {
   align-self: start;
 }
+/* O valor acompanha a largura do cartão (cqi = % da largura do .kpi-data): em
+   janela de 1101 a ~1400px o tamanho cheio passava da borda. */
+.kpi-grid .kpi-data {
+  container-type: inline-size;
+}
 .kpi-grid .kpi-value {
   white-space: nowrap;
+  font-size: clamp(0.95rem, 13.8cqi, 1.45rem);
+}
+@media (min-width: 1101px) and (max-width: 1320px) {
+  .kpi-grid {
+    gap: 12px;
+  }
+  .kpi-grid .kpi-card {
+    padding: 16px;
+  }
 }
 
 .kpi-card:hover {
@@ -1060,20 +1074,18 @@ body:has(.modal-overlay.active) .badge-dot {
 
 .trades-grid {
   display: grid;
-  /* Largura FIXA de 216px por card, e não um número fixo de colunas em 1fr.
-     Com `repeat(5, 1fr)` o card esticava junto com a janela — em 1920 cada um
-     ia a 307px de largura por 368 de altura, e o bloco virava uma parede de
-     cards enormes. Aqui quem manda é a largura do card (a mesma do print de
-     referência) e o `auto-fill` decide quantas cabem; o `justify-content`
-     devolve a sobra às margens em vez de inchar o card.
+  /* Card de 216px, que só encolhe quando as 5 colunas não cabem nessa medida.
+     O mínimo de cada coluna é um quinto da faixa: assim o auto-fill nunca
+     passa de 5 (35 operações = 7 linhas cheias) e, em janelas de 1101 a
+     ~1470px, o card diminui em vez de cair para 4 colunas com a última linha
+     pela metade.
 
-     O teto de 5 colunas vem do max-width abaixo, NÃO de um `repeat(5, ...)`:
-     travar a largura da faixa mantém o card em 216px, enquanto fixar a
-     contagem de colunas o faria esticar de novo. Sem esse teto o auto-fill
-     abria 6 colunas em 1920 (e mais em telas maiores), deixando o bloco de 35
-     com uma última linha pela metade. Com 5, são 7 linhas cheias. */
-  grid-template-columns: repeat(auto-fill, minmax(0, var(--largura-card-trade)));
-  justify-content: center;
+     Quem impede o card de esticar é o max-width abaixo, NÃO a contagem: sem
+     ele, em 1920 cada card ia a 307px e o bloco virava uma parede de cards
+     enormes. O piso de 140px é só uma trava de leitura. */
+  grid-template-columns: repeat(auto-fill, minmax(max(140px, calc(
+    (100% - (var(--colunas-card-trade) - 1) * var(--gap-card-trade)) / var(--colunas-card-trade)
+  )), 1fr));
   gap: var(--gap-card-trade);
   max-width: var(--largura-bloco);
   margin: 0 auto 40px;
@@ -1104,6 +1116,12 @@ body:has(.modal-overlay.active) .badge-dot {
      a descoberta do problema. box-shadow/transform do hover não são
      afetados: são pintados fora da caixa de conteúdo, não recortados. */
   overflow: hidden;
+}
+
+/* Card alcançado pelo teclado (Tab); Enter ou espaço abre a operação */
+.grid-slot:focus-visible {
+  outline: 3px solid var(--color-primary-hover);
+  outline-offset: 3px;
 }
 
 /* Active empty slot (where the next trade will be added) */
@@ -2401,12 +2419,9 @@ textarea:focus {
 /* ==========================================================================
    RESPONSIVE DESIGN (BREAKPOINTS)
    ========================================================================== */
-/* O .trades-grid não tem degrau por número de colunas em breakpoint nenhum: o
-   `auto-fill` da regra base já reduz as colunas sozinho conforme a largura, e
-   um degrau desses só voltaria a esticar o card. O teto de 5 colunas da regra
-   base também não é degrau — é um max-width único, que vale em toda largura e
-   só chega a morder acima de ~1180px de faixa útil. O único ajuste aqui é o de
-   ≤1100px logo abaixo, e ele mexe na largura do card, não na contagem. */
+/* Acima de 1100px o .trades-grid tem sempre 5 colunas, e quem cede é a largura
+   do card (ver a regra base). O único ajuste aqui é o de ≤1100px logo abaixo,
+   que troca a largura mínima do card e deixa o número de colunas cair. */
 
 @media (max-width: 1100px) {
   .kpi-grid {
@@ -2419,9 +2434,11 @@ textarea:focus {
      vira largura de card, e o crescimento é limitado por construção: assim que
      a coluna passaria de ~2x o mínimo, o auto-fill encaixa mais uma no lugar.
      O card fica entre 160px e ~245px (o teto é 160 + 172/nº de colunas, então
-     só chega perto disso nas duas colunas do celular). */
+     só chega perto disso nas duas colunas do celular). O `min()` garante duas
+     colunas em celular de 360px ou menos, onde dois cards de 160px não cabem e
+     a página ficava com 35 cards enfileirados. */
   .trades-grid {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(160px, calc((100% - var(--gap-card-trade)) / 2)), 1fr));
   }
 }
 
@@ -3414,6 +3431,23 @@ body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative)
     flex-grow: 1;
     justify-content: center;
     white-space: nowrap;
+  }
+
+  /* KPIs em duas colunas, com o primeiro (que tem a barra) na linha inteira:
+     empilhados, os cinco empurravam o gráfico para a segunda tela */
+  .kpi-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .kpi-grid .kpi-card {
+    padding: 14px;
+    gap: 10px;
+  }
+  .kpi-grid .kpi-card:first-child {
+    grid-column: 1 / -1;
+  }
+  .kpi-grid .kpi-value {
+    font-size: clamp(0.95rem, 13.8cqi, 1.2rem);
   }
 
   .card-chart-container {
