@@ -41,6 +41,10 @@ são nomes velhos do mesmo app.
   informada. Só o `exportedAt` do backup é UTC.
 - **Bloco de 35** (`TRADES_PER_BLOCK`): ao completar, abre o próximo. Posições contíguas;
   excluir renumera; `healBlockLayout` reflui excedentes; importar entra depois do último bloco.
+- **Bloco vazio não existe no banco:** com o último completo, `garantirBlocoAberto` recria o
+  seguinte a cada leitura; bloco ativo inexistente cai no último, nunca no 1.
+- **Importar** pergunta à parte antes de trocar o Plano Operacional; falha depois de gravar as
+  operações avisa para não repetir (duplicaria). Plano não carregado nunca é salvo por cima.
 - **take / stop / zero:** o usuário digita valor absoluto e o sinal vem do tipo. `zero` (0x0)
   trava o valor em 0,00 e devolve o digitado se o tipo mudar (`dataset.valorAntesDoZero`;
   `openTradeModal` sempre destrava antes, porque `form.reset()` não desfaz `disabled`). No card
@@ -98,6 +102,9 @@ são nomes velhos do mesmo app.
 - **Estado de módulo lido depois de `await` precisa de retrato antes do `try`.** O Realtime
   substitui `state.blocks` inteiro: depois da espera, refazer a busca por `id`, nunca
   reaproveitar índice. Nunca apagar do Storage antes de o banco confirmar.
+- **Reler operações** só por `recarregarOperacoes`/`buscarBlocos` (fila única, guarda de sessão
+  vencida). Roda no Realtime, na reconexão, ao voltar para a aba e quando a rede volta. Posição
+  ocupada (`posicaoOcupada`, 23505) recarrega e tenta de novo. Consulta a `trades` é paginada.
 - **Valor sensível novo** nasce por `escreverValor()` (ou `data-valor-real` + `aplicarOcultacao`);
   nunca `textContent =`. A fonte da verdade é o atributo, não o texto da tela.
 - **Grid do diário:** card de largura fixa com `auto-fill`, teto de 5 colunas

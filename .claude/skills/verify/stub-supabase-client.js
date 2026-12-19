@@ -38,6 +38,7 @@ class Query {
     this.returning = false;
   }
   select() { if (this.op !== 'select') this.returning = true; return this; }
+  range(from, to) { this.faixa = [from, to]; return this; }
   eq(col, val) { this.filters.push({ col, val }); return this; }
   order(col, opts) { this.orders.push({ col, asc: !opts || opts.ascending !== false }); return this; }
   maybeSingle() { this.wantMaybe = true; return this; }
@@ -57,7 +58,8 @@ class Query {
       for (const o of [...this.orders].reverse()) {
         out = out.slice().sort((a, b) => (a[o.col] > b[o.col] ? 1 : a[o.col] < b[o.col] ? -1 : 0) * (o.asc ? 1 : -1));
       }
-      result = out;
+      this.count = out.length;
+      result = this.faixa ? out.slice(this.faixa[0], this.faixa[1] + 1) : out;
     } else if (this.op === 'insert') {
       const list = Array.isArray(this.payload) ? this.payload : [this.payload];
       const inserted = list.map(p => ({ id: nextId(), created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...p }));
@@ -87,7 +89,7 @@ class Query {
       data = result && result.length ? result[0] : null;
       if (this.wantSingle && data === null) return { data: null, error: { message: 'stub: nenhuma linha (single)' } };
     }
-    return { data, error: null };
+    return { data, error: null, count: this.count ?? null };
   }
 
   then(resolve, reject) {

@@ -26,25 +26,46 @@ const TIPOS_VALIDOS = new Set(['take', 'stop', 'zero']);
  *   { "1": [trade,...], "2": [trade,...] }
  */
 export async function fetchAllTradesByBlock(userId) {
-  const { data, error } = await supabase
-    .from(TABLE)
-    .select('*')
-    .eq('user_id', userId)
-    .order('block_index', { ascending: true })
-    .order('position',    { ascending: true })
-    // desempate determinístico caso duas linhas tenham a mesma posição
-    // (dado antigo corrompido) — a autocura decide qual delas move
-    .order('created_at',  { ascending: true });
-
-  if (error) throw new Error('Falha ao carregar operações: ' + error.message);
-
   const blocks = { '1': [] };
-  for (const row of data) {
+  for (const row of await buscarTodasAsLinhas(userId)) {
     const key = String(row.block_index);
     if (!blocks[key]) blocks[key] = [];
     blocks[key].push(rowToTrade(row));
   }
   return blocks;
+}
+
+/**
+ * O Supabase corta cada consulta num teto de linhas (1.000 por padrão) SEM
+ * devolver erro: sem paginar, as operações mais novas sumiriam em silêncio.
+ * Avança pelo que de fato veio, não pelo que pediu, para valer também num
+ * projeto com teto menor.
+ */
+async function buscarTodasAsLinhas(userId) {
+  const PAGINA = 1000;
+  const linhas = new Map(); // por id: uma exclusão entre páginas pode repetir linha
+  let inicio = 0;
+  let total = Infinity;
+  while (inicio < total) {
+    const { data, error, count } = await supabase
+      .from(TABLE)
+      .select('*', { count: 'exact' })
+      .eq('user_id', userId)
+      .order('block_index', { ascending: true })
+      .order('position',    { ascending: true })
+      // desempate determinístico caso duas linhas tenham a mesma posição
+      // (dado antigo corrompido) — a autocura decide qual delas move
+      .order('created_at',  { ascending: true })
+      .order('id',          { ascending: true })
+      .range(inicio, inicio + PAGINA - 1);
+
+    if (error) throw new Error('Falha ao carregar operações: ' + error.message);
+    if (data.length === 0) break;
+    data.forEach((row) => linhas.set(row.id, row));
+    inicio += data.length;
+    total = count ?? (data.length < PAGINA ? inicio : Infinity);
+  }
+  return [...linhas.values()];
 }
 
 export async function insertTrade(userId, { blockIndex, position, asset, type, pnl, date, notes, images, riskReward, entryTime, setup, emotion, followedPlan }) {
@@ -73,7 +94,7 @@ export async function insertTrade(userId, { blockIndex, position, asset, type, p
     .insert(payload)
     .select()
     .single();
-  if (error) throw new Error('Falha ao salvar operação: ' + error.message);
+  if (error) throw erroDeGravacao('Falha ao salvar operação: ', error);
   return rowToTrade(data);
 }
 
@@ -184,15 +205,17 @@ export async function bulkImportTrades(userId, blocks, blockOffset = 0) {
   }
   if (rows.length === 0) return;
   const { error } = await supabase.from(TABLE).insert(rows);
-  if (error) throw new Error('Falha ao importar operações: ' + error.message);
+  if (error) throw erroDeGravacao('Falha ao importar operações: ', error);
 }
 
 /**
  * Assina mudanças em tempo real na tabela trades para um usuário.
  * Sempre que qualquer linha do user_id mudar (INSERT/UPDATE/DELETE)
  * o callback é chamado — o app refaz fetch para re-hidratar o estado.
+ * `onAssinado` roda a cada conexão, inclusive reconexão: o que mudou enquanto
+ * o canal esteve fora não é reenviado, então é a hora de buscar de novo.
  */
-export function subscribeRealtime(userId, onChange) {
+export function subscribeRealtime(userId, onChange, onAssinado) {
   const channel = supabase
     .channel(`trades-realtime-${userId}`)
     .on(
@@ -200,7 +223,7 @@ export function subscribeRealtime(userId, onChange) {
       { event: '*', schema: 'public', table: TABLE, filter: `user_id=eq.${userId}` },
       (payload) => onChange(payload)
     )
-    .subscribe();
+    .subscribe((status) => { if (status === 'SUBSCRIBED') onAssinado?.(); });
   return channel;
 }
 
@@ -209,6 +232,18 @@ export function unsubscribeRealtime(channel) {
 }
 
 // ---------- helpers ----------
+/**
+ * 23505 = índice único (user_id, block_index, position): a tela estava
+ * defasada e a posição já tem dono. `posicaoOcupada` deixa o app recarregar e
+ * tentar na posição certa.
+ */
+function erroDeGravacao(prefixo, error) {
+  if (error.code !== '23505') return new Error(prefixo + error.message);
+  const err = new Error(prefixo + 'o diário mudou em outra tela ou aparelho. Tente de novo.');
+  err.posicaoOcupada = true;
+  return err;
+}
+
 /**
  * Devolve o R:R pronto para o banco, ou null quando não há valor utilizável.
  * O campo é opcional, então "não informado" é null — nunca 0, que no domínio

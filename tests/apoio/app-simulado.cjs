@@ -1,0 +1,236 @@
+// Sobe o app.js real em Node, com DOM mínimo e um banco fictício em memória que
+// imita o que importa do Supabase: índice único de posição, teto de linhas por
+// consulta, latência e eco do Realtime. Nada aqui toca rede nem dados reais.
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const raiz = path.resolve(__dirname, '..', '..');
+const USUARIO = 'usuario-ficticio';
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Espera a condição valer (até 3 s), em vez de apostar num tempo fixo. */
+async function ate(condicao, descricao) {
+  const limite = Date.now() + 3000;
+  while (!condicao()) {
+    if (Date.now() > limite) throw new Error(`Não aconteceu a tempo: ${descricao}`);
+    await esperar(2);
+  }
+}
+
+class Elemento {
+  constructor(id) {
+    Object.assign(this, { id, dataset: {}, style: {}, value: '', textContent: '', options: [],
+      children: [], files: [], hidden: false, disabled: false });
+    this.ouvintes = {};
+    this.atributos = {};
+    this.filhosPorSeletor = {};
+    const c = this.classes = new Set();
+    this.classList = {
+      add: (...n) => n.forEach((x) => c.add(x)),
+      remove: (...n) => n.forEach((x) => c.delete(x)),
+      contains: (x) => c.has(x),
+      toggle: (x, forcar) => {
+        const liga = forcar === undefined ? !c.has(x) : forcar;
+        if (liga) c.add(x); else c.delete(x);
+        return liga;
+      }
+    };
+  }
+  get className() { return [...this.classes].join(' '); }
+  set className(v) { this.classes.clear(); v.split(/\s+/).filter(Boolean).forEach((x) => this.classes.add(x)); }
+  get innerHTML() { return this.html || ''; }
+  set innerHTML(v) { this.html = v; this.children = []; }
+  addEventListener(tipo, fn) { (this.ouvintes[tipo] ??= []).push(fn); }
+  async disparar(tipo) {
+    for (const fn of this.ouvintes[tipo] || []) await fn({ target: this, preventDefault() {}, stopPropagation() {} });
+  }
+  appendChild(x) { this.children.push(x); return x; }
+  setAttribute(k, v) { this.atributos[k] = String(v); }
+  getAttribute(k) { return this.atributos[k] ?? null; }
+  querySelector(s) { return (this.filhosPorSeletor[s] ??= new Elemento(s)); }
+  querySelectorAll() { return []; }
+  getContext() { return { createLinearGradient: () => ({ addColorStop() {} }) }; }
+  closest() { return null; }
+  remove() {} focus() {} reset() {} click() {}
+}
+
+/** n operações em blocos de 35, posições contíguas. */
+function operacoes(n) {
+  return Array.from({ length: n }, (_, i) => ({ id: `t${i}`, block_index: Math.floor(i / 35) + 1, position: i % 35 }));
+}
+
+async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlano = false, teto = 1000 } = {}) {
+  const linha = (t, i) => ({
+    id: `x${i}`, user_id: USUARIO, block_index: 1, position: i, asset: 'EURUSD', type: 'take', pnl: 1,
+    trade_date: '2026-12-10', notes: null, images: [], created_at: String(i).padStart(6, '0'), ...t
+  });
+  const banco = {
+    trades: trades.map(linha),
+    user_preferences: [{ user_id: USUARIO, active_block_index: blocoAtivo, theme: 'dark' }],
+    trading_plans: plano ? [{ user_id: USUARIO, ...plano }] : []
+  };
+  const ctl = { banco, falhaNoPlano, falhaNaLeitura: false, sessaoMorta: false, realtimeVivo: true,
+    emVoo: 0, leituras: 0, confirmacoes: [], responder: () => true, avisos: [] };
+  let seq = 0;
+  let ouvinteRealtime = null;
+  let statusRealtime = null;
+  ctl.evento = () => ouvinteRealtime?.({});
+  ctl.statusRealtime = (s) => statusRealtime?.(s);
+  ctl.inserirDeFora = (t) => banco.trades.push(linha({ id: `fora${++seq}`, ...t }, 0));
+
+  class Consulta {
+    constructor(tabela) { Object.assign(this, { tabela, op: 'select', filtros: [] }); }
+    select(_, opcoes) { this.contar = opcoes?.count === 'exact'; return this; }
+    eq(c, v) { this.filtros.push([c, v]); return this; }
+    order() { return this; }
+    range(de, a) { this.faixa = [de, a]; return this; }
+    single() { this.um = true; return this; }
+    maybeSingle() { this.um = true; return this; }
+    insert(p) { this.op = 'insert'; this.p = p; return this; }
+    update(p) { this.op = 'update'; this.p = p; return this; }
+    upsert(p) { this.op = 'upsert'; this.p = p; return this; }
+    delete() { this.op = 'delete'; return this; }
+    executar() {
+      const erro = (message, code) => ({ data: null, error: { message, code } });
+      const bate = (r) => this.filtros.every(([c, v]) => r[c] === v);
+      const linhas = banco[this.tabela];
+      const ehTrades = this.tabela === 'trades';
+      const ocupada = (z, menos) => linhas.some((x) => x !== menos && x.block_index === z.block_index && x.position === z.position);
+      const duplicada = () => erro('duplicate key value violates unique constraint "trades_user_block_pos_uniq"', '23505');
+      let saida = [];
+      let count = null;
+      if (this.op === 'select') {
+        if (this.tabela === 'trading_plans' && ctl.falhaNoPlano) return erro('Failed to fetch');
+        if (ehTrades && ctl.falhaNaLeitura) return erro('Failed to fetch');
+        saida = ehTrades && ctl.sessaoMorta ? [] : linhas.filter(bate);
+        if (ehTrades) {
+          ctl.leituras++;
+          saida.sort((a, b) => a.block_index - b.block_index || a.position - b.position);
+          if (this.contar) count = saida.length;
+          const [de, a] = this.faixa || [0, Infinity];
+          saida = saida.slice(de, Math.min(a + 1, de + teto));
+        }
+      } else if (this.op === 'insert') {
+        saida = [].concat(this.p).map((p) => ({ id: `n${++seq}`, created_at: `z${seq}`, ...p }));
+        if (ehTrades && saida.some((r) => ocupada(r))) return duplicada();
+        linhas.push(...saida);
+      } else if (this.op === 'update') {
+        saida = linhas.filter(bate);
+        for (const r of saida) {
+          if (ehTrades && ocupada({ ...r, ...this.p }, r)) return duplicada();
+          Object.assign(r, this.p);
+        }
+      } else if (this.op === 'upsert') {
+        const atual = linhas.find((r) => r.user_id === this.p.user_id);
+        if (atual) Object.assign(atual, this.p); else linhas.push({ ...this.p });
+      } else {
+        banco[this.tabela] = linhas.filter((r) => !bate(r));
+      }
+      if (ehTrades && this.op !== 'select' && ctl.realtimeVivo) setTimeout(ctl.evento, 8);
+      saida = structuredClone(saida);
+      return { data: this.um ? (saida[0] ?? null) : saida, error: null, count };
+    }
+    then(ok, falha) {
+      ctl.emVoo++;
+      return (async () => {
+        await esperar(3);
+        const r = this.executar();
+        await esperar(3);
+        ctl.emVoo--;
+        return r;
+      })().then(ok, falha);
+    }
+  }
+
+  const sessao = { user: { id: USUARIO, email: 'ficticio@exemplo.test' } };
+  const supabase = {
+    auth: {
+      getSession: async () => ({ data: { session: sessao }, error: null }),
+      refreshSession: async () => { ctl.sessaoMorta = false; return { data: { session: sessao }, error: null }; },
+      onAuthStateChange: () => ({ data: { subscription: {} } })
+    },
+    from: (t) => new Consulta(t),
+    channel: () => ({
+      on(_, __, fn) { this.fn = fn; return this; },
+      subscribe(fn) { ouvinteRealtime = this.fn; statusRealtime = fn; return this; }
+    }),
+    removeChannel() { ouvinteRealtime = null; },
+    storage: { from: () => ({ remove: async () => ({ error: null }), createSignedUrls: async () => ({ data: [], error: null }) }) }
+  };
+
+  const elementos = {};
+  const documento = new Elemento('document');
+  documento.visibilityState = 'visible';
+  documento.body = new Elemento('body');
+  documento.getElementById = (id) => (elementos[id] ??= new Elemento(id));
+  documento.createElement = (t) => new Elemento(t);
+  const janela = new Elemento('window');
+  const caixaDeAvisos = documento.getElementById('toast-container');
+  caixaDeAvisos.appendChild = (el) => { ctl.avisos.push(el.textContent); return el; };
+  documento.getElementById('analise-periodo').value = 'tudo';
+
+  const contexto = vm.createContext({
+    console: { log() {}, warn() {}, error() {} }, document: documento, window: janela,
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    lucide: { createIcons() {} }, Chart: class { destroy() {} },
+    getComputedStyle: () => ({ getPropertyValue: () => '' }),
+    confirm: (m) => { ctl.confirmacoes.push(m); return ctl.responder(m); },
+    // Os avisos somem com setTimeout de 3 s: unref para o teste não ficar esperando
+    setTimeout: (...a) => { const t = setTimeout(...a); t.unref(); return t; }, clearTimeout,
+    FileReader: class { readAsText(f) { ctl.importacao = this.onload({ target: { result: f } }); } }
+  });
+  const modulos = new Map();
+  const carregar = (arquivo) => {
+    if (modulos.has(arquivo)) return modulos.get(arquivo);
+    let m;
+    if (arquivo.endsWith('supabase-client.js')) {
+      m = new vm.SyntheticModule(['supabase'], function () { this.setExport('supabase', supabase); },
+        { context: contexto, identifier: arquivo });
+    } else {
+      let fonte = fs.readFileSync(arquivo, 'utf8');
+      if (path.basename(arquivo) === 'app.js') {
+        fonte += '\nexport { DOM, openTradeModal, handleSaveTrade, handleSavePlan, handleDeleteTrade };'
+               + '\nexport const estado = () => state;';
+      }
+      m = new vm.SourceTextModule(fonte, { context: contexto, identifier: arquivo });
+    }
+    modulos.set(arquivo, m);
+    return m;
+  };
+  const modulo = carregar(path.join(raiz, 'app.js'));
+  await modulo.link((nome, origem) => carregar(path.resolve(path.dirname(origem.identifier), nome)));
+  await modulo.evaluate();
+  const app = modulo.namespace;
+
+  const assentar = async () => {
+    // Quieto = nenhuma consulta em voo por mais tempo que o eco do Realtime
+    let quietoDesde = Date.now();
+    await ate(() => {
+      if (ctl.emVoo > 0) quietoDesde = Date.now();
+      return Date.now() - quietoDesde > 25;
+    }, 'o app terminar as consultas');
+  };
+  await documento.disparar('DOMContentLoaded');
+  await assentar();
+
+  return {
+    app, ctl, banco, documento, janela, assentar,
+    el: (id) => documento.getElementById(id),
+    naTela: () => Object.values(app.estado().blocks).flat().length,
+    async registrar(pnl = 10) {
+      app.openTradeModal(null, 0);
+      app.DOM.tradeAsset.value = 'XAUUSD';
+      app.DOM.tradePnL.value = String(pnl);
+      await app.handleSaveTrade();
+    },
+    async importar(conteudo) {
+      const campo = documento.getElementById('file-import-input');
+      campo.files = [JSON.stringify(conteudo)];
+      await campo.disparar('change');
+      await ctl.importacao;
+    }
+  };
+}
+
+module.exports = { abrirApp, operacoes, ate };

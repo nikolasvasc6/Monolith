@@ -79,7 +79,9 @@ let dashChartInstance    = null; // gráfico do Dashboard (conta inteira)
 let currentView    = 'grid'; // 'grid' ou 'list'
 let currentUser    = null;   // { id, email }
 let realtimeChan   = null;   // canal supabase
-let isApplyingRemote = false;// evita loops de refetch
+let recarregando   = false;  // recarga das operações em andamento?
+let recargaPendente = false; // algo mudou durante a recarga: buscar de novo ao fim
+let renderPendente = false;  // a recarga em andamento precisa redesenhar sempre?
 let domReady       = false;
 let bootDataLoaded = false;  // a carga inicial de dados já concluiu?
 let loadInFlight   = null;   // promessa da carga em andamento (evita corrida)
@@ -343,6 +345,7 @@ async function loadDataFromCloud() {
   if (!blocks['1']) blocks['1'] = [];
 
   await healBlockLayout(blocks);
+  garantirBlocoAberto(blocks);
 
   state = {
     activeBlockIndex: prefs.activeBlockIndex,
@@ -352,10 +355,10 @@ async function loadDataFromCloud() {
     plan
   };
 
-  // Se o bloco ativo não existe (ex: usuário apagou), volta pra 1
+  // Se o bloco ativo não existe (ex: usuário apagou), vai para o último
   if (!state.blocks[String(state.activeBlockIndex)]) {
-    state.activeBlockIndex = 1;
-    await persistPreferences({ activeBlockIndex: 1 });
+    state.activeBlockIndex = ultimoBloco(state.blocks);
+    await persistPreferences({ activeBlockIndex: state.activeBlockIndex });
   }
   applyTheme(state.theme);
   renderPlanForm();
@@ -397,6 +400,74 @@ async function healBlockLayout(blocks) {
   } catch (err) {
     console.error('[Monolith] Autocura não conseguiu persistir as correções:', err);
   }
+}
+
+function ultimoBloco(blocks) {
+  return Math.max(1, ...Object.keys(blocks).map(Number));
+}
+
+/**
+ * Bloco vazio não existe no banco (bloco é só o número gravado na operação).
+ * Por isso, sempre que o último está completo, o seguinte é recriado aqui:
+ * sem isto, qualquer recarga apagaria o bloco recém-aberto e jogaria o
+ * usuário para outro. Muda `blocks` in place.
+ */
+function garantirBlocoAberto(blocks) {
+  if (!blocks['1']) blocks['1'] = [];
+  const ultimo = ultimoBloco(blocks);
+  if (blocks[String(ultimo)].length >= TRADES_PER_BLOCK) blocks[String(ultimo + 1)] = [];
+}
+
+/**
+ * Busca as operações prontas para o estado. Vir vazio quando a tela tem
+ * operações pode ser sessão vencida (o RLS devolve [] sem erro): revalida a
+ * sessão e confere antes de esvaziar o diário.
+ */
+async function buscarBlocos(userId) {
+  let blocks = await fetchAllTradesByBlock(userId);
+  const vazio = Object.values(blocks).every((lista) => lista.length === 0);
+  if (vazio && countTradesInState() > 0) {
+    await refreshSession();
+    blocks = await fetchAllTradesByBlock(userId);
+  }
+  garantirBlocoAberto(blocks);
+  return blocks;
+}
+
+/**
+ * Refaz a busca e atualiza a tela. Uma recarga por vez; mudança que chega no
+ * meio não se perde, vira mais uma volta no fim (a leitura em andamento pode
+ * ser anterior a ela). `soSeMudou` evita redesenhar à toa ao voltar para a aba.
+ */
+async function recarregarOperacoes({ soSeMudou = false } = {}) {
+  if (!currentUser || !bootDataLoaded) return;
+  if (!soSeMudou) renderPendente = true;
+  if (recarregando) { recargaPendente = true; return; }
+  recarregando = true;
+  const userId = currentUser.id;
+  try {
+    do {
+      recargaPendente = false;
+      const blocks = await buscarBlocos(userId);
+      if (currentUser?.id !== userId) return; // saiu durante a busca
+      const mudou = JSON.stringify(blocks) !== JSON.stringify(state.blocks);
+      state.blocks = blocks;
+      if (!blocks[String(state.activeBlockIndex)]) state.activeBlockIndex = ultimoBloco(blocks);
+      if (mudou || renderPendente) {
+        renderPendente = false;
+        renderApp();
+      }
+    } while (recargaPendente);
+  } catch (err) {
+    console.error('[Monolith] Recarga das operações falhou:', err);
+  } finally {
+    recarregando = false;
+  }
+}
+
+/** Gravou algo com uma recarga em voo: ela pode ter lido antes, então repete. */
+function avisarEscritaLocal() {
+  if (recarregando) recargaPendente = true;
 }
 
 async function persistPreferences(patch) {
@@ -462,10 +533,42 @@ function collectPlanForm() {
   return plan;
 }
 
+/** Plano sem nada preenchido (os padrões de uma conta que nunca salvou). */
+function planoVazio(plano) {
+  return Object.entries(plano).every(([chave, v]) => (chave === 'style' ? v === 'intraday' : !v));
+}
+
+/**
+ * Busca o plano que falhou no boot. Só preenche o formulário se havia plano
+ * salvo, para não limpar o que o usuário já digitou numa conta sem plano.
+ */
+async function carregarPlanoQueFaltou() {
+  const userId = currentUser.id;
+  const plano = await fetchPlan(userId);
+  if (currentUser?.id !== userId) return;
+  state.plan = plano;
+  if (!planoVazio(plano)) renderPlanForm();
+  renderDashboard();
+}
+
 async function handleSavePlan() {
-  const plan = collectPlanForm();
   DOM.btnSavePlan.disabled = true;
   try {
+    // Plano não carregado = formulário em branco: salvar agora gravaria os
+    // campos vazios por cima do plano que está no banco
+    if (!state.plan) {
+      try {
+        await carregarPlanoQueFaltou();
+      } catch (err) {
+        throw new Error('Nada foi salvo: seu plano ainda não carregou. Confira a conexão e tente de novo.');
+      }
+      if (!state.plan) return; // saiu da conta durante a busca
+      if (!planoVazio(state.plan)) {
+        toast('Seu plano salvo só carregou agora. Confira os campos, refaça a mudança e salve de novo.', 'info');
+        return;
+      }
+    }
+    const plan = collectPlanForm();
     await savePlan(currentUser.id, plan);
     state.plan = plan;
     renderDashboard(); // o card de drawdown usa conta e % do plano
@@ -479,23 +582,11 @@ async function handleSavePlan() {
 
 function setupRealtime() {
   unsubscribeRealtime(realtimeChan);
-  realtimeChan = subscribeRealtime(currentUser.id, async () => {
-    if (isApplyingRemote) return;
-    try {
-      isApplyingRemote = true;
-      const blocks = await fetchAllTradesByBlock(currentUser.id);
-      if (!blocks['1']) blocks['1'] = [];
-      state.blocks = blocks;
-      if (!state.blocks[String(state.activeBlockIndex)]) {
-        state.activeBlockIndex = 1;
-      }
-      renderApp();
-    } catch (err) {
-      console.error('[Realtime] refetch failed', err);
-    } finally {
-      isApplyingRemote = false;
-    }
-  });
+  realtimeChan = subscribeRealtime(
+    currentUser.id,
+    () => recarregarOperacoes(),
+    () => recarregarOperacoes({ soSeMudou: true })
+  );
 }
 
 // ==========================================================================
@@ -1956,31 +2047,51 @@ async function handleSaveTrade() {
   }
 }
 
-async function createTrade({ asset, type, pnl, date, notes, images, riskReward, entryTime, setup, emotion, followedPlan }) {
-  let blockIndex = state.activeBlockIndex;
-  let blockArr   = state.blocks[String(blockIndex)] || [];
+async function createTrade(campos) {
+  const MAX_TENTATIVAS = 3;
+  let blockIndex;
+  let trade;
+  for (let tentativa = 1; ; tentativa++) {
+    if (!currentUser) throw new Error('Sua sessão foi encerrada. A operação não foi salva.');
+    blockIndex   = state.activeBlockIndex;
+    let blockArr = state.blocks[String(blockIndex)] || [];
 
-  // Avança até o primeiro bloco com vaga (pode precisar pular vários cheios)
-  while (blockArr.length >= TRADES_PER_BLOCK) {
-    blockIndex = blockIndex + 1;
-    if (!state.blocks[String(blockIndex)]) state.blocks[String(blockIndex)] = [];
-    blockArr = state.blocks[String(blockIndex)];
+    // Avança até o primeiro bloco com vaga (pode precisar pular vários cheios)
+    while (blockArr.length >= TRADES_PER_BLOCK) {
+      blockIndex = blockIndex + 1;
+      if (!state.blocks[String(blockIndex)]) state.blocks[String(blockIndex)] = [];
+      blockArr = state.blocks[String(blockIndex)];
+    }
+    if (blockIndex !== state.activeBlockIndex) {
+      state.activeBlockIndex = blockIndex;
+      await persistPreferences({ activeBlockIndex: blockIndex });
+    }
+
+    try {
+      trade = await insertTrade(currentUser.id, { ...campos, blockIndex, position: blockArr.length });
+      break;
+    } catch (err) {
+      if (!err.posicaoOcupada || tentativa >= MAX_TENTATIVAS) throw err;
+      // A tela estava defasada (outro aparelho gravou aqui) ou sobrou lacuna de
+      // uma exclusão interrompida. O banco recusou a linha inteira, então nada
+      // foi gravado: atualiza, fecha lacunas e tenta na posição certa.
+      const blocks = await buscarBlocos(currentUser.id);
+      await healBlockLayout(blocks);
+      garantirBlocoAberto(blocks);
+      state.blocks = blocks;
+    }
   }
-  if (blockIndex !== state.activeBlockIndex) {
-    state.activeBlockIndex = blockIndex;
-    await persistPreferences({ activeBlockIndex: blockIndex });
-  }
 
-  const position = blockArr.length;
-  const trade = await insertTrade(currentUser.id, {
-    blockIndex, position, asset, type, pnl, date, notes, images, riskReward,
-    entryTime, setup, emotion, followedPlan
-  });
-
-  blockArr.push(trade);
+  // Busca refeita depois do await: o Realtime pode ter trocado state.blocks,
+  // já com esta operação ou ainda sem ela
+  const chave = String(blockIndex);
+  if (!state.blocks[chave]) state.blocks[chave] = [];
+  const lista = state.blocks[chave];
+  if (!lista.some((t) => t.id === trade.id)) lista.push(trade);
+  avisarEscritaLocal();
 
   // Se este insert completou o bloco, abre o próximo automaticamente
-  if (blockArr.length === TRADES_PER_BLOCK) {
+  if (lista.length === TRADES_PER_BLOCK) {
     const nextIdx = blockIndex + 1;
     if (!state.blocks[String(nextIdx)]) state.blocks[String(nextIdx)] = [];
     state.activeBlockIndex = nextIdx;
@@ -2024,6 +2135,7 @@ async function editTrade(id, fields) {
     lista[idx] = { ...lista[idx], ...updated };
     break;
   }
+  avisarEscritaLocal();
   renderApp();
 }
 
@@ -2052,6 +2164,7 @@ async function handleDeleteTrade(id) {
       if (changes.length) await updateTradePlacements(changes);
       break;
     }
+    avisarEscritaLocal();
     renderApp();
 
     // Só agora: a linha já saiu do banco. Se apagássemos antes e o delete
@@ -2073,6 +2186,12 @@ async function handleDeleteTrade(id) {
 // ==========================================================================
 function setupEventListeners() {
   montarCamposDeContexto();
+
+  // Celular que dormiu ou rede que caiu: o Realtime não reenvia o que passou
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') recarregarOperacoes({ soSeMudou: true });
+  });
+  window.addEventListener('online', () => recarregarOperacoes({ soSeMudou: true }));
 
   // Análise por contexto: filtros e abas re-renderizam só a tabela
   DOM.analisePeriodo.addEventListener('change', renderAnaliseContexto);
@@ -2115,6 +2234,9 @@ function setupEventListeners() {
         if (tabName === 'trading-journal') renderApp();
         else if (tabName === 'dashboard') renderDashboard();
         else if (tabName === 'analise-contexto') renderAnaliseContexto();
+        else if (tabName === 'trading-plan' && !state.plan && currentUser) {
+          carregarPlanoQueFaltou().catch((err) => console.error('[Plan] nova tentativa falhou', err));
+        }
         lucide.createIcons();
       } else {
         DOM.pagePlaceholder.classList.add('active');
@@ -2320,26 +2442,51 @@ function importData(e) {
       if (!parsed || !parsed.blocks) throw new Error('Arquivo JSON inválido.');
       if (!confirm('Importar irá ADICIONAR todas as operações do arquivo à sua conta no Supabase. Continuar?')) return;
 
+      // O plano do arquivo SUBSTITUI o atual: pergunta à parte, a menos que a
+      // conta ainda não tenha plano (não carregado = não sabemos, então pergunta)
+      const trazPlano = !!parsed.plan && typeof parsed.plan === 'object';
+      const restaurarPlano = trazPlano && ((state.plan && planoVazio(state.plan)) || confirm(
+        'O arquivo também traz um Plano Operacional. Substituir o seu plano atual pelo do arquivo?\n\n' +
+        'OK: substitui o plano.\nCancelar: importa só as operações e mantém o plano atual.'
+      ));
+
       showLoading(true);
       // Bulk insert — blocos do arquivo entram DEPOIS do último bloco com
-      // operações, nunca por cima das posições existentes
-      const usedBlocks = Object.entries(state.blocks)
+      // operações, nunca por cima das posições existentes. Lê do banco, não da
+      // tela, que pode estar defasada.
+      const atuais = await buscarBlocos(currentUser.id);
+      const usedBlocks = Object.entries(atuais)
         .filter(([, list]) => list.length > 0)
         .map(([k]) => Number(k));
       const blockOffset = usedBlocks.length ? Math.max(...usedBlocks) : 0;
       await bulkImportTrades(currentUser.id, parsed.blocks, blockOffset);
-      // Refetch
-      const blocks = await fetchAllTradesByBlock(currentUser.id);
-      if (!blocks['1']) blocks['1'] = [];
-      state.blocks = blocks;
-      // Restaura o plano operacional, se presente no backup
-      if (parsed.plan) {
-        await savePlan(currentUser.id, parsed.plan);
-        state.plan = await fetchPlan(currentUser.id);
-        renderPlanForm();
+
+      // Daqui em diante as operações JÁ estão no banco: falha não pode parecer
+      // "não importou", senão o usuário repete e duplica tudo
+      const falhas = [];
+      try {
+        state.blocks = await buscarBlocos(currentUser.id);
+        avisarEscritaLocal();
+      } catch (err) {
+        falhas.push('a tela não atualizou (recarregue a página)');
+      }
+      if (restaurarPlano) {
+        try {
+          const planoAtual = state.plan ?? await fetchPlan(currentUser.id);
+          // Campo que o backup antigo não tem fica como está
+          await savePlan(currentUser.id, { ...planoAtual, ...parsed.plan });
+          state.plan = await fetchPlan(currentUser.id);
+          renderPlanForm();
+        } catch (err) {
+          falhas.push('o Plano Operacional não foi restaurado');
+        }
       }
       renderApp();
-      toast('Dados importados com sucesso.', 'success');
+      if (falhas.length) {
+        toast(`Operações importadas, mas ${falhas.join(' e ')}. Não importe o arquivo de novo.`, 'error');
+      } else {
+        toast('Dados importados com sucesso.', 'success');
+      }
     } catch (err) {
       toast('Erro ao importar: ' + err.message, 'error');
     } finally {
