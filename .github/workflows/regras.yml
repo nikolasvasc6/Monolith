@@ -1,0 +1,26 @@
+# Regras do CLAUDE.md que viraram checagem automatica.
+# Roda em todo push e pull request; o GitHub Pages publica do mesmo jeito, mas o
+# X vermelho no commit avisa que uma regra foi quebrada.
+name: Regras do Monolith
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  regras:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Checagens de codigo (cache ?v=, I/O so por services, CSS, segredos)
+        run: bash .github/scripts/checar-regras.sh "${{ github.event.pull_request.base.sha || github.event.before }}"
+
+      - name: Testes em Node
+        run: node --experimental-vm-modules --test tests/*.test.cjs

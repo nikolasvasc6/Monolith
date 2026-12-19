@@ -13,6 +13,10 @@ são nomes velhos do mesmo app.
 - Stack só por CDN: Supabase JS v2, Chart.js, Lucide, Google Fonts (Inter, Plus Jakarta Sans).
 - Testes: `tests/*.test.html`, abertos no navegador servido por HTTP. Para validar UI sem
   credenciais: skill `verify` (Supabase stubado + puppeteer).
+- CI (`.github/workflows/regras.yml`, script em `.github/scripts/checar-regras.sh`): roda os
+  testes Node e acusa CSS/JS mudado sem `?v=` novo, `supabase` direto no `app.js`,
+  `overflow: hidden` no `.kpi-card`, `repeat(N, …)` na grade do diário e `service_role` no
+  frontend. As regras continuam valendo onde o CI não olha.
 
 ## Estrutura
 
