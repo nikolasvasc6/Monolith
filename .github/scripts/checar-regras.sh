@@ -3,6 +3,9 @@
 # Sem base (ou base invalida), compara com o commit anterior. Roda tambem localmente.
 set -u
 erro=0
+# python3 no Ubuntu do CI; no Git Bash do Windows pode ser python ou py.
+PY=$(command -v python3 2>/dev/null || command -v python 2>/dev/null || echo py)
+"$PY" -c "import sys" 2>/dev/null || PY=py
 falha() { echo "::error::$1"; erro=1; }
 ok() { echo "ok: $1"; }
 
@@ -39,7 +42,7 @@ else
 fi
 
 # 3. CSS: .kpi-card sem overflow:hidden (fio de luz com top:-1px) e grade do diario sem repeat(N, ...).
-python3 - <<'PY' || erro=1
+"$PY" - <<'PY' || erro=1
 import re, sys
 css = re.sub(r'/\*.*?\*/', '', open('style.css', encoding='utf-8').read(), flags=re.S)
 falhou = False

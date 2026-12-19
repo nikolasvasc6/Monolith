@@ -13,26 +13,9 @@ são nomes velhos do mesmo app.
 - Stack só por CDN: Supabase JS v2, Chart.js, Lucide, Google Fonts (Inter, Plus Jakarta Sans).
 - Testes: `tests/*.test.html`, abertos no navegador servido por HTTP. Para validar UI sem
   credenciais: skill `verify` (Supabase stubado + puppeteer).
-- CI (`.github/workflows/regras.yml`, script em `.github/scripts/checar-regras.sh`): roda os
-  testes Node e acusa CSS/JS mudado sem `?v=` novo, `supabase` direto no `app.js`,
-  `overflow: hidden` no `.kpi-card`, `repeat(N, …)` na grade do diário e `service_role` no
-  frontend. As regras continuam valendo onde o CI não olha.
-
-## Estrutura
-
-| Arquivo | Papel |
-|---------|-------|
-| `index.html` | Todas as telas: auth, diário, 4 calculadoras, modal de operação |
-| `app.js` | Orquestrador: estado, render, CRUD, calculadoras, tema, export/import |
-| `js/config.js` | `SUPABASE_URL` + `anon key` (pública, protegida por RLS) |
-| `js/supabase-client.js`, `js/auth.js`, `js/ui/auth-ui.js` | Cliente, Auth (erros em pt-BR) e tela de login |
-| `js/services/trades.js`, `preferences.js`, `trade-images.js` | Toda I/O: trades (CRUD + Realtime), preferências, imagens no Storage |
-| `js/image-processing.js`, `js/ui/lightbox.js` | Compressão para WebP e visualização das imagens |
-| `js/ui/ocultar-valores.js` | Modo privacidade (máscara `•••••`) |
-| `js/data-local.js` | `dataLocalISO()` |
-| `js/contexto.js` | Listas e normalização do contexto da operação (horário, setup, emoção, plano) |
-| `style.css`, `auth.css` | Estilos, tema dark/light |
-| `supabase/schema.sql` | Schema idempotente (tabelas, triggers, RLS, realtime) |
+- **Antes de commitar:** `bash scripts/check.sh` (regras abaixo que viram checagem + testes
+  em Node). O CI roda o mesmo em todo push e só publica no Pages com ele verde; um Stop hook
+  roda o mesmo ao fim do turno quando há mudança. Revisão: `REVIEW.md`.
 
 ## Dados
 
@@ -102,13 +85,14 @@ são nomes velhos do mesmo app.
   Supressão de cor por CSS em `body.valores-ocultos`. Estado no `localStorage`
   (`monolith:valores-ocultos`), não no banco. Duas abas não sincronizam o modo.
 
-- **Cache:** `index.html` carrega `style.css`, `auth.css` e `app.js` com `?v=...`. Mudou CSS ou
-  JS? Suba a versão, senão o navegador junta HTML novo com CSS/JS velhos.
+- **Cache:** mudou `style.css`, `auth.css` ou `app.js`, subir o `?v=` dele no `index.html`,
+  senão o navegador junta HTML novo com CSS/JS velhos.
 
 ## Convenções de código e layout
 
 - Vanilla JS + ES Modules, sem framework e sem build. UI e erros em pt-BR.
-- **Toda I/O passa por `js/services/*`**; nada de `supabase` direto no `app.js`.
+- **Toda I/O passa por `js/services/*`** (trades, preferências, imagens); o `app.js` só
+  orquestra. Config pública em `js/config.js`.
 - **Storage devolve `{ data, error }` e nunca rejeita:** `.catch()` é código morto. Tratar
   `error` ou usar os wrappers de `trade-images.js`, que lançam.
 - **Estado de módulo lido depois de `await` precisa de retrato antes do `try`.** O Realtime
@@ -116,10 +100,8 @@ são nomes velhos do mesmo app.
   reaproveitar índice. Nunca apagar do Storage antes de o banco confirmar.
 - **Valor sensível novo** nasce por `escreverValor()` (ou `data-valor-real` + `aplicarOcultacao`);
   nunca `textContent =`. A fonte da verdade é o atributo, não o texto da tela.
-- **Grid do diário:** card de largura fixa `--largura-card-trade` (216px) com `auto-fill`, teto
-  de 5 colunas por `max-width` (`--colunas-card-trade`; 5 × 7 = 35, muda junto com
-  `TRADES_PER_BLOCK`). Abaixo de 1100px a coluna fica fluida. Não voltar a `repeat(N, 1fr)` nem
-  degraus por breakpoint.
+- **Grid do diário:** card de largura fixa com `auto-fill`, teto de 5 colunas
+  (`--colunas-card-trade`; 5 × 7 = 35, muda junto com `TRADES_PER_BLOCK`).
 - **Uma coluna de conteúdo:** `--largura-conteudo` (1128px) centraliza toda `.page-section`
   (max-width soma o padding; `width: 100%`); a topbar fica de fora. Página nova herda, não cria
   centralização própria.
@@ -129,8 +111,7 @@ são nomes velhos do mesmo app.
   `--border-color`. Os valores dos dois temas estão no `:root` e não se convertem por fórmula.
 - **Card de KPI:** `display: grid` sem `align-content`/`align-items`; ícone e `.kpi-data` com
   `align-self: center` cada um (alinhar os dois juntos desalinha os ícones).
-- **Fio de luz** no topo do painel com `top: -1px`; por isso `.kpi-card` não pode ter
-  `overflow: hidden`.
+- **Fio de luz** no topo do painel usa `top: -1px` (por isso o `.kpi-card` não corta overflow).
 
 ## Segurança
 

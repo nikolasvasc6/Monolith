@@ -1,11 +1,13 @@
-# Regras do CLAUDE.md que viraram checagem automatica.
-# Roda em todo push e pull request; o GitHub Pages publica do mesmo jeito, mas o
-# X vermelho no commit avisa que uma regra foi quebrada.
+# Regras do CLAUDE.md que viraram checagem automatica, e publicacao no GitHub Pages
+# so depois delas. Para valer: Settings > Pages > Source = "GitHub Actions".
 name: Regras do Monolith
 
 on:
   push:
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   regras:
@@ -19,8 +21,34 @@ jobs:
         with:
           node-version: 22
 
-      - name: Checagens de codigo (cache ?v=, I/O so por services, CSS, segredos)
-        run: bash .github/scripts/checar-regras.sh "${{ github.event.pull_request.base.sha || github.event.before }}"
+      - name: scripts/check.sh (regras do CLAUDE.md + testes em Node)
+        run: bash scripts/check.sh "${{ github.event.pull_request.base.sha || github.event.before }}"
 
-      - name: Testes em Node
-        run: node --experimental-vm-modules --test tests/*.test.cjs
+  publicar:
+    # So publica push em main com as regras verdes.
+    needs: regras
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Montar o site (o repo inteiro, como no Pages por branch)
+        run: |
+          mkdir -p _site
+          rsync -a --exclude '.git' --exclude '_site' ./ _site/
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
