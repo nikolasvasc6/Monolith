@@ -993,13 +993,13 @@ function renderChart(canvas, trades, opts = {}) {
     estilosDoTema.getPropertyValue(nome).trim() || alternativa;
 
   const gridColorY = isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.03)';
-  const tickColor = isLight ? '#4b5563' : '#64748b';
+  const tickColor = varDoTema('--text-muted', isLight ? '#5b6270' : '#8291a7');
   const tooltipBg = varDoTema('--bg-card', isLight ? '#ffffff' : '#151d2b');
   const tooltipBorder = isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.08)';
   const tooltipText = isLight ? '#1f2937' : '#f8fafc';
   // As mesmas que `.pnl-positive`/`.pnl-negative` usam no card e na tabela.
-  const corLucro = varDoTema('--color-success', '#10b981');
-  const corPrejuizo = varDoTema('--color-danger', '#f43f5e');
+  const corLucro = varDoTema('--texto-success', '#10b981');
+  const corPrejuizo = varDoTema('--texto-danger', '#f43f5e');
   // O ponto do gráfico é recortado do fundo do CARD, que é onde ele está
   // desenhado — não do fundo da página. Desde o degradê do painel (ver
   // "PAINEL EM DEGRADÊ" no style.css) o recorte é exato no topo do card e vai
