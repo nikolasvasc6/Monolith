@@ -270,3 +270,22 @@ body.light-theme .toast {
   from { opacity: 0; transform: translateX(20px); }
   to   { opacity: 1; transform: translateX(0); }
 }
+
+/* Celular: links com área de toque de 44px e sem quebrar palavra ao meio */
+@media (max-width: 600px) {
+  .auth-footer {
+    flex-wrap: wrap;
+    margin-top: 0.75rem;
+  }
+  .auth-footer a,
+  .auth-footer button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    min-height: 44px;
+    white-space: nowrap;
+  }
+  .auth-field input {
+    font-size: 1rem;
+  }
+}

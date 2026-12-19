@@ -118,6 +118,9 @@ são nomes velhos do mesmo app.
   `--border-color`. Os valores dos dois temas estão no `:root` e não se convertem por fórmula.
 - **Cor de resultado e de link em texto** usa `--texto-success`, `--texto-danger` e `--texto-link`;
   `--color-*` fica para barra, borda e ponto. No tema claro o verde vivo sobre branco não se lê.
+- **Celular e tablet:** até 900px a sidebar é gaveta (`js/ui/menu-celular.js`, mesma largura no CSS);
+  regras no bloco "CELULAR E TABLET", no fim do `style.css`. Alvo de toque de 44px; em até 600px a
+  lista esconde observações e ações (tocar na linha abre a operação).
 - **Card de KPI:** `display: grid` sem `align-content`/`align-items`; ícone e `.kpi-data` com
   `align-self: center` cada um (alinhar os dois juntos desalinha os ícones).
 - **Fio de luz** no topo do painel usa `top: -1px` (por isso o `.kpi-card` não corta overflow).

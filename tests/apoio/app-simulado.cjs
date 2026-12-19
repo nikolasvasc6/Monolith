@@ -166,6 +166,7 @@ async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlan
   documento.getElementById = (id) => (elementos[id] ??= new Elemento(id));
   documento.createElement = (t) => new Elemento(t);
   const janela = new Elemento('window');
+  janela.matchMedia = () => ({ matches: false, addEventListener() {} });
   const caixaDeAvisos = documento.getElementById('toast-container');
   caixaDeAvisos.appendChild = (el) => { ctl.avisos.push(el.textContent); return el; };
   documento.getElementById('analise-periodo').value = 'tudo';

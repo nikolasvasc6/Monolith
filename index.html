@@ -21,8 +21,8 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=contraste-1">
-  <link rel="stylesheet" href="auth.css?v=contraste-1">
+  <link rel="stylesheet" href="style.css?v=celular-1">
+  <link rel="stylesheet" href="auth.css?v=celular-1">
 </head>
 <body>
 
@@ -71,7 +71,7 @@
   <div class="app-container hidden" id="app-shell">
     
     <!-- Sidebar / Menu Lateral -->
-    <aside class="sidebar" id="app-sidebar">
+    <aside class="sidebar" id="app-sidebar" tabindex="-1">
       <div class="sidebar-header">
         <div class="logo-area">
           <span class="logo-icon"><img src="favicon.svg?v=monolith-sculpted-1" alt="" width="38" height="38"></span>
@@ -160,6 +160,7 @@
         </div>
       </div>
     </aside>
+    <div class="sidebar-fundo" id="sidebar-fundo"></div>
 
     <!-- Área de Conteúdo Principal -->
     <main class="main-content">
@@ -167,7 +168,10 @@
       <!-- Topbar / Cabeçalho Superior -->
       <header class="topbar">
         <div class="topbar-left">
-          <span class="platform-title">Monolith | Excelência Trading</span>
+          <button type="button" id="btn-menu" class="btn-menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="app-sidebar">
+            <i data-lucide="menu"></i>
+          </button>
+          <span class="platform-title">Monolith<span class="platform-title-sufixo"> | Excelência Trading</span></span>
         </div>
         <div class="topbar-center">
           <span class="platform-subtitle">Plataforma de Gestão Excelência Trading</span>
@@ -1193,6 +1197,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=dados-1"></script>
+  <script type="module" src="./app.js?v=celular-1"></script>
 </body>
 </html>

@@ -865,6 +865,9 @@ body:has(.modal-overlay.active) .badge-dot {
 
 .chart-header {
   display: flex;
+  /* Sem espaço para os dois lados, o resumo desce em vez de vazar do card */
+  flex-wrap: wrap;
+  gap: 12px;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 20px;
@@ -876,7 +879,12 @@ body:has(.modal-overlay.active) .badge-dot {
   gap: 12px;
 }
 
+.summary-item {
+  white-space: nowrap;
+}
+
 .chart-title-icon {
+  flex-shrink: 0;
   width: 36px;
   height: 36px;
   background-color: var(--color-primary-glow);
@@ -2418,17 +2426,6 @@ textarea:focus {
 }
 
 @media (max-width: 768px) {
-  .sidebar {
-    transform: translateX(-100%);
-    position: fixed;
-    /* Se precisasse de sanduíche, implementaríamos toggle class */
-  }
-  .main-content {
-    margin-left: 0;
-  }
-  .topbar {
-    padding: 0 16px;
-  }
   .page-section {
     padding: 20px 16px;
   }
@@ -3219,6 +3216,9 @@ body.valores-ocultos .analise-barra {
 }
 
 .mapa-calor {
+  /* Colunas montadas no app.js (renderMapaCalor) com estas medidas */
+  --mc-col-hora: 56px;
+  --mc-col-min: 64px;
   display: grid;
   gap: 4px;
   min-width: 420px;
@@ -3283,4 +3283,248 @@ body.valores-ocultos .mc-celula:not(.mc-vazia) {
 
 body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative) {
   color: var(--text-secondary) !important;
+}
+
+/* ==========================================================================
+   CELULAR E TABLET
+   Fica no fim do arquivo para vencer as regras base sem subir especificidade.
+   ========================================================================== */
+.btn-menu,
+.sidebar-fundo {
+  display: none;
+}
+
+/* Até 900px a sidebar vira gaveta (estado em js/ui/menu-celular.js, que repete
+   esta largura). Acima disso ela é fixa e o conteúdo ainda cabe ao lado. */
+@media (max-width: 900px) {
+  .sidebar {
+    /* 100dvh: no celular, 100vh esconde o rodapé atrás da barra do navegador */
+    height: 100dvh;
+    transform: translateX(-100%);
+    /* Fechada, sai também da ordem de Tab e do leitor de tela */
+    visibility: hidden;
+    transition: transform 0.25s ease, visibility 0s linear 0.25s;
+  }
+  .sidebar:focus {
+    outline: none; /* recebe o foco só por script, ao abrir */
+  }
+  .sidebar-nav {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  body.menu-aberto {
+    overflow: hidden;
+  }
+  body.menu-aberto .sidebar {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.25s ease, visibility 0s;
+  }
+  body.menu-aberto .sidebar-fundo {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 95; /* entre a topbar (90) e a sidebar (100) */
+    background-color: rgba(0, 0, 0, 0.6);
+  }
+  .main-content {
+    margin-left: 0;
+  }
+
+  .topbar {
+    height: 60px;
+    padding: 0 16px;
+  }
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .topbar-center {
+    display: none;
+  }
+  .btn-menu {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-left: -10px; /* o ícone, e não a área de toque, alinha com a página */
+    background: none;
+    border: none;
+    border-radius: var(--radius-md);
+    color: var(--text-active);
+    cursor: pointer;
+  }
+
+  /* Alvos de toque: 44px */
+  .btn-theme-toggle,
+  .btn-ocultar-valores,
+  .btn-nav,
+  .btn-close-modal,
+  .btn-table-action {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+  }
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger-action,
+  .btn-toggle,
+  .btn-add-imagem,
+  .chip-emocao,
+  .analise-aba,
+  .analise-filtro select,
+  .sidebar-menu-toggle,
+  .sidebar-menu-item {
+    min-height: 44px;
+  }
+
+  .trades-table th,
+  .trades-table td {
+    padding: 14px 12px;
+  }
+  .table-notes {
+    max-width: 160px;
+  }
+  .analise-col-barra {
+    min-width: 80px;
+  }
+  .analise-aba {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 600px) {
+  .platform-title-sufixo,
+  .access-badge,
+  .user-profile {
+    display: none;
+  }
+
+  .page-header {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .page-title-area {
+    flex: 1 1 220px;
+  }
+  .page-header-actions .btn-primary {
+    flex-grow: 1;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  .card-chart-container {
+    padding: 18px 16px;
+  }
+  .chart-header-right {
+    flex-grow: 1;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 10px;
+    padding: 8px 12px;
+  }
+
+  .btn-toggle {
+    flex: 1;
+    justify-content: center;
+  }
+  .block-navigation {
+    justify-content: space-between;
+  }
+
+  /* Lista: o resultado cabe sem rolar para o lado. Observações e ações saem,
+     porque tocar na linha abre a operação, com as notas e o botão Excluir. */
+  #trades-table-el :is(th, td):nth-child(n + 6) {
+    display: none;
+  }
+  #trades-table-el :is(th, td):nth-child(5) {
+    text-align: right;
+  }
+  .trades-table th,
+  .trades-table td {
+    padding: 14px 7px;
+  }
+  .trades-table :is(th, td):first-child {
+    padding-left: 14px;
+  }
+  #trades-table-el :is(th, td):nth-child(5) {
+    padding-right: 14px;
+  }
+  .trades-table th {
+    font-size: 0.7rem;
+    letter-spacing: 0.2px;
+  }
+  .trades-table td {
+    font-size: 0.84rem;
+  }
+  .table-pnl {
+    white-space: nowrap;
+  }
+
+  /* Análise: até o resultado aparece de cara; média e expectativa seguem na
+     rolagem lateral. A barra só repete o resultado, então sai. */
+  .analise-tabela :is(th, td):nth-child(7) {
+    display: none;
+  }
+  .analise-tabela th.num {
+    white-space: normal;
+  }
+  .analise-filtros {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .analise-filtro {
+    min-width: 0;
+  }
+  .analise-filtro select {
+    width: 100%;
+  }
+  .mapa-calor-wrap {
+    padding: 14px 12px 16px;
+  }
+  .mapa-calor {
+    --mc-col-hora: 32px;
+    --mc-col-min: 50px;
+    min-width: 0;
+    gap: 3px;
+  }
+  .mc-valor {
+    font-size: 0.74rem;
+  }
+
+  .modal-card {
+    height: calc(100dvh - 24px);
+  }
+  .modal-actions {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .modal-actions-right {
+    flex-grow: 1;
+  }
+  .modal-actions-right > button {
+    flex-grow: 1;
+    justify-content: center;
+  }
+
+  /* 16px: abaixo disso o Safari do iPhone dá zoom sozinho ao focar o campo */
+  input,
+  select,
+  textarea,
+  .input-with-icon :is(input, select),
+  .analise-filtro select,
+  .plan-card .form-group :is(input, select, textarea) {
+    font-size: 1rem;
+  }
+}
+
+/* Aparelhos de 320px: o número da linha cede lugar ao resultado */
+@media (max-width: 359px) {
+  #trades-table-el th:first-child,
+  #trades-table-el .table-index {
+    display: none;
+  }
 }

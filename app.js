@@ -45,6 +45,7 @@ import {
   lightboxEstaAberto,
   lightboxTratouEsc
 } from './js/ui/lightbox.js';
+import { initMenuCelular } from './js/ui/menu-celular.js';
 import {
   estaOculto,
   inicializarOcultacao,
@@ -221,6 +222,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   setupEventListeners();
   lucide.createIcons();
   initLightbox();
+  initMenuCelular();
 
   // Recuperar sessão persistida
   showLoading(true);
@@ -1540,7 +1542,7 @@ function renderMapaDeCalor(trades) {
         `<span class="mc-n">${ts.length}t · <span data-valor-real="${wr}">${wr}</span></span></div>`;
     }
   }
-  DOM.mapaCalor.style.gridTemplateColumns = `56px repeat(${colunas.length}, minmax(64px, 1fr))`;
+  DOM.mapaCalor.style.gridTemplateColumns = `var(--mc-col-hora) repeat(${colunas.length}, minmax(var(--mc-col-min), 1fr))`;
   DOM.mapaCalor.innerHTML = html;
   aplicarOcultacao(DOM.mapaCalor);
 }
