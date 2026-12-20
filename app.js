@@ -2743,6 +2743,15 @@ function onForexPairChange() {
   if (!isNaN(risk) && !isNaN(stop) && risk > 0 && stop > 0) calculateForex();
 }
 
+/**
+ * Arredonda para baixo em passos inteiros (1 contrato, ou 0,01 lote com `passosPorUnidade`
+ * 100). Os 12 dígitos significativos tiram o ruído da divisão em ponto flutuante: sem eles,
+ * 29 ÷ 100 × 100 vira 28,999999999999996 e a posição perde um passo que o risco paga.
+ */
+function arredondarPosicao(quantidade, passosPorUnidade = 1) {
+  return Math.floor(Number((quantidade * passosPorUnidade).toPrecision(12))) / passosPorUnidade;
+}
+
 function calculateForex() {
   const riskAmount = parseFloat(document.getElementById('fx-risk').value);
   const stopPips   = parseFloat(document.getElementById('fx-stop-pips').value);
@@ -2756,7 +2765,7 @@ function calculateForex() {
   }
   // Arredonda para baixo no passo de micro lote (0,01) para não ultrapassar o risco definido
   const preciseLot = riskAmount / (stopPips * pipValuePerLot);
-  const lotSize    = Math.floor(preciseLot * 100) / 100;
+  const lotSize    = arredondarPosicao(preciseLot, 100);
   const actualRisk = lotSize * stopPips * pipValuePerLot;
   applyForexAssetMode(pair);
   document.getElementById('fx-out-risk').textContent    = formatCurrency(riskAmount);
@@ -2787,7 +2796,7 @@ function calculateFutures() {
   }
   const tickValue = spec.pointValue * spec.tickSize;
   const lossPerContract = stopPts * spec.pointValue;
-  const contracts = Math.floor(riskAmount / lossPerContract);
+  const contracts = arredondarPosicao(riskAmount / lossPerContract);
   const actualRisk = contracts * lossPerContract;
   document.getElementById('fut-out-risk').textContent      = formatCurrency(riskAmount);
   document.getElementById('fut-out-pointval').textContent  = formatCurrency(spec.pointValue);
@@ -2814,7 +2823,7 @@ function calculateB3() {
     toast('Preencha stop e risco corretamente (> 0).', 'error'); return;
   }
   const lossPerContract = stopPts * spec.pointValue;
-  const contracts = Math.floor(riskAmount / lossPerContract);
+  const contracts = arredondarPosicao(riskAmount / lossPerContract);
   const actualRisk = contracts * lossPerContract;
   document.getElementById('b3-out-risk').textContent      = formatBRL(riskAmount);
   document.getElementById('b3-out-pointval').textContent  = formatBRL(spec.pointValue);
@@ -2835,7 +2844,7 @@ function calculateBTC() {
   }
   const lossPerLot = stopPips * spec.pipValue;
   // Arredonda para baixo (0,01) para não ultrapassar o risco
-  const lots = Math.floor((riskUSD / lossPerLot) * 100) / 100;
+  const lots = arredondarPosicao(riskUSD / lossPerLot, 100);
   const actualRisk = lots * lossPerLot;
   document.getElementById('btc-out-risk').textContent    = formatCurrency(riskUSD);
   document.getElementById('btc-out-pipval').textContent  = formatCurrency(spec.pipValue);
