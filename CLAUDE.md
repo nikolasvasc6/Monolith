@@ -72,7 +72,8 @@ são nomes velhos do mesmo app.
   R:R (take = +R:R, stop = −1R, 0x0 = 0R). No modal, horário nasce com a hora atual só ao
   registrar; editar operação antiga não inventa contexto. Emoção e "seguiu o plano?" são botões
   que desmarcam ao clicar de novo (campos opcionais).
-- **Calculadoras** (Forex, Futuros CME, B3, BTC CFD) não persistem e **arredondam para baixo**.
+- **Calculadoras** (Forex, Futuros CME, B3, BTC CFD) não persistem e **arredondam para baixo**,
+  sempre por `arredondarPosicao()` (`Math.floor` direto perde um passo por ruído de ponto flutuante).
   Forex: XAU/USD (1 lote = 100 oz, 1 pip = US$ 0,01 → $1/lote; stop de US$ 5 = 500 pips) e
   USTEC (1 pip = 0,1 ponto → $0,10/lote) registrados em `INDEX_CFD_SPECS` ou
   `FX_NON_CURRENCY_ASSETS`. Painel de resultado só com risco máximo, valor do pip, lote e risco
