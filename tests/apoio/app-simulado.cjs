@@ -148,6 +148,8 @@ async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlan
     auth: {
       getSession: async () => ({ data: { session: sessao }, error: null }),
       refreshSession: async () => { ctl.sessaoMorta = false; return { data: { session: sessao }, error: null }; },
+      // Projeto com confirmação de e-mail ligada: cadastra sem abrir sessão
+      signUp: async () => ({ data: { user: sessao.user, session: null }, error: null }),
       onAuthStateChange: () => ({ data: { subscription: {} } })
     },
     from: (t) => new Consulta(t),

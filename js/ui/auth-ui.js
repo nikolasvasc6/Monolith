@@ -124,9 +124,9 @@ export function initAuthUI() {
           onAuthenticatedCb?.(session);
         } else {
           // Email confirmation habilitada → aguarda confirmação
-          showInfo('Conta criada! Verifique seu e-mail para confirmar o cadastro e depois faça login.');
           mode = 'signin';
-          renderMode();
+          renderMode(); // limpa as mensagens: o aviso vem depois
+          showInfo('Conta criada! Verifique seu e-mail para confirmar o cadastro e depois faça login.');
         }
       } else {
         const { session } = await signIn(email, password);

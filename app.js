@@ -413,11 +413,13 @@ function ultimoBloco(blocks) {
  * Bloco vazio não existe no banco (bloco é só o número gravado na operação).
  * Por isso, sempre que o último está completo, o seguinte é recriado aqui:
  * sem isto, qualquer recarga apagaria o bloco recém-aberto e jogaria o
- * usuário para outro. Muda `blocks` in place.
+ * usuário para outro. Pela mesma razão, recria os vazios do meio (bloco que
+ * teve todas as operações excluídas): a navegação conta com 1..n sem buracos.
+ * Muda `blocks` in place.
  */
 function garantirBlocoAberto(blocks) {
-  if (!blocks['1']) blocks['1'] = [];
   const ultimo = ultimoBloco(blocks);
+  for (let i = 1; i <= ultimo; i++) blocks[String(i)] ??= [];
   if (blocks[String(ultimo)].length >= TRADES_PER_BLOCK) blocks[String(ultimo + 1)] = [];
 }
 
@@ -620,10 +622,18 @@ function renderApp() {
   lucide.createIcons();
 }
 
+/**
+ * Arredonda para centavos: a soma em float deixa resíduo (100,1 + 200,2 − 300,3
+ * dá −5,7e-14), que sairia como "- $0.00" em vermelho. Nunca devolve -0.
+ */
+function emCentavos(valor) {
+  return (Math.sign(valor) * Math.round(Math.abs(valor) * 100)) / 100 || 0;
+}
+
 /** Estatísticas de uma lista de trades (bloco ativo ou conta inteira). */
 function computeStats(trades) {
   const count = trades.length;
-  const accumulated = trades.reduce((s, t) => s + t.pnl, 0);
+  const accumulated = somaPnl(trades);
   const winTrades = trades.filter(t => t.pnl > 0).length;
   // O 0x0 não é acerto nem erro: sai do denominador do win rate, mas segue
   // contando nas operações registradas e na média por operação — ele ocupou
@@ -632,7 +642,7 @@ function computeStats(trades) {
   const decided = count - zeroTrades;
   // null, não 0: bloco sem operação decidida não tem taxa de acerto para mostrar
   const winRate = decided > 0 ? Math.round((winTrades / decided) * 100) : null;
-  const average = count > 0 ? (accumulated / count) : 0;
+  const average = count > 0 ? emCentavos(accumulated / count) : 0;
   const maxDrawdown = computeMaxDrawdown(trades);
   return { count, accumulated, winTrades, zeroTrades, decided, winRate, average, maxDrawdown };
 }
@@ -651,9 +661,7 @@ function computeMaxDrawdown(trades) {
     acumulado += t.pnl;
     if (acumulado < pior) pior = acumulado;
   }
-  // Centavos: a soma em float deixa resíduo (ex.: -80.00000000001).
-  const arredondado = Math.round(pior * 100) / 100;
-  return arredondado === 0 ? 0 : arredondado; // evita -0
+  return emCentavos(pior);
 }
 
 /**
@@ -783,13 +791,13 @@ function renderGridView(trades) {
     const slotEl = document.createElement('div');
     if (trade) {
       const temImagem = Array.isArray(trade.images) && trade.images.length > 0;
-      // O 0x0 vem antes do teste de sinal: pnl 0 passaria por "win"
-      const classeResultado = trade.type === 'zero' ? 'slot-zero'
-                            : trade.pnl >= 0        ? 'slot-win'
+      // Zero exato é neutro também em take/stop antigo ou importado com valor 0
+      const classeResultado = trade.pnl === 0 ? 'slot-zero'
+                            : trade.pnl > 0   ? 'slot-win'
                             : 'slot-loss';
       const textoPnl = trade.type === 'zero'
         ? '0 x 0'
-        : `${trade.pnl >= 0 ? '+' : ''} ${formatCurrency(trade.pnl)}`;
+        : `${trade.pnl > 0 ? '+' : ''} ${formatCurrency(trade.pnl)}`;
       slotEl.className = `grid-slot slot-filled ${classeResultado}`
                        + (temImagem ? ' slot-has-image' : '');
       slotEl.innerHTML = `
@@ -926,10 +934,10 @@ function renderListView(trades) {
     const tr = document.createElement('tr');
     tr.classList.add('table-row-clickable');
     const ehZero    = trade.type === 'zero';
-    const pnlClass  = ehZero ? 'pnl-neutral' : trade.pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+    const pnlClass  = trade.pnl === 0 ? 'pnl-neutral' : trade.pnl > 0 ? 'pnl-positive' : 'pnl-negative';
     const typeLabel = ehZero ? '0x0' : trade.type === 'take' ? 'Take' : 'Stop';
     const typeClass = ehZero ? 'type-zero' : trade.type === 'take' ? 'pnl-positive' : 'pnl-negative';
-    const textoPnl = ehZero ? formatCurrency(trade.pnl) : formatCurrencySigned(trade.pnl);
+    const textoPnl = trade.pnl === 0 ? formatCurrency(0) : formatCurrencySigned(trade.pnl);
     tr.innerHTML = `
       <td class="table-index">#${String(index + 1).padStart(2, '0')}</td>
       <td class="table-asset">${escapeHTML(trade.asset)}</td>
@@ -997,9 +1005,9 @@ function renderChart(canvas, trades, opts = {}) {
   const data = [0];
   let currentSum = 0;
   trades.forEach((trade, index) => {
-    currentSum += trade.pnl;
+    currentSum = emCentavos(currentSum + trade.pnl);
     labels.push(String(index + 1));
-    data.push(Number(currentSum.toFixed(2)));
+    data.push(currentSum);
   });
 
   // Com os valores ocultos a linha vai de neutro: verde/vermelho diria o
@@ -1340,7 +1348,7 @@ const ROTULO_SEM_DADO = {
 };
 
 function somaPnl(trades) {
-  return trades.reduce((s, t) => s + t.pnl, 0);
+  return emCentavos(trades.reduce((s, t) => s + t.pnl, 0));
 }
 
 function agruparParaAnalise(trades, segmento) {
@@ -2050,6 +2058,11 @@ async function handleSaveTrade() {
   // No 0x0 o valor não é digitado — vem travado em 0 —, então não é obrigatório
   if (!asset || !date || (type !== 'zero' && isNaN(rawPnl))) {
     toast('Preencha todos os campos obrigatórios.', 'error');
+    return;
+  }
+  // Abaixo de meio centavo o banco gravaria 0,00, e operação sem resultado é 0x0
+  if (type !== 'zero' && emCentavos(rawPnl) === 0) {
+    toast('O valor precisa ser maior que zero. Se a operação fechou sem lucro nem prejuízo, escolha o tipo 0x0.', 'error');
     return;
   }
   if (rrDigitado) {

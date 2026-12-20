@@ -41,17 +41,19 @@ são nomes velhos do mesmo app.
   informada. Só o `exportedAt` do backup é UTC.
 - **Bloco de 35** (`TRADES_PER_BLOCK`): ao completar, abre o próximo. Posições contíguas;
   excluir renumera; `healBlockLayout` reflui excedentes; importar entra depois do último bloco.
-- **Bloco vazio não existe no banco:** com o último completo, `garantirBlocoAberto` recria o
-  seguinte a cada leitura; bloco ativo inexistente cai no último, nunca no 1.
+- **Bloco vazio não existe no banco:** a cada leitura, `garantirBlocoAberto` recria os vazios do
+  meio e, com o último completo, o seguinte; bloco ativo inexistente cai no último, nunca no 1.
 - **Importar** pergunta à parte antes de trocar o Plano Operacional; falha depois de gravar as
   operações avisa para não repetir (duplicaria). Plano não carregado nunca é salvo por cima.
 - **take / stop / zero:** o usuário digita valor absoluto e o sinal vem do tipo. `zero` (0x0)
   trava o valor em 0,00 e devolve o digitado se o tipo mudar (`dataset.valorAntesDoZero`;
   `openTradeModal` sempre destrava antes, porque `form.reset()` não desfaz `disabled`). No card
-  o 0x0 mostra o rótulo `0 x 0`; na tabela, `$0.00` neutro.
+  o 0x0 mostra o rótulo `0 x 0`; na tabela, `$0.00` neutro. Take e stop de valor 0 são recusados ao
+  salvar (é 0x0); os antigos ou importados aparecem neutros.
 - **KPIs:** operações registradas, acumulado, win rate, média. O 0x0 **fica fora do
   denominador do win rate** (`takes ÷ (total − zeros)`), mas conta nas operações e na média.
-  Sem operação decidida: `—`, não `0%`. Zero exato sai sem sinal e sem cor. Só o win rate tem
+  Sem operação decidida: `—`, não `0%`. Zero exato sai sem sinal e sem cor (somas e
+  médias passam por `emCentavos()`, senão o resíduo de ponto flutuante vira `- $0.00`). Só o win rate tem
   linha de indicador (`3 de 5 vitoriosos`); acumulado e média não.
 - **Drawdown máximo** (5º KPI, Diário = bloco ativo, Dashboard = conta; dez/2026): **estático**,
   como nas mesas proprietárias: o ponto mais baixo do acumulado abaixo do início (0), na ordem
