@@ -2702,7 +2702,8 @@ const FX_PIP_VALUE_PER_LOT = {
 function forexPipValuePerLot(pair) {
   // CFD de índice (USTEC): valor do pip é fixo por lote, sem conversão de moeda
   if (INDEX_CFD_SPECS[pair]) return INDEX_CFD_SPECS[pair].pipValue;
-  // XAUUSD: calcula posição em mini lotes (10 oz → $1/pip), não em lote padrão
+  // XAUUSD: 1 lote = 100 oz e 1 pip = US$ 0,01 no preço → $1 por pip. Contrato conferido no
+  // MT5 da IC Markets em 2026-12-20; um stop de US$ 5 é digitado como 500 pips.
   if (pair === 'XAUUSD') return 1;
   // Par fora da tabela devolve null, e quem chama recusa calcular: chutar $10 faria a
   // calculadora errar calada num par novo — foi assim que o preço fixo passou despercebido.
@@ -2712,19 +2713,24 @@ function forexPipValuePerLot(pair) {
 
 const FX_HELP_FOREX = `Fórmula: Lote = Risco USD ÷ (Stop em pips × Valor do pip por lote). Cálculo presume conta em USD. Posição arredondada para baixo (0,01 lote) para não ultrapassar o risco definido. Nos pares sem o dólar na cotação (iene, franco suíço e dólar canadense) o valor do pip usa o câmbio de referência de ${FX_QUOTES_DATE}. Valores aproximados baseados em padrão de mercado. Pode variar conforme corretora.`;
 const FX_HELP_INDEX = 'Fórmula: Lotes = Risco USD ÷ (Stop em pips × Valor do pip). No USTEC 1 pip = 0,1 ponto do índice. Cálculo presume conta em USD. Posição arredondada para baixo (0,01 lote) para não ultrapassar o risco definido. Valores aproximados baseados em padrão de mercado. Pode variar conforme corretora.';
+const FX_HELP_GOLD = 'Fórmula: Lotes = Risco USD ÷ (Stop em pips × Valor do pip). No ouro 1 pip = US$ 0,01 no preço (stop de US$ 5 = 500 pips) e 1 lote = 100 oz. Cálculo presume conta em USD. Posição arredondada para baixo (0,01 lote) para não ultrapassar o risco definido. Pode variar conforme corretora.';
 
 /**
  * Ajusta o painel Forex ao ativo selecionado. Fora de par de moedas (CFD de índice e
  * ouro), tira a menção a "lote padrão" — não existe lote padrão de 100.000 unidades
- * nesses ativos. A fórmula no rodapé só muda em índice, que tem a conversão pip↔ponto.
+ * nesses ativos. O rodapé do índice e o do ouro dizem quanto vale 1 pip no preço.
  * O stop continua medido em pips em todos os ativos. Idempotente.
  */
 function applyForexAssetMode(pair) {
   const isNonCurrency = isForexNonCurrencyAsset(pair);
   const pipLabel = document.getElementById('fx-pipval-label');
-  if (pipLabel) pipLabel.textContent = isNonCurrency ? 'Valor por pip (1 lote)' : 'Valor por pip (1 lote padrão)';
+  const isGold = pair === 'XAUUSD';
+  if (pipLabel) {
+    pipLabel.textContent = isGold ? 'Valor por pip (1 lote de 100 oz)'
+      : isNonCurrency ? 'Valor por pip (1 lote)' : 'Valor por pip (1 lote padrão)';
+  }
   const help = document.getElementById('fx-help');
-  if (help) help.textContent = INDEX_CFD_SPECS[pair] ? FX_HELP_INDEX : FX_HELP_FOREX;
+  if (help) help.textContent = isGold ? FX_HELP_GOLD : INDEX_CFD_SPECS[pair] ? FX_HELP_INDEX : FX_HELP_FOREX;
 }
 
 function onForexPairChange() {
