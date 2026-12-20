@@ -124,6 +124,12 @@ são nomes velhos do mesmo app.
   lista esconde observações e ações (tocar na linha abre a operação).
 - **Card de KPI:** `display: grid` sem `align-content`/`align-items`; ícone e `.kpi-data` com
   `align-self: center` cada um (alinhar os dois juntos desalinha os ícones).
+- **Falhas têm tela, não só aviso:** operações que não carregam mostram `.falha-carga` com "Tentar de
+  novo" (`body.carga-falhou`), nunca um diário zerado; app que não abre mostra `#falha-inicio` (script
+  no topo do `index.html`, fora do `app.js` de propósito). Sem Chart.js ou Lucide o app segue de pé.
+- **Tema** também fica no `localStorage` (`monolith:tema`), só para login, carregamento e telas de
+  falha; a fonte da verdade é o banco.
+- **Imagem ampliada:** nenhum controle fica sobre a imagem; aberta, o que está atrás fica `inert`.
 - **Fio de luz** no topo do painel usa `top: -1px` (por isso o `.kpi-card` não corta overflow).
 
 ## Segurança

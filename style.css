@@ -970,6 +970,27 @@ body:has(.modal-overlay.active) .badge-dot {
   width: 100%;
 }
 
+/* Chart.js não carregou: o aviso ocupa o lugar do gráfico */
+.grafico-falhou {
+  display: none;
+}
+
+.chart-wrapper.sem-grafico canvas {
+  display: none;
+}
+
+.chart-wrapper.sem-grafico .grafico-falhou {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
 /* ==========================================================================
    CONTROL BAR (VIEW TOGGLES & NAVIGATION)
    ========================================================================== */
@@ -1239,6 +1260,45 @@ body:has(.modal-overlay.active) .badge-dot {
 
 .grid-slot.slot-has-image .slot-header {
   margin-bottom: 2px;
+}
+
+/* Miniatura que não carregou, no card e na faixa do modal */
+.slot-thumb.indisponivel {
+  position: relative;
+}
+
+.slot-thumb.indisponivel img {
+  visibility: hidden;
+}
+
+.imagem-indisponivel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.imagem-indisponivel :is(i, svg) {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+/* Na miniatura de 96x64 não cabe o texto ao lado do botão de remover */
+.imagem-miniatura .imagem-indisponivel span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* Selo com a contagem, quando há mais de uma */
@@ -1657,8 +1717,10 @@ body:has(.modal-overlay.active) .badge-dot {
 
 /* Observações esticam para preencher a altura sobrando */
 .form-group-notes {
-  flex: 1;
-  min-height: 0;
+  /* Cresce, mas nunca encolhe abaixo do conteúdo: com `flex: 1` e altura mínima
+     zero, quando os campos não cabiam na tela o bloco de imagens subia por cima
+     do texto. Faltando altura, quem rola é o .modal-body. */
+  flex: 1 0 auto;
   margin-bottom: 0;
 }
 
@@ -1702,6 +1764,10 @@ body:has(.modal-overlay.active) .badge-dot {
   border: 1px solid var(--border-color);
   background-color: var(--surface-3);
   cursor: zoom-in;
+}
+
+.imagem-miniatura:is(.carregando, .indisponivel) img {
+  visibility: hidden; /* sem isto, o texto alternativo aparece cortado */
 }
 
 .imagem-miniatura img {
@@ -2806,6 +2872,8 @@ body.light-theme .plan-card .form-group select {
 /* ==========================================================================
    LIGHTBOX (imagens da operação)
    ========================================================================== */
+/* O respiro lateral guarda as setas e o de cima guarda o X: nenhum controle
+   fica sobre a imagem, seja ela clara, escura ou em pé. */
 .lightbox-overlay {
   position: fixed;
   inset: 0;
@@ -2815,7 +2883,7 @@ body.light-theme .plan-card .form-group select {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 48px;
+  padding: 80px 88px 56px;
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--transition-normal);
@@ -2826,6 +2894,10 @@ body.light-theme .plan-card .form-group select {
   pointer-events: all;
 }
 
+body.lightbox-aberto {
+  overflow: hidden;
+}
+
 .lightbox-imagem {
   max-width: 100%;
   max-height: 100%;
@@ -2833,11 +2905,46 @@ body.light-theme .plan-card .form-group select {
   border-radius: var(--radius-md);
 }
 
+.lightbox-overlay:is(.carregando, .falhou) .lightbox-imagem {
+  visibility: hidden;
+}
+
+.lightbox-espera,
+.lightbox-falha {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: none;
+  pointer-events: none;
+}
+
+.lightbox-overlay.carregando .lightbox-espera {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Imagem já baixada troca sem piscar o indicador */
+  animation: lightbox-espera 0.2s 0.15s both;
+}
+
+@keyframes lightbox-espera { from { opacity: 0; } }
+
+.lightbox-overlay.falhou .lightbox-falha {
+  display: block;
+  width: fit-content;
+  height: fit-content;
+  max-width: min(340px, calc(100% - 152px));
+  /* Branco fixo pelo mesmo motivo do contador, logo abaixo */
+  color: #fff;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
 .lightbox-fechar,
 .lightbox-nav {
   position: absolute;
-  background-color: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.45);
   color: #fff;
   width: 44px;
   height: 44px;
@@ -2850,11 +2957,17 @@ body.light-theme .plan-card .form-group select {
 }
 
 .lightbox-fechar:hover,
-.lightbox-nav:hover { background-color: rgba(255, 255, 255, 0.18); }
+.lightbox-nav:hover { background-color: rgba(255, 255, 255, 0.24); }
 
-.lightbox-fechar   { top: 24px; right: 24px; }
-.lightbox-anterior { left: 24px; }
-.lightbox-proxima  { right: 24px; }
+.lightbox-fechar:focus-visible,
+.lightbox-nav:focus-visible {
+  outline: 3px solid var(--color-primary-hover);
+  outline-offset: 3px;
+}
+
+.lightbox-fechar   { top: 20px; right: 22px; }
+.lightbox-anterior { left: 22px; }
+.lightbox-proxima  { right: 22px; }
 
 /* Com uma imagem só, as setas não fazem sentido */
 .lightbox-overlay.solo .lightbox-nav,
@@ -2868,25 +2981,125 @@ body.light-theme .plan-card .form-group select {
 
 .lightbox-contador {
   position: absolute;
-  bottom: 24px;
+  bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
   /* Branco fixo, não var(--text-secondary): o fundo do lightbox é escuro nos
      DOIS temas (rgba(3,4,7,.92)), mas --text-secondary vira cinza-escuro
      (#4b5563) no tema claro — medido, o contador cairia para 2,7:1 sobre o
      fundo, ilegível. Os botões aqui já usam #fff pelo mesmo motivo. */
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.8);
   font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.4px;
 }
 
+/* Celular em pé: a imagem usa a largura toda e as setas descem para junto do
+   contador, ao alcance do polegar */
 @media (max-width: 768px) {
-  .lightbox-overlay { padding: 16px; }
-  .lightbox-fechar   { top: 12px; right: 12px; }
-  .lightbox-anterior { left: 8px; }
-  .lightbox-proxima  { right: 8px; }
+  .lightbox-overlay { padding: 72px 8px calc(80px + env(safe-area-inset-bottom)); }
+  .lightbox-fechar { top: 14px; right: 14px; }
+  .lightbox-nav { bottom: calc(18px + env(safe-area-inset-bottom)); }
+  .lightbox-anterior { left: 24px; }
+  .lightbox-proxima { right: 24px; }
+  .lightbox-contador { bottom: calc(32px + env(safe-area-inset-bottom)); }
+  .lightbox-overlay.falhou .lightbox-falha { max-width: calc(100% - 48px); }
 }
+
+/* Celular deitado: altura é o que falta, então os controles voltam aos lados */
+@media (max-height: 500px) {
+  .lightbox-overlay { padding: 12px 80px 34px; }
+  .lightbox-fechar { top: 12px; right: 18px; }
+  .lightbox-nav { bottom: auto; }
+  .lightbox-anterior { left: 18px; }
+  .lightbox-proxima { right: 18px; }
+  .lightbox-contador { bottom: 9px; }
+}
+
+/* ==========================================================================
+   FALHAS: o app não abriu, ou as operações não carregaram
+   ========================================================================== */
+#falha-inicio:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  padding: 24px;
+  background-color: var(--bg-main);
+}
+
+.falha-carga {
+  display: none;
+}
+
+/* Só as páginas que vivem das operações saem; as calculadoras continuam */
+body.carga-falhou :is(#page-dashboard, #page-analise-contexto, #page-trading-journal, #page-trading-plan) {
+  display: none;
+}
+
+body.carga-falhou .main-content:has(
+  :is(#page-dashboard, #page-analise-contexto, #page-trading-journal, #page-trading-plan).active
+) .falha-carga {
+  display: flex;
+  flex: 1;
+  min-height: 60vh;
+  padding: 24px;
+}
+
+.falha-caixa {
+  margin: auto;
+  max-width: 420px;
+  text-align: center;
+}
+
+.falha-caixa :is(h1, h2) {
+  margin: 18px 0 8px;
+  color: var(--text-active);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+
+.falha-caixa p {
+  margin-bottom: 22px;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.falha-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: var(--color-danger-bg);
+  border: 1px solid var(--color-danger-border);
+  color: var(--texto-danger);
+}
+
+.falha-icone :is(i, svg) {
+  width: 26px;
+  height: 26px;
+}
+
+/* Lucide não carregou: símbolo nos botões que só têm ícone */
+.sem-icones button > i[data-lucide] {
+  font-style: normal;
+  font-size: 1.2rem;
+  line-height: 1;
+  width: auto;
+  height: auto;
+}
+.sem-icones i[data-lucide="x"]::before             { content: '✕'; }
+.sem-icones i[data-lucide="menu"]::before          { content: '☰'; }
+.sem-icones i[data-lucide="chevron-left"]::before  { content: '‹'; }
+.sem-icones i[data-lucide="chevron-right"]::before { content: '›'; }
+.sem-icones i:is([data-lucide="sun"], [data-lucide="moon"])::before { content: '◐'; }
+.sem-icones i:is([data-lucide="eye"], [data-lucide="eye-off"])::before { content: '◉'; }
+.sem-icones i[data-lucide="edit-3"]::before        { content: '✎'; }
+.sem-icones i[data-lucide="trash-2"]::before       { content: '✕'; }
 
 /* ==========================================================================
    CONTEXTO DA OPERAÇÃO (modal)

@@ -21,10 +21,32 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=identidade-1">
-  <link rel="stylesheet" href="auth.css?v=identidade-1">
+  <link rel="stylesheet" href="style.css?v=imagem-erros-1">
+  <link rel="stylesheet" href="auth.css?v=imagem-erros-1">
 </head>
 <body>
+  <!-- Antes de tudo: tema da última visita e rede de segurança do carregamento.
+       Fica fora do app.js porque precisa funcionar quando o próprio app não carrega. -->
+  <script>
+    try {
+      if (localStorage.getItem('monolith:tema') === 'light') document.body.classList.add('light-theme');
+    } catch (_) { /* armazenamento bloqueado: segue no escuro */ }
+    // Sem os ícones o app continua de pé; o CSS troca os botões só de ícone por símbolos
+    if (!window.lucide) {
+      window.lucide = { createIcons: function () {} };
+      document.body.classList.add('sem-icones');
+    }
+    window.addEventListener('error', function (e) {
+      var scriptDoApp = e.target && e.target.type === 'module';
+      var erroDoApp = e.error && String(e.filename).indexOf(location.origin) === 0;
+      var carregando = document.getElementById('app-loading');
+      var falha = document.getElementById('falha-inicio');
+      if (!falha || !carregando || !carregando.classList.contains('active')) return;
+      if (!scriptDoApp && !erroDoApp) return;
+      carregando.classList.remove('active');
+      falha.hidden = false;
+    }, true);
+  </script>
 
   <!-- ====== Tela de Login / Cadastro ====== -->
   <div id="auth-screen">
@@ -48,8 +70,8 @@
           <input type="password" id="auth-password" autocomplete="current-password" required placeholder="Mínimo 6 caracteres" minlength="6">
         </div>
         <button type="submit" id="auth-submit">Entrar</button>
-        <div id="auth-error" class="auth-message"></div>
-        <div id="auth-info" class="auth-message"></div>
+        <div id="auth-error" class="auth-message" role="alert"></div>
+        <div id="auth-info" class="auth-message" role="status"></div>
         <div class="auth-footer">
           <button type="button" id="auth-switch-mode">Não tem conta? <strong>Cadastre-se</strong></button>
           <a href="#" id="auth-forgot">Esqueci a senha</a>
@@ -59,13 +81,23 @@
   </div>
 
   <!-- ====== Overlay de Loading Global ====== -->
-  <div id="app-loading">
+  <div id="app-loading" class="active" role="status">
     <div class="spinner"></div>
     <span>Sincronizando…</span>
   </div>
 
+  <!-- ====== O app não carregou (rede ou serviço externo fora do ar) ====== -->
+  <div id="falha-inicio" role="alert" hidden>
+    <div class="falha-caixa">
+      <img src="favicon.svg?v=monolith-sculpted-1" alt="" width="48" height="48">
+      <h1>O Monolith não carregou</h1>
+      <p>Confira sua conexão e tente de novo. O que você já registrou continua salvo na nuvem.</p>
+      <button type="button" class="btn-primary" onclick="location.reload()">Recarregar a página</button>
+    </div>
+  </div>
+
   <!-- ====== Container de Toasts ====== -->
-  <div id="toast-container"></div>
+  <div id="toast-container" aria-live="polite"></div>
 
   <!-- Layout Principal -->
   <div class="app-container hidden" id="app-shell">
@@ -196,6 +228,16 @@
         </div>
       </header>
 
+      <!-- Operações não carregaram: entra no lugar das páginas que dependem delas -->
+      <div class="falha-carga" role="alert">
+        <div class="falha-caixa">
+          <div class="falha-icone"><i data-lucide="cloud-off"></i></div>
+          <h2>Não consegui carregar suas operações</h2>
+          <p>Confira sua conexão e tente de novo. O que você já registrou continua salvo na nuvem.</p>
+          <button type="button" class="btn-primary" id="btn-tentar-carga">Tentar de novo</button>
+        </div>
+      </div>
+
       <!-- Página: Dashboard -->
       <section class="page-section" id="page-dashboard">
 
@@ -296,6 +338,7 @@
           </div>
           <div class="chart-wrapper">
             <canvas id="dashboardChart"></canvas>
+            <p class="grafico-falhou">O gráfico não carregou. Recarregue a página para tentar de novo.</p>
           </div>
         </div>
 
@@ -505,6 +548,7 @@
           </div>
           <div class="chart-wrapper">
             <canvas id="performanceChart"></canvas>
+            <p class="grafico-falhou">O gráfico não carregou. Recarregue a página para tentar de novo.</p>
           </div>
         </div>
 
@@ -1182,21 +1226,23 @@
   </div>
 
   <!-- Lightbox (visualização das imagens da operação) -->
-  <div class="lightbox-overlay" id="lightbox">
-    <button class="lightbox-fechar" id="lightbox-close" title="Fechar (Esc)">
+  <div class="lightbox-overlay" id="lightbox" role="dialog" aria-modal="true" aria-label="Imagens da operação">
+    <button type="button" class="lightbox-fechar" id="lightbox-close" title="Fechar (Esc)" aria-label="Fechar">
       <i data-lucide="x"></i>
     </button>
-    <button class="lightbox-nav lightbox-anterior" id="lightbox-prev" title="Anterior">
+    <button type="button" class="lightbox-nav lightbox-anterior" id="lightbox-prev" title="Anterior" aria-label="Imagem anterior">
       <i data-lucide="chevron-left"></i>
     </button>
     <img class="lightbox-imagem" id="lightbox-img" alt="Imagem da operação">
-    <button class="lightbox-nav lightbox-proxima" id="lightbox-next" title="Próxima">
+    <div class="lightbox-espera" aria-hidden="true"><div class="spinner"></div></div>
+    <div class="lightbox-falha" id="lightbox-falha" role="alert"></div>
+    <button type="button" class="lightbox-nav lightbox-proxima" id="lightbox-next" title="Próxima" aria-label="Próxima imagem">
       <i data-lucide="chevron-right"></i>
     </button>
-    <div class="lightbox-contador" id="lightbox-counter"></div>
+    <div class="lightbox-contador" id="lightbox-counter" aria-live="polite"></div>
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=identidade-1"></script>
+  <script type="module" src="./app.js?v=imagem-erros-1"></script>
 </body>
 </html>
