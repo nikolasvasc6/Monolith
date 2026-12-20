@@ -6,6 +6,7 @@
  * via upsert). Ponte snake_case (banco) ↔ camelCase (app) aqui.
  */
 import { supabase } from '../supabase-client.js';
+import { mensagemDeErro } from '../erros.js';
 
 const TABLE = 'trading_plans';
 
@@ -37,7 +38,7 @@ export async function fetchPlan(userId) {
     .eq('user_id', userId)
     .maybeSingle();
 
-  if (error) throw new Error('Falha ao carregar plano operacional: ' + error.message);
+  if (error) throw new Error('Falha ao carregar plano operacional: ' + mensagemDeErro(error));
   if (!data) return { ...DEFAULTS };
   return normalize(data);
 }
@@ -68,7 +69,7 @@ export async function savePlan(userId, plan) {
   const { error } = await supabase
     .from(TABLE)
     .upsert(payload, { onConflict: 'user_id' });
-  if (error) throw new Error('Falha ao salvar plano operacional: ' + error.message);
+  if (error) throw new Error('Falha ao salvar plano operacional: ' + mensagemDeErro(error));
 }
 
 function normalize(row) {

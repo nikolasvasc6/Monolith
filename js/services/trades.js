@@ -6,6 +6,7 @@
  * cliente estar autenticado. O RLS no banco impede qualquer leak.
  */
 import { supabase } from '../supabase-client.js';
+import { mensagemDeErro } from '../erros.js';
 import { dataLocalISO } from '../data-local.js';
 import {
   normalizaHorario,
@@ -59,7 +60,7 @@ async function buscarTodasAsLinhas(userId) {
       .order('id',          { ascending: true })
       .range(inicio, inicio + PAGINA - 1);
 
-    if (error) throw new Error('Falha ao carregar operações: ' + error.message);
+    if (error) throw new Error('Falha ao carregar operações: ' + mensagemDeErro(error));
     if (data.length === 0) break;
     data.forEach((row) => linhas.set(row.id, row));
     inicio += data.length;
@@ -129,7 +130,7 @@ export async function updateTrade(tradeId, { asset, type, pnl, date, notes, bloc
     .eq('id', tradeId)
     .select()
     .single();
-  if (error) throw new Error('Falha ao atualizar operação: ' + error.message);
+  if (error) throw new Error('Falha ao atualizar operação: ' + mensagemDeErro(error));
   return rowToTrade(data);
 }
 
@@ -145,7 +146,7 @@ export async function updateTradePlacements(changes) {
       .from(TABLE)
       .update({ block_index: blockIndex, position })
       .eq('id', id);
-    if (error) throw new Error('Falha ao corrigir posição da operação: ' + error.message);
+    if (error) throw new Error('Falha ao corrigir posição da operação: ' + mensagemDeErro(error));
   }
 }
 
@@ -154,7 +155,7 @@ export async function deleteTrade(tradeId) {
     .from(TABLE)
     .delete()
     .eq('id', tradeId);
-  if (error) throw new Error('Falha ao excluir operação: ' + error.message);
+  if (error) throw new Error('Falha ao excluir operação: ' + mensagemDeErro(error));
 }
 
 /**
@@ -165,7 +166,7 @@ export async function deleteAllTrades(userId) {
     .from(TABLE)
     .delete()
     .eq('user_id', userId);
-  if (error) throw new Error('Falha ao resetar operações: ' + error.message);
+  if (error) throw new Error('Falha ao resetar operações: ' + mensagemDeErro(error));
 }
 
 /**
@@ -238,7 +239,7 @@ export function unsubscribeRealtime(channel) {
  * tentar na posição certa.
  */
 function erroDeGravacao(prefixo, error) {
-  if (error.code !== '23505') return new Error(prefixo + error.message);
+  if (error.code !== '23505') return new Error(prefixo + mensagemDeErro(error));
   const err = new Error(prefixo + 'o diário mudou em outra tela ou aparelho. Tente de novo.');
   err.posicaoOcupada = true;
   return err;

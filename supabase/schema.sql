@@ -168,6 +168,15 @@ begin
   end if;
 end $$;
 
+-- Exclusão chega aos outros aparelhos (dez/2026). O app assina `trades` com o
+-- filtro user_id=eq.<id>, e o Supabase só aplica filtro a DELETE quando a tabela
+-- guarda a linha inteira no log (replica identity full). Sem isto, excluir a
+-- última operação do bloco ou "Resetar Dados" não chegava ao outro aparelho
+-- até ele voltar para a aba. Com RLS, o evento leva só o id: nada vaza.
+-- Conferir: select relreplident from pg_class where oid = 'public.trades'::regclass;
+--   ('d' = padrão, sem o conserto; 'f' = full). Idempotente.
+alter table public.trades replica identity full;
+
 -- ----------------------------------------------------------------------------
 -- 7. Tabela: trading_plans (Plano Operacional — 1 linha por usuário)
 --    Sem Realtime: edição rara, política last-write-wins entre dispositivos.

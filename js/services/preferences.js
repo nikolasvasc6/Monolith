@@ -6,6 +6,7 @@
  * defensivo (caso o trigger não tenha rodado por alguma razão).
  */
 import { supabase } from '../supabase-client.js';
+import { mensagemDeErro } from '../erros.js';
 
 const TABLE = 'user_preferences';
 
@@ -18,7 +19,7 @@ export async function fetchPreferences(userId) {
     .eq('user_id', userId)
     .maybeSingle();
 
-  if (error) throw new Error('Falha ao carregar preferências: ' + error.message);
+  if (error) throw new Error('Falha ao carregar preferências: ' + mensagemDeErro(error));
 
   if (!data) {
     // Trigger não rodou — cria agora
@@ -43,7 +44,7 @@ export async function updatePreferences(userId, patch) {
     .from(TABLE)
     .update(payload)
     .eq('user_id', userId);
-  if (error) throw new Error('Falha ao salvar preferências: ' + error.message);
+  if (error) throw new Error('Falha ao salvar preferências: ' + mensagemDeErro(error));
 }
 
 function normalize(row) {

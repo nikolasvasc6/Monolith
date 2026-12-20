@@ -113,6 +113,7 @@ export const supabase = {
       return { error: null };
     },
     async resetPasswordForEmail() { return { error: null }; },
+    async updateUser() { return { data: { user: USER }, error: null }; },
     onAuthStateChange(cb) {
       authListeners.push(cb);
       setTimeout(() => cb('SIGNED_IN', session), 0);

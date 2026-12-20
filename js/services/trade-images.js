@@ -8,6 +8,7 @@
  * do bucket conferem contra auth.uid().
  */
 import { supabase } from '../supabase-client.js';
+import { mensagemDeErro } from '../erros.js';
 import { processImageFile } from '../image-processing.js';
 
 const BUCKET = 'trade-images';
@@ -52,7 +53,7 @@ async function subir(caminho, blob) {
   const { error } = await supabase.storage
     .from(BUCKET)
     .upload(caminho, blob, { contentType: 'image/webp', upsert: false });
-  if (error) throw new Error('Falha ao enviar a imagem: ' + error.message);
+  if (error) throw new Error('Falha ao enviar a imagem: ' + mensagemDeErro(error));
 }
 
 /**
@@ -63,7 +64,7 @@ export async function removeTradeImages(images) {
   if (caminhos.length === 0) return;
   caminhos.forEach(invalidateSignedUrl);
   const { error } = await supabase.storage.from(BUCKET).remove(caminhos);
-  if (error) throw new Error('Falha ao remover imagens: ' + error.message);
+  if (error) throw new Error('Falha ao remover imagens: ' + mensagemDeErro(error));
 }
 
 /**
@@ -89,7 +90,7 @@ export async function getSignedUrls(paths) {
   const { data, error } = await supabase.storage
     .from(BUCKET)
     .createSignedUrls(faltando, TTL_SEGUNDOS);
-  if (error) throw new Error('Falha ao carregar as imagens: ' + error.message);
+  if (error) throw new Error('Falha ao carregar as imagens: ' + mensagemDeErro(error));
 
   for (const item of data || []) {
     // Sem signedUrl NÃO significa "arquivo apagado": pode ser sessão expirada
@@ -144,12 +145,12 @@ export async function removeAllUserImages(userId) {
 
   for (let i = 0; i < TETO_ITERACOES; i++) {
     const { data, error } = await supabase.storage.from(BUCKET).list(userId, { limit: LIMITE_PAGINA, offset: 0 });
-    if (error) throw new Error('Falha ao listar imagens: ' + error.message);
+    if (error) throw new Error('Falha ao listar imagens: ' + mensagemDeErro(error));
     if (!data || data.length === 0) return;
 
     const caminhos = data.map((f) => `${userId}/${f.name}`);
     caminhos.forEach(invalidateSignedUrl);
     const { error: errRemove } = await supabase.storage.from(BUCKET).remove(caminhos);
-    if (errRemove) throw new Error('Falha ao remover imagens: ' + errRemove.message);
+    if (errRemove) throw new Error('Falha ao remover imagens: ' + mensagemDeErro(errRemove));
   }
 }

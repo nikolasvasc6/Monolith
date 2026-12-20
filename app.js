@@ -8,9 +8,9 @@
  * - RLS no banco garante isolamento por usuário
  */
 
-import { onAuthChange, getSession, signOut, refreshSession } from './js/auth.js';
+import { onAuthChange, getSession, signOut, refreshSession, abriuPeloLinkDeRecuperacao, linkDoEmailFalhou } from './js/auth.js';
 import { dataLocalISO } from './js/data-local.js';
-import { initAuthUI, showAuthScreen, hideAuthScreen, onAuthenticated } from './js/ui/auth-ui.js';
+import { initAuthUI, showAuthScreen, hideAuthScreen, onAuthenticated, onSenhaTrocada, mostrarTelaNovaSenha, mostrarErroNoLogin } from './js/ui/auth-ui.js';
 import {
   fetchAllTradesByBlock,
   insertTrade,
@@ -232,11 +232,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   showLoading(true);
   try {
     const session = await getSession();
-    if (session?.user) {
+    if (session?.user && abriuPeloLinkDeRecuperacao) {
+      // A sessão do link só serve para trocar a senha: o diário abre depois
+      showLoading(false);
+      mostrarTelaNovaSenha();
+    } else if (session?.user) {
       await bootAuthenticatedApp(session.user);
+      if (linkDoEmailFalhou) toast(AVISO_LINK_VENCIDO, 'error');
     } else {
       showLoading(false);
       showAuthScreen();
+      if (linkDoEmailFalhou) mostrarErroNoLogin(AVISO_LINK_VENCIDO);
     }
   } catch (err) {
     showLoading(false);
@@ -247,6 +253,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Quando login/cadastro tem sucesso na UI de auth
   onAuthenticated(async (session) => {
     await bootAuthenticatedApp(session.user);
+  });
+  onSenhaTrocada(async () => {
+    const sessao = await getSession().catch(() => null);
+    if (!sessao?.user) { showAuthScreen(); return; }
+    hideAuthScreen();
+    await bootAuthenticatedApp(sessao.user);
+    toast('Senha alterada. Use a nova senha no próximo login.', 'success');
   });
 
   // Reage a qualquer mudança de auth (signout em outra aba, refresh de token, etc.)
@@ -271,6 +284,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 });
+
+const AVISO_LINK_VENCIDO = 'O link do e-mail expirou ou já foi usado. Entre com sua senha ou peça um novo link em "Esqueci a senha".';
 
 async function bootAuthenticatedApp(user) {
   currentUser = { id: user.id, email: user.email };
@@ -2540,7 +2555,9 @@ function exportData() {
   const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(payload, null, 2));
   const a = document.createElement('a');
   a.setAttribute('href', dataStr);
-  a.setAttribute('download', `monolith_backup_${new Date().toISOString().split('T')[0]}.json`);
+  // Data local, como a das operações: em UTC, depois das 21h de Brasília o nome
+  // saía com o dia seguinte. Só o exportedAt fica em UTC.
+  a.setAttribute('download', `monolith_backup_${dataLocalISO()}.json`);
   document.body.appendChild(a); a.click(); a.remove();
 
   if (totalImagens > 0) {
@@ -2753,13 +2770,13 @@ function isForexNonCurrencyAsset(pair) {
  * de cotação, e o rodapé avisa que os valores são aproximados. Para atualizar: recalcule
  * pelas fórmulas acima com a cotação do dia e mova `FX_QUOTES_DATE` junto.
  *
- * Cotações de referência (BCE): USD/JPY 163,82 · USD/CHF 0,81761 · USD/CAD 1,4086.
+ * Cotações de referência (BCE, 18/12/2026): USD/JPY 161,50 · USD/CHF 0,86818 · USD/CAD 1,4437.
  */
-const FX_QUOTES_DATE = '24/07/2026';
+const FX_QUOTES_DATE = '18/12/2026';
 const FX_PIP_VALUE_PER_LOT = {
   EURUSD: 10,   GBPUSD: 10,    AUDUSD: 10,   NZDUSD: 10,
-  USDJPY: 6.10, USDCHF: 12.23, USDCAD: 7.10,
-  EURJPY: 6.10, GBPJPY: 6.10
+  USDJPY: 6.19, USDCHF: 11.52, USDCAD: 6.93,
+  EURJPY: 6.19, GBPJPY: 6.19
 };
 
 function forexPipValuePerLot(pair) {

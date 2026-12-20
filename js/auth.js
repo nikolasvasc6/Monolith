@@ -5,6 +5,15 @@
  * Toda mensagem de erro vem em pt-BR.
  */
 import { supabase } from './supabase-client.js';
+import { ehFalhaDeConexao } from './erros.js';
+
+// Lido ao carregar o módulo: o SDK limpa o endereço logo depois de abrir a
+// sessão do link, e o aviso PASSWORD_RECOVERY dele sai antes de o app escutar.
+const ENDERECO_INICIAL = new URLSearchParams(String(globalThis.location?.hash ?? '').replace(/^#/, ''));
+/** O app abriu pelo link de "Esqueci a senha": falta escolher a senha nova. */
+export const abriuPeloLinkDeRecuperacao = ENDERECO_INICIAL.get('type') === 'recovery';
+/** O link do e-mail (recuperação ou confirmação) venceu ou já foi usado. */
+export const linkDoEmailFalhou = ENDERECO_INICIAL.has('error_code');
 
 function translateError(err) {
   if (!err) return 'Erro desconhecido.';
@@ -14,7 +23,8 @@ function translateError(err) {
   if (msg.includes('user already registered'))        return 'Já existe uma conta com este e-mail. Faça login.';
   if (msg.includes('password should be at least'))    return 'A senha deve ter pelo menos 6 caracteres.';
   if (msg.includes('rate limit'))                     return 'Muitas tentativas. Aguarde alguns segundos e tente novamente.';
-  if (msg.includes('network'))                        return 'Falha de rede. Verifique sua conexão.';
+  if (ehFalhaDeConexao(err) || msg.includes('network')) return 'Sem conexão com o servidor. Confira a internet e tente de novo.';
+  if (msg.includes('should be different'))           return 'A senha nova precisa ser diferente da atual.';
   return err.message || 'Erro ao processar a solicitação.';
 }
 
@@ -67,6 +77,12 @@ export function onAuthChange(callback) {
     callback(event, session);
   });
   return subscription;
+}
+
+/** Grava a senha nova da sessão aberta pelo link de recuperação. */
+export async function updatePassword(password) {
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw new Error(translateError(error));
 }
 
 export async function resetPassword(email) {

@@ -74,7 +74,7 @@ test('um centavo a menos de risco continua arredondando para baixo', async () =>
 test('lote e contratos batem com a conta exata em inteiros, sem passar do risco', async () => {
   const x = await abrirApp();
   // [calculadora, ativo, valor por ponto ou pip em centavos, passos por unidade]
-  const casos = [['forex', 'EURUSD', 1000, 100], ['forex', 'USDJPY', 610, 100], ['forex', 'USDCHF', 1223, 100],
+  const casos = [['forex', 'EURUSD', 1000, 100], ['forex', 'USDJPY', 619, 100], ['forex', 'USDCHF', 1152, 100], ['forex', 'USDCAD', 693, 100],
     ['forex', 'XAUUSD', 100, 100], ['forex', 'USTEC', 10, 100], ['futuros', 'GC', 10000, 1],
     ['futuros', 'MYM', 50, 1], ['b3', 'WIN', 20, 1], ['b3', 'WDO', 1000, 1], ['btc', 'BTCUSD_10', 1000, 100]];
   for (const [calculadora, ativo, centavos, passos] of casos) {
@@ -86,4 +86,13 @@ test('lote e contratos batem com a conta exata em inteiros, sem passar do risco'
       }
     }
   }
+});
+
+test('câmbio de referência de 18/12/2026 (BCE) no valor do pip dos pares sem o dólar na cotação', async () => {
+  const x = await abrirApp();
+  for (const [par, valor] of [['USDJPY', '$6.19'], ['EURJPY', '$6.19'], ['GBPJPY', '$6.19'], ['USDCHF', '$11.52'], ['USDCAD', '$6.93']]) {
+    await tamanho(x, 'forex', par, 10, 100);
+    assert.equal(x.el('fx-out-pipval').textContent, valor, par);
+  }
+  assert.match(x.el('fx-help').textContent, /18\/12\/2026/);
 });

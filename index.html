@@ -61,13 +61,17 @@
       <h1 id="auth-title">Entrar</h1>
       <p id="auth-subtitle">Acesse seu diário de trading na nuvem</p>
       <form id="auth-form" autocomplete="on">
-        <div class="auth-field">
+        <div class="auth-field" id="auth-email-field">
           <label for="auth-email">E-mail</label>
           <input type="email" id="auth-email" autocomplete="email" required placeholder="voce@exemplo.com">
         </div>
         <div class="auth-field">
           <label for="auth-password">Senha</label>
           <input type="password" id="auth-password" autocomplete="current-password" required placeholder="Mínimo 6 caracteres" minlength="6">
+        </div>
+        <div class="auth-field" id="auth-confirm-field" style="display: none">
+          <label for="auth-password-confirm">Repita a senha nova</label>
+          <input type="password" id="auth-password-confirm" autocomplete="new-password" placeholder="A mesma senha" minlength="6">
         </div>
         <button type="submit" id="auth-submit">Entrar</button>
         <div id="auth-error" class="auth-message" role="alert"></div>
@@ -1243,6 +1247,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=diario-2"></script>
+  <script type="module" src="./app.js?v=conta-1"></script>
 </body>
 </html>

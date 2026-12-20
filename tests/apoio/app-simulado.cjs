@@ -60,7 +60,8 @@ function operacoes(n) {
   return Array.from({ length: n }, (_, i) => ({ id: `t${i}`, block_index: Math.floor(i / 35) + 1, position: i % 35 }));
 }
 
-async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlano = false, teto = 1000 } = {}) {
+async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlano = false, teto = 1000,
+  agora = null, endereco = '', semSessao = false } = {}) {
   const linha = (t, i) => ({
     id: `x${i}`, user_id: USUARIO, block_index: 1, position: i, asset: 'EURUSD', type: 'take', pnl: 1,
     trade_date: '2026-12-10', notes: null, images: [], created_at: String(i).padStart(6, '0'), ...t
@@ -71,7 +72,8 @@ async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlan
     trading_plans: plano ? [{ user_id: USUARIO, ...plano }] : []
   };
   const ctl = { banco, falhaNoPlano, falhaNaLeitura: false, sessaoMorta: false, realtimeVivo: true,
-    emVoo: 0, leituras: 0, confirmacoes: [], responder: () => true, avisos: [] };
+    emVoo: 0, leituras: 0, confirmacoes: [], responder: () => true, avisos: [],
+    semRede: false, senhasTrocadas: [] };
   let seq = 0;
   let ouvinteRealtime = null;
   let statusRealtime = null;
@@ -100,6 +102,8 @@ async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlan
       const duplicada = () => erro('duplicate key value violates unique constraint "trades_user_block_pos_uniq"', '23505');
       let saida = [];
       let count = null;
+      // Como o fetch do navegador sem internet: o SDK devolve a mensagem crua em inglês
+      if (ctl.semRede) return erro('TypeError: Failed to fetch');
       if (this.op === 'select') {
         if (this.tabela === 'trading_plans' && ctl.falhaNoPlano) return erro('Failed to fetch');
         if (ehTrades && ctl.falhaNaLeitura) return erro('Failed to fetch');
@@ -146,8 +150,12 @@ async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlan
   const sessao = { user: { id: USUARIO, email: 'ficticio@exemplo.test' } };
   const supabase = {
     auth: {
-      getSession: async () => ({ data: { session: sessao }, error: null }),
+      getSession: async () => ({ data: { session: semSessao ? null : sessao }, error: null }),
       refreshSession: async () => { ctl.sessaoMorta = false; return { data: { session: sessao }, error: null }; },
+      signInWithPassword: async () => (ctl.semRede
+        ? { data: { session: null, user: null }, error: { message: 'Failed to fetch' } }
+        : { data: { session: sessao, user: sessao.user }, error: null }),
+      updateUser: async ({ password }) => { ctl.senhasTrocadas.push(password); return { data: { user: sessao.user }, error: null }; },
       // Projeto com confirmação de e-mail ligada: cadastra sem abrir sessão
       signUp: async () => ({ data: { user: sessao.user, session: null }, error: null }),
       onAuthStateChange: () => ({ data: { subscription: {} } })
@@ -173,7 +181,15 @@ async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlan
   caixaDeAvisos.appendChild = (el) => { ctl.avisos.push(el.textContent); return el; };
   documento.getElementById('analise-periodo').value = 'tudo';
 
+  // Relógio parado em `agora`, quando o teste pede: o fuso é o do processo (TZ)
+  class Relogio extends Date {
+    constructor(...a) { super(...(a.length ? a : [agora ?? Date.now()])); }
+    static now() { return agora === null ? Date.now() : new Date(agora).getTime(); }
+  }
+  const local = { hash: endereco, origin: 'http://localhost', pathname: '/' };
+  janela.location = local;
   const contexto = vm.createContext({
+    Date: Relogio, location: local, URLSearchParams,
     console: { log() {}, warn() {}, error() {} }, document: documento, window: janela,
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     lucide: { createIcons() {} }, Chart: class { destroy() {} },

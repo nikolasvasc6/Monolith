@@ -32,7 +32,7 @@ async function ambiente(instante) {
     }
   };
   const contexto = vm.createContext({
-    Date: Relogio, console,
+    Date: Relogio, console, URLSearchParams,
     document: { addEventListener() {} }
   });
   const modulos = new Map();

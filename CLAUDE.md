@@ -29,7 +29,8 @@ são nomes velhos do mesmo app.
   normalização em `js/contexto.js`, espelhando as constraints do schema.
 - **`user_preferences`:** `user_id`, `active_block_index`, `theme`. Linha criada por trigger
   no cadastro (`handle_new_user`); `updated_at` automático.
-- **RLS:** cada usuário só vê os próprios dados. Realtime nas duas tabelas.
+- **RLS:** cada usuário só vê os próprios dados. Realtime nas duas tabelas; `trades` com
+  `replica identity full`, sem o qual a exclusão filtrada por usuário não chega aos outros aparelhos.
 - **snake_case no banco ↔ camelCase no app** via `rowToTrade()`: campo novo ou renomeado
   muda **os dois lados**.
 
