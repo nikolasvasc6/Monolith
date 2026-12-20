@@ -229,10 +229,14 @@ body.light-theme #app-loading {
 /* ============================================================
    Toast (mensagens de erro / sucesso)
    ============================================================ */
+/* No topo e no centro: embaixo à direita o aviso cobria o "Salvar Operação".
+   Aqui ele cai no vão entre o título e o X do modal. */
 #toast-container {
   position: fixed;
-  bottom: 1.25rem;
-  right: 1.25rem;
+  top: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(360px, calc(100vw - 1.5rem));
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -241,8 +245,12 @@ body.light-theme #app-loading {
 }
 
 .toast {
-  min-width: 240px;
-  max-width: 360px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
   background: var(--bg-card, #151d2b);
   color: #e2e8f0;
   padding: 0.75rem 1rem;
@@ -253,6 +261,27 @@ body.light-theme #app-loading {
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
   animation: toast-in 0.18s ease-out;
   pointer-events: auto;
+}
+
+/* Desenho pequeno, área de toque de 44px (o ::after) */
+.toast-fechar {
+  position: relative;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.toast-fechar::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
 }
 
 .toast.success { border-left: 3px solid #10b981; }
@@ -268,12 +297,16 @@ body.light-theme #app-loading {
 }
 
 @keyframes toast-in {
-  from { opacity: 0; transform: translateX(20px); }
-  to   { opacity: 1; transform: translateX(0); }
+  from { opacity: 0; transform: translateY(-12px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* Celular: links com área de toque de 44px e sem quebrar palavra ao meio */
 @media (max-width: 600px) {
+  /* Abaixo da topbar e do cabeçalho do modal, para o X continuar livre */
+  #toast-container {
+    top: 92px;
+  }
   .auth-footer {
     flex-wrap: wrap;
     margin-top: 0.75rem;

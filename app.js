@@ -213,6 +213,9 @@ function cacheDOM() {
 // ==========================================================================
 document.addEventListener('DOMContentLoaded', async () => {
   cacheDOM();
+  // O tema da última visita já está no <body> (script no topo do index.html)
+  state.theme = document.body.classList.contains('light-theme') ? 'light' : 'dark';
+  applyTheme(state.theme);
   // Antes de qualquer render: senão o valor aparece por um instante e só
   // depois é mascarado — o vazamento que o modo existe para evitar.
   inicializarOcultacao();
@@ -261,6 +264,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         setupRealtime();
         renderApp();
         bootDataLoaded = true;
+        mostrarFalhaDeCarga(false);
       } catch (err) {
         console.error('[Monolith] Recarga após renovação de sessão falhou:', err);
       }
@@ -277,13 +281,23 @@ async function bootAuthenticatedApp(user) {
     setupRealtime();
     renderApp();
     bootDataLoaded = true;
+    mostrarFalhaDeCarga(false);
   } catch (err) {
     bootDataLoaded = false;
-    toast(err.message || 'Erro ao carregar dados.', 'error');
+    // Tela, e não aviso que some: um diário zerado parece histórico apagado
+    mostrarFalhaDeCarga(true);
     console.error('[Monolith] Falha ao carregar dados no boot:', err);
   } finally {
     showLoading(false);
   }
+}
+
+/**
+ * Troca as páginas que dependem das operações pela tela "não consegui
+ * carregar" (regras em `body.carga-falhou`). As calculadoras seguem de pé.
+ */
+function mostrarFalhaDeCarga(falhou) {
+  document.body.classList.toggle('carga-falhou', falhou);
 }
 
 /**
@@ -325,6 +339,7 @@ function teardownAuthenticatedApp() {
   realtimeChan = null;
   currentUser  = null;
   bootDataLoaded = false;
+  mostrarFalhaDeCarga(false);
   state        = { ...DEFAULT_STATE, blocks: { '1': [] } };
   if (journalChartInstance) { journalChartInstance.destroy(); journalChartInstance = null; }
   if (dashChartInstance)    { dashChartInstance.destroy();    dashChartInstance = null; }
@@ -846,6 +861,22 @@ function renderGridView(trades) {
 }
 
 /**
+ * Miniatura que não carregou (card do diário e faixa do modal): ícone e texto
+ * no lugar da faixa vazia. A referência no banco fica como está: a falha pode
+ * ser só de agora.
+ */
+function marcarImagemIndisponivel(caixa) {
+  if (caixa.classList.contains('indisponivel')) return;
+  caixa.classList.remove('carregando');
+  caixa.classList.add('indisponivel');
+  const aviso = document.createElement('span');
+  aviso.className = 'imagem-indisponivel';
+  aviso.innerHTML = '<i data-lucide="image-off"></i><span>Imagem indisponível</span>';
+  caixa.appendChild(aviso);
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+/**
  * Assina as URLs de todas as miniaturas do bloco de uma vez só — 35 cards
  * pedindo sozinhos seriam 35 requisições. Se uma URL expirar com o app
  * aberto, o onerror pede outra e tenta mais uma vez.
@@ -861,13 +892,14 @@ async function hidratarMiniaturasDoGrid(trades) {
     mapa = await getSignedUrls(caminhos);
   } catch (err) {
     console.warn('Falha ao assinar miniaturas do bloco:', err);
+    DOM.gridContainer.querySelectorAll('.slot-thumb').forEach(marcarImagemIndisponivel);
     return;
   }
 
   DOM.gridContainer.querySelectorAll('.slot-thumb').forEach((caixa) => {
     const caminho = caixa.dataset.caminho;
     const url = mapa.get(caminho);
-    if (!url) return;
+    if (!url) { marcarImagemIndisponivel(caixa); return; }
     const img = caixa.querySelector('img');
     let jaTentou = false;
 
@@ -907,13 +939,14 @@ async function hidratarMiniaturasDoGrid(trades) {
 
     img.addEventListener('load', () => img.classList.add('carregada'), { once: true });
     img.addEventListener('error', async () => {
-      if (jaTentou) return;
+      if (jaTentou) { marcarImagemIndisponivel(caixa); return; }
       jaTentou = true;
       invalidateSignedUrl(caminho);
       try {
         const novo = await getSignedUrls([caminho]);
         if (novo.get(caminho)) img.src = novo.get(caminho);
-      } catch { /* miniatura fica no fundo cinza */ }
+        else marcarImagemIndisponivel(caixa);
+      } catch { marcarImagemIndisponivel(caixa); }
     });
 
     img.src = url;
@@ -1000,6 +1033,12 @@ function desenharGraficoDaConta() {
 }
 
 function renderChart(canvas, trades, opts = {}) {
+  // Chart.js vem de CDN: sem ele, o aviso ocupa o lugar do gráfico e o resto
+  // do app carrega normalmente
+  if (typeof Chart === 'undefined') {
+    canvas.closest('.chart-wrapper')?.classList.add('sem-grafico');
+    return null;
+  }
   const startLabel = opts.startLabel || 'Início do Bloco';
   const labels = ['Início'];
   const data = [0];
@@ -1747,6 +1786,7 @@ function renderModalImagens() {
       </button>`;
 
     const img = fig.querySelector('img');
+    img.addEventListener('error', () => marcarImagemIndisponivel(fig), { once: true });
     if (entrada.tipo === 'nova') {
       img.src = entrada.previewUrl;
     } else {
@@ -1762,14 +1802,17 @@ function renderModalImagens() {
           // botão de remover e a imagem fica impossível de tirar da faixa) e
           // o motivo vai para o console.
           if (!url) {
-            fig.classList.remove('carregando');
+            marcarImagemIndisponivel(fig);
             console.warn('Sem URL assinada para a miniatura (sessão expirada ou acesso negado):', caminho);
             return;
           }
           img.src = url;
           img.addEventListener('load', () => fig.classList.remove('carregando'), { once: true });
         })
-        .catch((e) => console.warn('Falha ao assinar URL da miniatura:', e));
+        .catch((e) => {
+          marcarImagemIndisponivel(fig);
+          console.warn('Falha ao assinar URL da miniatura:', e);
+        });
     }
 
     fig.querySelector('.btn-remover-imagem').addEventListener('click', (e) => {
@@ -2256,6 +2299,10 @@ async function handleDeleteTrade(id) {
 function setupEventListeners() {
   montarCamposDeContexto();
 
+  document.getElementById('btn-tentar-carga').addEventListener('click', () => {
+    if (currentUser) bootAuthenticatedApp(currentUser);
+  });
+
   // Celular que dormiu ou rede que caiu: o Realtime não reenvia o que passou
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') recarregarOperacoes({ soSeMudou: true });
@@ -2619,6 +2666,9 @@ async function toggleTheme() {
 
 function applyTheme(theme) {
   const body = document.body;
+  // Guardado no aparelho para login, carregamento e telas de falha, que
+  // aparecem antes de a preferência chegar do banco
+  try { localStorage.setItem('monolith:tema', theme); } catch (_) { /* bloqueado */ }
   const btn = DOM.btnThemeToggle || document.getElementById('btn-theme-toggle');
   if (theme === 'light') {
     body.classList.add('light-theme');
@@ -2957,7 +3007,18 @@ function toast(message, kind = 'info') {
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
   el.textContent = message;
+  // Erro interrompe o leitor de tela e fica mais tempo: dá para ler e fechar
+  const ehErro = kind === 'error';
+  if (ehErro) el.setAttribute('role', 'alert');
+  const fechar = document.createElement('button');
+  fechar.type = 'button';
+  fechar.className = 'toast-fechar';
+  fechar.textContent = '×';
+  fechar.setAttribute('aria-label', 'Fechar aviso');
+  fechar.addEventListener('click', () => el.remove());
+  el.appendChild(fechar);
   host.appendChild(el);
-  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; }, 3000);
-  setTimeout(() => el.remove(), 3500);
+  const duracao = ehErro ? 7000 : 3000;
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; }, duracao);
+  setTimeout(() => el.remove(), duracao + 500);
 }

@@ -2,20 +2,17 @@
  * Lightbox das imagens da operação.
  * Não conhece Supabase nem o formato do trade: recebe URLs prontas.
  *
- * Foco (decisão desta task): NÃO há focus trap aqui, pelo mesmo motivo que não
- * há no modal da operação — um trap que vaza num erro é pior que nenhum, e ter
- * trap só na camada de cima criaria dois comportamentos diferentes no mesmo
- * app. O que existe é o mínimo que evita defeito real de teclado:
- * - fechado, o overlay fica `inert` — sem isso os três botões (fechar,
- *   anterior, próxima) continuariam no Tab de todas as telas do app, porque
- *   `opacity: 0` + `pointer-events: none` escondem do mouse mas não do teclado;
- * - aberto, o foco vai para o botão de fechar (Esc e Enter fecham) e volta,
- *   ao fechar, para quem estava focado antes.
+ * Foco: aberto, tudo o que está atrás (app e modal da operação) fica `inert`,
+ * então o Tab não escapa para a página de trás. Não é um focus trap por
+ * teclado: não há ciclo a manter nem tecla interceptada. O foco vai para o
+ * botão de fechar e volta, ao fechar, para quem estava focado antes. Fechado,
+ * quem fica `inert` é o próprio overlay, porque `opacity: 0` esconde do mouse
+ * mas não do teclado.
  */
 
 let itens = [];  // [{ url, w, h }]
 let indice = 0;
-let el = null;   // { overlay, img, contador, prev, next, fechar }
+let el = null;   // { overlay, img, falha, contador, prev, next, fechar, atras }
 let focoAnterior = null;    // elemento que tinha o foco quando o lightbox abriu
 let ultimoEscTratado = null; // o último evento de Esc que ESTE módulo consumiu
 
@@ -23,10 +20,12 @@ export function initLightbox() {
   el = {
     overlay:  document.getElementById('lightbox'),
     img:      document.getElementById('lightbox-img'),
+    falha:    document.getElementById('lightbox-falha'),
     contador: document.getElementById('lightbox-counter'),
     prev:     document.getElementById('lightbox-prev'),
     next:     document.getElementById('lightbox-next'),
-    fechar:   document.getElementById('lightbox-close')
+    fechar:   document.getElementById('lightbox-close'),
+    atras:    ['app-shell', 'trade-modal'].map((id) => document.getElementById(id)).filter(Boolean)
   };
   if (!el.overlay) return;
 
@@ -35,6 +34,12 @@ export function initLightbox() {
   el.fechar.addEventListener('click', fecharLightbox);
   el.prev.addEventListener('click', () => mover(-1));
   el.next.addEventListener('click', () => mover(1));
+  el.img.addEventListener('load', () => definirSituacao('pronta'));
+  el.img.addEventListener('error', () => {
+    // Fechar tira o src; só interessa a falha da imagem em exibição
+    if (itens.length > 0) definirSituacao('falhou');
+  });
+  ligarGestoDeDeslizar();
 
   // Clique no fundo (não na imagem nem nos botões) fecha — mas só quando o
   // gesto COMEÇOU e TERMINOU no fundo. O `e.target` do click sozinho não
@@ -115,6 +120,10 @@ export function abrirLightbox(listaDeItens, indiceInicial = 0) {
   focoAnterior = document.activeElement;
   el.overlay.classList.toggle('solo', itens.length === 1);
   el.overlay.inert = false;
+  el.atras.forEach((parte) => { parte.inert = true; });
+  // A página de trás não rola; o respiro evita que ela pule sem a barra de rolagem
+  document.body.style.paddingRight = `${window.innerWidth - document.documentElement.clientWidth}px`;
+  document.body.classList.add('lightbox-aberto');
   el.overlay.classList.add('active');
   mostrar();
   el.fechar.focus();
@@ -124,11 +133,15 @@ export function fecharLightbox() {
   if (!el || !el.overlay) return;
   el.overlay.classList.remove('active');
   el.overlay.inert = true; // tira o foco de dentro antes de devolvê-lo
+  el.atras.forEach((parte) => { parte.inert = false; }); // antes do focus() abaixo
+  document.body.classList.remove('lightbox-aberto');
+  document.body.style.paddingRight = '';
   // removeAttribute, não src = '': string vazia resolve para a URL da própria
   // página, que o navegador então baixa como se fosse imagem e falha
   el.img.removeAttribute('src');
   el.img.style.aspectRatio = '';
   itens = [];
+  definirSituacao('pronta');
   // Devolve o foco a quem abriu, se ainda estiver na página
   if (focoAnterior && focoAnterior.isConnected && typeof focoAnterior.focus === 'function') {
     focoAnterior.focus();
@@ -142,11 +155,44 @@ function mover(passo) {
   mostrar();
 }
 
+/** 'carregando' | 'pronta' | 'falhou': a imagem só aparece em 'pronta'. */
+function definirSituacao(situacao) {
+  el.overlay.classList.toggle('carregando', situacao === 'carregando');
+  el.overlay.classList.toggle('falhou', situacao === 'falhou');
+  el.falha.textContent = situacao === 'falhou'
+    ? 'Não consegui carregar esta imagem. Feche e abra de novo para tentar outra vez.'
+    : '';
+}
+
+/** Deslizar o dedo para os lados troca de imagem; com zoom de pinça, só arrasta. */
+function ligarGestoDeDeslizar() {
+  const DISTANCIA_MINIMA = 50;
+  let inicio = null;
+  el.overlay.addEventListener('touchstart', (e) => {
+    const comZoom = (window.visualViewport?.scale ?? 1) > 1.01;
+    inicio = e.touches.length === 1 && !comZoom
+      ? { x: e.touches[0].clientX, y: e.touches[0].clientY }
+      : null;
+  }, { passive: true });
+  el.overlay.addEventListener('touchcancel', () => { inicio = null; });
+  el.overlay.addEventListener('touchend', (e) => {
+    if (!inicio) return;
+    const dx = e.changedTouches[0].clientX - inicio.x;
+    const dy = e.changedTouches[0].clientY - inicio.y;
+    inicio = null;
+    if (Math.abs(dx) < DISTANCIA_MINIMA || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    mover(dx < 0 ? 1 : -1);
+  });
+}
+
 function mostrar() {
   const atual = itens[indice];
+  // Some com a anterior já: senão o contador muda e a imagem velha continua ali
+  definirSituacao('carregando');
   // Reserva a proporção ANTES de a imagem carregar: sem isso a caixa nasce
   // com o tamanho da anterior e a tela pula quando o arquivo chega
   el.img.style.aspectRatio = atual.w && atual.h ? `${atual.w} / ${atual.h}` : '';
   el.img.src = atual.url;
+  el.img.alt = itens.length > 1 ? `Imagem ${indice + 1} de ${itens.length} da operação` : 'Imagem da operação';
   el.contador.textContent = `${indice + 1} / ${itens.length}`;
 }
