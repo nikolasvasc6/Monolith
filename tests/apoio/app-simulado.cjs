@@ -54,7 +54,12 @@ class Elemento {
   closest() { return null; }
   // Foco e clique de verdade o bastante para o teclado: focus() muda o
   // document.activeElement e click() dispara os ouvintes de clique
-  focus() { if (Elemento.documento) Elemento.documento.activeElement = this; }
+  // Como no navegador, focar rola a página até o elemento, salvo com preventScroll
+  focus({ preventScroll = false } = {}) {
+    if (!Elemento.documento) return;
+    Elemento.documento.activeElement = this;
+    if (!preventScroll) Elemento.documento.rolagens = (Elemento.documento.rolagens ?? 0) + 1;
+  }
   click() { this.disparar('click'); }
   contains(x) { return x === this || (this.dentro?.has(x) ?? false); }
   remove() {} reset() {}

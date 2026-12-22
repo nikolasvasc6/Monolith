@@ -118,3 +118,13 @@ test('quem foi para outro lugar durante o envio não perde o foco para o card', 
   await ecoDoRealtime(x);
   assert.equal(x.documento.activeElement, outro);
 });
+
+test('o eco do Realtime mantém o foco no card sem rolar a página até ele', async () => {
+  const x = await abrirApp({ trades: operacoes(3) });
+  x.app.DOM.gridContainer.children[1].focus();
+  x.documento.rolagens = 0; // a pessoa rolou para longe do card
+  x.ctl.inserirDeFora({ block_index: 1, position: 3, asset: 'DE FORA' });
+  await ecoDoRealtime(x);
+  assert.equal(focado(x), 'op1');
+  assert.equal(x.documento.rolagens, 0);
+});

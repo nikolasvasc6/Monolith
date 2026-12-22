@@ -821,13 +821,14 @@ function tornarAcionavelPeloTeclado(slotEl, posicao, tradeId = null) {
 /**
  * Foca o card da operação `id`; sem ele (excluída, ou ficou no bloco que
  * acabou de completar), o que ocupou a posição, e por fim o "+ Trade".
+ * `opcoes` vai direto para o focus() do navegador.
  */
-function focarCardDaGrade({ id = null, posicao = null }) {
+function focarCardDaGrade({ id = null, posicao = null }, opcoes) {
   const cards = Array.from(DOM.gridContainer.children);
   const alvo = (id && cards.find((el) => el.dataset.tradeId === id))
             || (posicao !== null && cards[posicao]?.tabIndex === 0 && cards[posicao])
             || cards.find((el) => el.classList.contains('slot-active-empty'));
-  alvo?.focus();
+  alvo?.focus(opcoes);
 }
 
 function renderGridView(trades) {
@@ -891,7 +892,8 @@ function renderGridView(trades) {
     }
     DOM.gridContainer.appendChild(slotEl);
   }
-  if (focoNaGrade) focarCardDaGrade(focoNaGrade);
+  // Sem rolar: o redesenho pode vir de outro aparelho, com a pessoa já longe do card
+  if (focoNaGrade) focarCardDaGrade(focoNaGrade, { preventScroll: true });
   // Os cards nascem de template string, sem passar por escreverValor
   aplicarOcultacao(DOM.gridContainer);
   hidratarMiniaturasDoGrid(trades);
