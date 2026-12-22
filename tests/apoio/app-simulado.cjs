@@ -52,8 +52,17 @@ class Elemento {
   querySelectorAll() { return []; }
   getContext() { return { createLinearGradient: () => ({ addColorStop() {} }) }; }
   closest() { return null; }
-  remove() {} focus() {} reset() {} click() {}
+  // Foco e clique de verdade o bastante para o teclado: focus() muda o
+  // document.activeElement e click() dispara os ouvintes de clique
+  focus() { if (Elemento.documento) Elemento.documento.activeElement = this; }
+  click() { this.disparar('click'); }
+  contains(x) { return x === this || (this.dentro?.has(x) ?? false); }
+  remove() {} reset() {}
 }
+
+// Campos e botões que ficam DENTRO do modal da operação (o resto do DOM não tem hierarquia aqui)
+const DENTRO_DO_MODAL = ['trade-asset', 'trade-type', 'trade-pnl', 'trade-date', 'trade-notes', 'trade-rr',
+  'btn-submit-modal', 'btn-cancel-modal', 'btn-close-modal-x', 'btn-delete-trade'];
 
 /** n operações em blocos de 35, posições contíguas. */
 function operacoes(n) {
@@ -173,6 +182,8 @@ async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlan
   const documento = new Elemento('document');
   documento.visibilityState = 'visible';
   documento.body = new Elemento('body');
+  documento.activeElement = documento.body;
+  Elemento.documento = documento;
   documento.getElementById = (id) => (elementos[id] ??= new Elemento(id));
   documento.createElement = (t) => new Elemento(t);
   const janela = new Elemento('window');
@@ -180,6 +191,7 @@ async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlan
   const caixaDeAvisos = documento.getElementById('toast-container');
   caixaDeAvisos.appendChild = (el) => { ctl.avisos.push(el.textContent); return el; };
   documento.getElementById('analise-periodo').value = 'tudo';
+  documento.getElementById('trade-modal').dentro = new Set(DENTRO_DO_MODAL.map((id) => documento.getElementById(id)));
 
   // Relógio parado em `agora`, quando o teste pede: o fuso é o do processo (TZ)
   class Relogio extends Date {

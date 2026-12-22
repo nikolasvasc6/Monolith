@@ -796,25 +796,46 @@ function updateKPIs(trades) {
                           : '';
 }
 
-// Posição do card que abriu o modal pelo teclado, para devolver o foco a ele
-let slotAbertoPeloTeclado = null;
+// Card que abriu o modal pelo teclado, para o foco voltar a ele ao fechar:
+// `id` da operação (null no "+ Trade"; depois de salvar, o da operação
+// gravada) e a posição, que só serve de reserva quando o id sumiu da grade.
+// Pelo id, nunca pelo índice: o Realtime pode reordenar a grade no meio.
+let cardDoTeclado = null;
 
 /**
  * Card como botão: entra na ordem de Tab, e Enter ou espaço faz o mesmo que o
  * clique. Os slots vazios seguintes ficam de fora — repetiriam o "+ Trade".
  */
-function tornarAcionavelPeloTeclado(slotEl, posicao) {
+function tornarAcionavelPeloTeclado(slotEl, posicao, tradeId = null) {
   slotEl.tabIndex = 0;
   slotEl.setAttribute('role', 'button');
+  if (tradeId) slotEl.dataset.tradeId = tradeId;
   slotEl.addEventListener('keydown', (e) => {
     if (e.target !== slotEl || e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault(); // espaço rolaria a página; Enter cairia no campo focado
     slotEl.click();
-    slotAbertoPeloTeclado = posicao;
+    cardDoTeclado = { id: tradeId, posicao };
   });
 }
 
+/**
+ * Foca o card da operação `id`; sem ele (excluída, ou ficou no bloco que
+ * acabou de completar), o que ocupou a posição, e por fim o "+ Trade".
+ */
+function focarCardDaGrade({ id = null, posicao = null }) {
+  const cards = Array.from(DOM.gridContainer.children);
+  const alvo = (id && cards.find((el) => el.dataset.tradeId === id))
+            || (posicao !== null && cards[posicao]?.tabIndex === 0 && cards[posicao])
+            || cards.find((el) => el.classList.contains('slot-active-empty'));
+  alvo?.focus();
+}
+
 function renderGridView(trades) {
+  // Redesenhar troca todos os cards: quem estava num deles pelo teclado
+  // perderia o foco para o <body> a cada eco do Realtime
+  const ativo = document.activeElement;
+  const posicaoFocada = Array.from(DOM.gridContainer.children).indexOf(ativo);
+  const focoNaGrade = posicaoFocada === -1 ? null : { id: ativo.dataset.tradeId ?? null, posicao: posicaoFocada };
   DOM.gridContainer.innerHTML = '';
   for (let i = 0; i < TRADES_PER_BLOCK; i++) {
     const trade = trades[i];
@@ -851,7 +872,7 @@ function renderGridView(trades) {
         </div>
       `;
       slotEl.addEventListener('click', () => openTradeModal(trade, i));
-      tornarAcionavelPeloTeclado(slotEl, i);
+      tornarAcionavelPeloTeclado(slotEl, i, trade.id);
     } else if (i === trades.length) {
       slotEl.className = 'grid-slot slot-active-empty';
       slotEl.innerHTML = `
@@ -870,6 +891,7 @@ function renderGridView(trades) {
     }
     DOM.gridContainer.appendChild(slotEl);
   }
+  if (focoNaGrade) focarCardDaGrade(focoNaGrade);
   // Os cards nascem de template string, sem passar por escreverValor
   aplicarOcultacao(DOM.gridContainer);
   hidratarMiniaturasDoGrid(trades);
@@ -2025,6 +2047,9 @@ function aplicarModoResultado(tipo) {
 }
 
 function openTradeModal(trade = null, slotIndex = null) {
+  // Aberto por clique ou pelo botão do topo: nada a devolver ao fechar. O
+  // atalho de teclado do card preenche cardDoTeclado logo depois desta chamada.
+  cardDoTeclado = null;
   if (trade === null) {
     DOM.modalTitle.textContent = `Registrar Operação #${String(slotIndex + 1).padStart(2, '0')}`;
     DOM.tradeIdInput.value = '';
@@ -2076,10 +2101,13 @@ function closeTradeModal() {
   DOM.tradeModal.classList.remove('active');
   resetModalImagens([]);
   DOM.tradeForm.reset();
-  if (slotAbertoPeloTeclado !== null) {
-    DOM.gridContainer.children[slotAbertoPeloTeclado]?.focus();
-    slotAbertoPeloTeclado = null;
-  }
+  // Só devolve se o foco ainda está no modal ou caiu no <body> (o botão
+  // Salvar fica desabilitado no envio e o solta): quem foi para outro lugar
+  // durante o envio não é puxado de volta
+  const ativo = document.activeElement;
+  const focoLivre = !ativo || ativo === document.body || DOM.tradeModal.contains(ativo);
+  if (cardDoTeclado && focoLivre) focarCardDaGrade(cardDoTeclado);
+  cardDoTeclado = null;
 }
 
 /**
@@ -2151,7 +2179,9 @@ async function handleSaveTrade() {
     const images = await resolverImagensDoModal();
 
     if (id === '') {
-      await createTrade({ asset, type, pnl, date, notes, images, riskReward, ...contexto });
+      const nova = await createTrade({ asset, type, pnl, date, notes, images, riskReward, ...contexto });
+      // O "+ Trade" que abriu o modal virou o card desta operação
+      if (cardDoTeclado) cardDoTeclado.id = nova.id;
     } else {
       await editTrade(id, { asset, type, pnl, date, notes, images, riskReward, ...contexto });
       // Arquivos que saíram da faixa nesta edição não têm mais dono
@@ -2226,6 +2256,7 @@ async function createTrade(campos) {
     toast(`Bloco ${blockIndex} concluído! Bloco ${nextIdx} iniciado.`, 'success');
   }
   renderApp();
+  return trade;
 }
 
 async function editTrade(id, fields) {
