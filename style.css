@@ -1089,7 +1089,6 @@ body:has(.modal-overlay.active) .badge-dot {
   overflow: hidden;
   border-radius: var(--radius-md) var(--radius-md) 0 0;
   background-color: var(--surface-3);
-  cursor: zoom-in;
   flex-shrink: 1;
 }
 
@@ -2450,7 +2449,7 @@ textarea:focus {
    e o realce de tendência do card fica suspenso. Precisa ser CSS: updateKPIs
    reescreve className a cada render e apagaria qualquer ajuste feito em JS.
    ========================================================================== */
-body.valores-ocultos :is(.kpi-value, .table-pnl, .analise-tabela td, .limite-valor, .menu-conta-total):is(.pnl-positive, .pnl-negative),
+body.valores-ocultos :is(.kpi-value, .table-pnl, .analise-tabela td, .limite-valor, .menu-conta-total, .operacao-resultado):is(.pnl-positive, .pnl-negative),
 body.valores-ocultos :is(#summary-pl, #dash-summary-pl, #dash-ind-drawdown) {
   color: var(--text-secondary) !important;
 }
@@ -3525,7 +3524,8 @@ body.light-theme .painel-limites.limite-atingido {
 }
 
 /* Fechado, sai também da ordem de Tab e do leitor de tela */
-#conta-modal:not(.active) {
+#conta-modal:not(.active),
+#operacao-modal:not(.active) {
   visibility: hidden;
 }
 
@@ -3860,6 +3860,224 @@ body.light-theme .painel-limites.limite-atingido {
   }
 }
 
+/* ==========================================================================
+   LEITURA DA OPERAÇÃO (js/ui/ver-operacao.js)
+   ========================================================================== */
+/* Tamanho fixo: com a altura do conteúdo, as setas mudariam de lugar a cada operação */
+.modal-operacao {
+  max-width: 1180px;
+  height: min(100%, 780px);
+  outline: none;
+}
+
+.operacao-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  min-width: 0;
+}
+
+.operacao-cabecalho h3 {
+  overflow-wrap: anywhere;
+}
+
+.operacao-resultado {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+
+/* As operações do bloco, na ordem; clicar vai direto para uma */
+.operacao-pedras {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+  margin-bottom: 16px;
+}
+
+.pedra {
+  flex: 1 1 0;
+  max-width: 28px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+.pedra:hover { opacity: 0.85; }
+.pedra-win { background-color: var(--color-success); }
+.pedra-loss { background-color: var(--color-danger); }
+.pedra-zero { background-color: var(--text-muted); }
+
+.pedra[aria-current] {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--text-active);
+}
+
+.operacao-corpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 28px;
+  flex: 1;
+  min-height: 0;
+}
+
+.operacao-prints {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.operacao-print {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: var(--radius-md);
+  background-color: var(--surface-2);
+  overflow: hidden;
+}
+
+.operacao-print > * {
+  position: absolute;
+  inset: 0;
+  display: none;
+}
+
+.operacao-ampliar {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+}
+
+.operacao-ampliar img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.operacao-print.pronto .operacao-ampliar { display: block; }
+
+.operacao-print.carregando .operacao-espera,
+.operacao-print.falhou .operacao-falha,
+.operacao-print.vazio .operacao-sem-print {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.operacao-print.carregando .operacao-espera {
+  animation: lightbox-espera 0.2s 0.15s both;
+}
+
+.operacao-falha {
+  margin: 0;
+  padding: 16px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.operacao-sem-print {
+  border: 1px dashed var(--border-hover);
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-secondary);
+  font-family: var(--font-secondary);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.operacao-sem-print:hover { color: var(--text-active); }
+
+/* O contorno do foco ficaria cortado pela moldura */
+.operacao-print button:focus-visible { outline-offset: -3px; }
+
+.operacao-miniaturas {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+
+.operacao-miniaturas[hidden] { display: none; }
+
+.operacao-miniaturas button {
+  flex: 0 0 76px;
+  height: 50px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-3);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.operacao-miniaturas button[aria-pressed="true"] { border-color: var(--color-primary); }
+
+.operacao-miniaturas img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.operacao-lado {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.operacao-dados {
+  margin: 0;
+}
+
+.operacao-dados > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 0.9rem;
+}
+
+.operacao-dados dt {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.operacao-dados dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--text-active);
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.operacao-notas {
+  margin: 14px 0 0;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.operacao-setas {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Formulário da operação no celular: tela inteira, uma coluna, Salvar sempre
    à vista. O essencial cabe sem rolar; o opcional fica em "Leitura e emoção". */
 @media (max-width: 760px) {
@@ -3984,5 +4202,23 @@ body.light-theme .painel-limites.limite-atingido {
   .modal-actions-right > button {
     flex: 1 1 auto;
     justify-content: center;
+  }
+}
+
+/* Leitura no celular: o print toma a largura, os dados descem e as setas ficam no polegar */
+@media (max-width: 760px) {
+  .operacao-pedras {
+    display: none;
+  }
+  .operacao-corpo {
+    display: block;
+    overflow-y: auto;
+  }
+  .operacao-print {
+    aspect-ratio: 4 / 3;
+  }
+  .operacao-lado {
+    margin-top: 10px;
+    overflow: visible;
   }
 }

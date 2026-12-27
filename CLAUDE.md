@@ -87,6 +87,12 @@ são nomes velhos do mesmo app.
 - **Risco/retorno (R):** com `risk_usd`, é `pnl ÷ risco` (stop pode passar de −1R); sem ele, a regra
   antiga (take = +R:R anotado, stop = −1R, 0x0 = 0R). Tudo passa por `resultadoEmR()`. No card, o R
   calculado entra na máscara de valores.
+- **Leitura da operação** (`js/ui/ver-operacao.js`, dez/2026): clicar no card, **inclusive na miniatura**,
+  ou na linha da lista abre a leitura (print grande, dados, setas pelo bloco), não o formulário. O
+  formulário abre por cima, no "Editar operação" ou direto no lápis da lista, e ao fechar volta para ela.
+  Guarda o `id`, nunca o índice; operação que some fecha a leitura. Dado ausente não vira linha; horário e
+  setup das antigas só aparecem aqui. Aberta, o `#app-shell` fica `inert`, e com o formulário por cima é
+  ela que fica. Esc e setas têm um só ouvinte, no `app.js`, para o mesmo Esc não fechar duas janelas.
 - **Print:** Ctrl+V e arrastar valem no formulário inteiro; texto que traz imagem junto (Word, Excel)
   colado num campo continua texto.
 - **Rascunho** (`js/services/rascunho.js`): só de operação nova, no `localStorage`, um por conta,

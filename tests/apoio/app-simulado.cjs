@@ -49,6 +49,7 @@ class Elemento {
   appendChild(x) { this.children.push(x); return x; }
   setAttribute(k, v) { this.atributos[k] = String(v); }
   getAttribute(k) { return this.atributos[k] ?? null; }
+  removeAttribute(k) { delete this.atributos[k]; }
   querySelector(s) { return (this.filhosPorSeletor[s] ??= Object.assign(new Elemento(s), { pai: this })); }
   querySelectorAll() { return []; }
   getContext() { return { createLinearGradient: () => ({ addColorStop() {} }) }; }
@@ -179,7 +180,7 @@ async function abrirApp({ trades = [], blocoAtivo = 1, contas = [{}], contaAbert
       updateUser: async ({ password }) => { ctl.senhasTrocadas.push(password); return { data: { user: sessao.user }, error: null }; },
       // Projeto com confirmação de e-mail ligada: cadastra sem abrir sessão
       signUp: async () => ({ data: { user: sessao.user, session: null }, error: null }),
-      onAuthStateChange: () => ({ data: { subscription: {} } })
+      onAuthStateChange: (fn) => { ctl.mudarSessao = fn; return { data: { subscription: {} } }; }
     },
     from: (t) => new Consulta(t),
     channel: () => ({

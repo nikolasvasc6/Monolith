@@ -21,7 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=calculadora-unica-1">
+  <link rel="stylesheet" href="style.css?v=leitura-operacao-1">
   <link rel="stylesheet" href="auth.css?v=imagem-erros-1">
 </head>
 <body>
@@ -723,6 +723,51 @@
   </div>
 
   <!-- Modal de Operação (Adicionar / Editar) -->
+  <!-- Leitura da operação (js/ui/ver-operacao.js). Antes do formulário, que abre por cima dela -->
+  <div class="modal-overlay" id="operacao-modal">
+    <div class="modal-card modal-operacao" id="operacao-janela" role="dialog" aria-modal="true" aria-labelledby="operacao-titulo" tabindex="-1">
+      <div class="modal-header">
+        <div class="operacao-cabecalho" aria-live="polite">
+          <h3 id="operacao-titulo"></h3>
+          <strong class="operacao-resultado" id="operacao-resultado"></strong>
+        </div>
+        <button type="button" class="btn-close-modal" id="operacao-fechar" title="Fechar (Esc)" aria-label="Fechar">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="operacao-pedras" id="operacao-pedras" role="group" aria-label="Operações do bloco"></div>
+      <div class="operacao-corpo" id="operacao-corpo">
+        <div class="operacao-prints">
+          <div class="operacao-print" id="operacao-print">
+            <button type="button" class="operacao-ampliar" id="operacao-ampliar" title="Ampliar" aria-label="Ampliar o print">
+              <img id="operacao-img" alt="Print da operação">
+            </button>
+            <div class="operacao-espera" aria-hidden="true"><div class="spinner"></div></div>
+            <p class="operacao-falha">Não consegui carregar este print agora.</p>
+            <button type="button" class="operacao-sem-print" id="operacao-sem-print">Adicionar print</button>
+          </div>
+          <div class="operacao-miniaturas" id="operacao-miniaturas" hidden></div>
+        </div>
+        <div class="operacao-lado">
+          <dl class="operacao-dados" id="operacao-dados"></dl>
+          <p class="operacao-notas" id="operacao-notas" hidden></p>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <div class="operacao-setas">
+          <button type="button" class="btn-nav" id="operacao-anterior" title="Operação anterior (←)" aria-label="Operação anterior">
+            <i data-lucide="chevron-left"></i>
+          </button>
+          <span id="operacao-contagem"></span>
+          <button type="button" class="btn-nav" id="operacao-proxima" title="Próxima operação (→)" aria-label="Próxima operação">
+            <i data-lucide="chevron-right"></i>
+          </button>
+        </div>
+        <button type="button" class="btn-secondary" id="operacao-editar">Editar operação</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="trade-modal">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-header">
@@ -928,6 +973,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=calculadora-unica-1"></script>
+  <script type="module" src="./app.js?v=leitura-operacao-1"></script>
 </body>
 </html>

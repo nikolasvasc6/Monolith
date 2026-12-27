@@ -56,6 +56,7 @@ import { initMenuCelular } from './js/ui/menu-celular.js';
 import { initContas, desenharContas, fecharContas } from './js/ui/contas.js';
 import { desenharPainelDeLimites, limiteAtingido } from './js/ui/painel-limites.js';
 import { initCalculadora, atualizarContaDaCalculadora } from './js/ui/calculadora.js';
+import { initVerOperacao, abrirOperacao, fecharOperacao, retomarOperacao, moverOperacao, atualizarOperacao, operacaoAberta } from './js/ui/ver-operacao.js';
 import { limitesDaConta, riscoPorOperacao, stopPassaDoLimite } from './js/limites.js';
 import { planilhaDeOperacoes } from './js/csv.js';
 import {
@@ -395,6 +396,7 @@ function teardownAuthenticatedApp() {
   // login, com os objectURL das imagens escolhidas vazando até o reload — e
   // um Salvar ali dispararia erro, porque currentUser já é null.
   fecharLightbox();
+  fecharOperacao();
   closeTradeModal();
   fecharContas();
   // Os prints dos rascunhos são de quem saiu; o texto fica guardado no aparelho, por conta
@@ -770,6 +772,7 @@ function renderApp() {
 
   if (currentView === 'grid') renderGridView(blockTrades);
   else                        renderListView(blockTrades);
+  atualizarOperacao();
 
   lucide.createIcons();
 }
@@ -916,10 +919,10 @@ function updateKPIs(trades) {
                           : '';
 }
 
-// Card que abriu o modal pelo teclado, para o foco voltar a ele ao fechar:
-// `id` da operação (null no "+ Trade"; depois de salvar, o da operação
-// gravada) e a posição, que só serve de reserva quando o id sumiu da grade.
-// Pelo id, nunca pelo índice: o Realtime pode reordenar a grade no meio.
+// "+ Trade" que abriu o formulário pelo teclado, para o foco voltar à grade ao
+// fechar: `id` é null e, depois de salvar, o da operação gravada; a posição só
+// serve de reserva. Pelo id, nunca pelo índice: o Realtime pode reordenar a
+// grade no meio. O card de operação abre a leitura, que devolve o foco sozinha.
 let cardDoTeclado = null;
 
 /**
@@ -934,7 +937,7 @@ function tornarAcionavelPeloTeclado(slotEl, posicao, tradeId = null) {
     if (e.target !== slotEl || e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault(); // espaço rolaria a página; Enter cairia no campo focado
     slotEl.click();
-    cardDoTeclado = { id: tradeId, posicao };
+    if (!tradeId) cardDoTeclado = { id: null, posicao };
   });
 }
 
@@ -963,10 +966,7 @@ function renderGridView(trades) {
     const slotEl = document.createElement('div');
     if (trade) {
       const temImagem = Array.isArray(trade.images) && trade.images.length > 0;
-      // Zero exato é neutro também em take/stop antigo ou importado com valor 0
-      const classeResultado = trade.pnl === 0 ? 'slot-zero'
-                            : trade.pnl > 0   ? 'slot-win'
-                            : 'slot-loss';
+      const classeResultado = `slot-${corDoResultado(trade)}`;
       const textoPnl = trade.type === 'zero'
         ? '0 x 0'
         : `${trade.pnl > 0 ? '+' : ''} ${formatCurrency(trade.pnl)}`;
@@ -992,7 +992,7 @@ function renderGridView(trades) {
           <span class="slot-date">${formatDateBR(trade.date)}</span>
         </div>
       `;
-      slotEl.addEventListener('click', () => openTradeModal(trade, i));
+      slotEl.addEventListener('click', () => abrirOperacao(trade.id));
       tornarAcionavelPeloTeclado(slotEl, i, trade.id);
     } else if (i === trades.length) {
       slotEl.className = 'grid-slot slot-active-empty';
@@ -1011,6 +1011,11 @@ function renderGridView(trades) {
   // Os cards nascem de template string, sem passar por escreverValor
   aplicarOcultacao(DOM.gridContainer);
   hidratarMiniaturasDoGrid(trades);
+}
+
+/** Zero exato é neutro também em take/stop antigo ou importado com valor 0. */
+function corDoResultado(trade) {
+  return trade.pnl === 0 ? 'zero' : trade.pnl > 0 ? 'win' : 'loss';
 }
 
 /** O "+ Trade" vira "Continuar rascunho" quando há uma operação começada. */
@@ -1082,40 +1087,6 @@ async function hidratarMiniaturasDoGrid(trades) {
     const img = caixa.querySelector('img');
     let jaTentou = false;
 
-    caixa.addEventListener('click', async (e) => {
-      e.stopPropagation(); // não abre o modal da operação junto
-      const trade = trades.find((t) => t.images?.[0]?.thumb === caminho);
-      if (!trade) return;
-      // Retrato antes do await, e referência da imagem clicada guardada por
-      // identidade: a miniatura do card é sempre a primeira do trade.
-      const imagens = trade.images.slice();
-      const clicada = imagens[0];
-      try {
-        const mapaFull = await getSignedUrls(imagens.map((i) => i.full));
-        // O índice tem de valer sobre a lista JÁ FILTRADA: se a 1ª assinar e a
-        // 2ª não, a 3ª deixa de ser a posição 2. Por isso a posição é anotada
-        // durante a montagem, comparando por referência, em vez de reaproveitar
-        // o índice da lista completa.
-        const lista = [];
-        let indiceNaLista = -1;
-        for (const img of imagens) {
-          const urlFull = mapaFull.get(img.full);
-          if (!urlFull) continue; // não assinou: fica de fora da navegação
-          if (img === clicada) indiceNaLista = lista.length;
-          lista.push({ url: urlFull, w: img.w, h: img.h });
-        }
-        if (indiceNaLista === -1) {
-          // A imagem clicada é justamente a que não assinou — avisar é melhor
-          // que abrir outra em silêncio, fingindo que é a que ele pediu
-          toast('Não consegui carregar esta imagem agora. Tente de novo.', 'error');
-          return;
-        }
-        abrirLightbox(lista, indiceNaLista);
-      } catch (err) {
-        toast('Não consegui abrir as imagens: ' + err.message, 'error');
-      }
-    });
-
     img.addEventListener('load', () => img.classList.add('carregada'), { once: true });
     img.addEventListener('error', async () => {
       if (jaTentou) { marcarImagemIndisponivel(caixa); return; }
@@ -1130,6 +1101,56 @@ async function hidratarMiniaturasDoGrid(trades) {
 
     img.src = url;
   });
+}
+
+/** Abre as imagens da operação em tela cheia, começando pela clicada. */
+async function ampliarImagens(imagensDoTrade, clicada) {
+  const imagens = imagensDoTrade.slice(); // retrato antes do await
+  try {
+    const mapa = await getSignedUrls(imagens.map((i) => i.full));
+    // O índice vale sobre a lista JÁ FILTRADA: a que não assinou fica de fora
+    const lista = imagens.filter((i) => mapa.get(i.full));
+    if (!lista.includes(clicada)) {
+      toast('Não consegui carregar esta imagem agora. Tente de novo.', 'error');
+      return;
+    }
+    abrirLightbox(lista.map((i) => ({ url: mapa.get(i.full), w: i.w, h: i.h })), lista.indexOf(clicada));
+  } catch (err) {
+    toast('Não consegui abrir as imagens: ' + err.message, 'error');
+  }
+}
+
+/** Bloco e posição de uma operação da conta aberta (a leitura busca de novo a cada redesenho). */
+function localizarOperacao(id) {
+  for (const trades of Object.values(state.blocks)) {
+    const posicao = trades.findIndex((t) => t.id === id);
+    if (posicao !== -1) return { trades, posicao };
+  }
+  return null;
+}
+
+/** Textos da leitura. Dado que a operação não tem (as antigas) não vira linha vazia. */
+function descreverOperacao(trade) {
+  const oculto = (texto) => `<span data-valor-real="${escapeHTML(texto)}">${escapeHTML(texto)}</span>`;
+  const rotulo = (lista, valor) => lista.find((o) => o.valor === valor)?.rotulo;
+  const r = resultadoEmR(trade);
+  return {
+    titulo: escapeHTML(trade.asset),
+    resultado: oculto(trade.type === 'zero' ? '0 x 0' : trade.pnl === 0 ? formatCurrency(0) : formatCurrencySigned(trade.pnl)),
+    classe: { win: 'pnl-positive', loss: 'pnl-negative', zero: 'pnl-neutral' }[corDoResultado(trade)],
+    linhas: [
+      ['Data', trade.date ? escapeHTML(trade.date.split('-').reverse().join('/')) : null],
+      ['Direção', rotulo(DIRECOES, trade.direction)],
+      ['Resultado', { take: 'Take', stop: 'Stop', zero: '0x0' }[trade.type]],
+      ['Risco', trade.riskUsd ? oculto(formatCurrency(trade.riskUsd)) : null],
+      ['Risco/retorno', r === null ? null : oculto(formatR(r))],
+      ['Seguiu o plano', rotulo(SEGUIU_PLANO, trade.followedPlan)],
+      ['Emoção', rotulo(EMOCOES, trade.emotion)],
+      ['Horário', trade.entryTime ? escapeHTML(trade.entryTime) : null],
+      ['Setup', trade.setup ? escapeHTML(trade.setup) : null]
+    ].filter(([, valor]) => valor),
+    notas: escapeHTML(trade.notes || '')
+  };
 }
 
 function renderListView(trades) {
@@ -1163,7 +1184,7 @@ function renderListView(trades) {
           <button class="btn-table-action btn-delete" title="Excluir Operação"><i data-lucide="trash-2"></i></button>
         </div>
       </td>`;
-    tr.addEventListener('click', () => openTradeModal(trade, index));
+    tr.addEventListener('click', () => abrirOperacao(trade.id));
     tr.querySelector('.btn-edit').addEventListener('click', (e) => {
       e.stopPropagation();
       openTradeModal(trade, index);
@@ -2358,6 +2379,7 @@ function closeTradeModal() {
   const focoLivre = !ativo || ativo === document.body || DOM.tradeModal.contains(ativo);
   if (cardDoTeclado && focoLivre) focarCardDaGrade(cardDoTeclado);
   cardDoTeclado = null;
+  retomarOperacao(focoLivre);
 }
 
 /**
@@ -2648,6 +2670,21 @@ function setupEventListeners() {
     escapar: escapeHTML
   });
 
+  initVerOperacao({
+    localizar: localizarOperacao,
+    descrever: descreverOperacao,
+    resultadoDe: corDoResultado,
+    assinar: getSignedUrls,
+    esquecer: invalidateSignedUrl,
+    ampliar: ampliarImagens,
+    aoEditar: openTradeModal,
+    aoFechar: ({ id, posicao, mudou }) => {
+      // Sem rolar, porque o card clicado está à vista; quem andou pelas setas cai no último lido
+      focarCardDaGrade({ id, posicao }, { preventScroll: true });
+      if (mudou && currentView === 'grid') document.activeElement?.scrollIntoView?.({ block: 'center' });
+    }
+  });
+
   // Análise por contexto: filtros e abas re-renderizam só a tabela
   DOM.analisePeriodo.addEventListener('change', renderAnaliseContexto);
   DOM.analiseAtivo.addEventListener('change', renderAnaliseContexto);
@@ -2759,9 +2796,16 @@ function setupEventListeners() {
     // a classe .active e só lightboxTratouEsc(e) segura. Trocar a ordem de
     // initLightbox()/setupEventListeners() no boot não pode reabrir o bug —
     // provado com o teste rodando nas duas ordens.
-    if (e.key === 'Escape' && DOM.tradeModal.classList.contains('active')
-        && !lightboxEstaAberto() && !lightboxTratouEsc(e)) {
-      fecharPeloUsuario();
+    if (lightboxEstaAberto() || lightboxTratouEsc(e)) return;
+    const formularioAberto = DOM.tradeModal.classList.contains('active');
+    if (e.key === 'Escape') {
+      // Num if só: com o formulário por cima, o mesmo Esc não fecha a leitura junto
+      if (formularioAberto) fecharPeloUsuario();
+      else fecharOperacao();
+    } else if (operacaoAberta() && !formularioAberto && !e.altKey && !e.ctrlKey && !e.metaKey
+               && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      e.preventDefault();
+      moverOperacao(e.key === 'ArrowLeft' ? -1 : 1);
     }
   });
   DOM.tradeForm.addEventListener('submit', (e) => { e.preventDefault(); handleSaveTrade(); });

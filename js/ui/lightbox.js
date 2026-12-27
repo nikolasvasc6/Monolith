@@ -13,6 +13,7 @@
 let itens = [];  // [{ url, w, h }]
 let indice = 0;
 let el = null;   // { overlay, img, falha, contador, prev, next, fechar, atras }
+let bloqueados = [];         // o que ESTE módulo deixou inerte ao abrir
 let focoAnterior = null;    // elemento que tinha o foco quando o lightbox abriu
 let ultimoEscTratado = null; // o último evento de Esc que ESTE módulo consumiu
 
@@ -25,7 +26,7 @@ export function initLightbox() {
     prev:     document.getElementById('lightbox-prev'),
     next:     document.getElementById('lightbox-next'),
     fechar:   document.getElementById('lightbox-close'),
-    atras:    ['app-shell', 'trade-modal'].map((id) => document.getElementById(id)).filter(Boolean)
+    atras:    ['app-shell', 'operacao-modal', 'trade-modal'].map((id) => document.getElementById(id)).filter(Boolean)
   };
   if (!el.overlay) return;
 
@@ -120,7 +121,9 @@ export function abrirLightbox(listaDeItens, indiceInicial = 0) {
   focoAnterior = document.activeElement;
   el.overlay.classList.toggle('solo', itens.length === 1);
   el.overlay.inert = false;
-  el.atras.forEach((parte) => { parte.inert = true; });
+  // Quem já estava inerte (o app, atrás da leitura) continua ao fechar
+  bloqueados = el.atras.filter((parte) => !parte.inert);
+  bloqueados.forEach((parte) => { parte.inert = true; });
   // A página de trás não rola; o respiro evita que ela pule sem a barra de rolagem
   document.body.style.paddingRight = `${window.innerWidth - document.documentElement.clientWidth}px`;
   document.body.classList.add('lightbox-aberto');
@@ -133,7 +136,7 @@ export function fecharLightbox() {
   if (!el || !el.overlay) return;
   el.overlay.classList.remove('active');
   el.overlay.inert = true; // tira o foco de dentro antes de devolvê-lo
-  el.atras.forEach((parte) => { parte.inert = false; }); // antes do focus() abaixo
+  bloqueados.forEach((parte) => { parte.inert = false; }); // antes do focus() abaixo
   document.body.classList.remove('lightbox-aberto');
   document.body.style.paddingRight = '';
   // removeAttribute, não src = '': string vazia resolve para a URL da própria
@@ -141,6 +144,7 @@ export function fecharLightbox() {
   el.img.removeAttribute('src');
   el.img.style.aspectRatio = '';
   itens = [];
+  bloqueados = [];
   definirSituacao('pronta');
   // Devolve o foco a quem abriu, se ainda estiver na página
   if (focoAnterior && focoAnterior.isConnected && typeof focoAnterior.focus === 'function') {
