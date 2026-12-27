@@ -148,8 +148,8 @@ são nomes velhos do mesmo app.
 - **Grid do diário:** `auto-fill` com teto de 5 colunas (`--colunas-card-trade`; 5 × 7 = 35, muda
   junto com `TRADES_PER_BLOCK`). Card de até 216px, que só encolhe quando as 5 não cabem; até
   1100px o número de colunas cai, com mínimo de 2. Cards abrem com Enter ou espaço.
-- **Diário compacto** (dez/2026): no PC de 900px de altura a primeira fileira de operações aparece sem
-  rolar. Os indicadores **continuam em cards** (escolha do Nikolas, em vez de um painel só). Medidas no
+- **Diário compacto** (dez/2026): no PC de 900px de altura a primeira fileira de operações aparece quase
+  inteira sem rolar (gráfico de 200px, a pedido do Nikolas; com 160px ela cabia toda). Os indicadores **continuam em cards** (escolha do Nikolas, em vez de um painel só). Medidas no
   bloco "DIÁRIO COMPACTO" do `style.css`, presas a `#page-trading-journal`; `--altura-grafico` é menor ali
   e o gráfico do Dashboard segue alto. O resumo Trades/Win Rate/P&L do gráfico saiu porque repetia os cards.
   No painel de limites, resultado positivo não mostra o limite nem a barra, que liam como meta.
