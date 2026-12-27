@@ -515,23 +515,6 @@ body:has(.modal-overlay.active) .badge-dot {
   color: var(--text-secondary);
 }
 
-.user-avatar {
-  width: 36px;
-  height: 36px;
-  background-color: var(--surface-4);
-  border: 1px solid var(--border-color);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-secondary);
-}
-
-.user-avatar :is(i, svg) {
-  width: 16px;
-  height: 16px;
-}
-
 /* ==========================================================================
    PAGE SECTIONS & HEADER
    ========================================================================== */
@@ -560,6 +543,10 @@ body:has(.modal-overlay.active) .badge-dot {
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes aparecer {
+  from { opacity: 0; }
 }
 
 .page-header {
@@ -637,10 +624,8 @@ body:has(.modal-overlay.active) .badge-dot {
 .kpi-grid {
   display: grid;
   /* 5 KPIs: operações, acumulado, win rate, média e drawdown máximo. Com 5
-     colunas na faixa de 1128px o card fica com ~210px: ícone ao lado do texto
-     deixava ~110px para o texto, e o rótulo quebrava em duas linhas e o valor
-     ("- $520.00") partia no meio. Por isso, nesta grade, o ícone vai para cima
-     do texto (ver `.kpi-grid .kpi-card` abaixo) e o texto ganha a largura toda. */
+     colunas na faixa de 1128px o card fica com ~210px: qualquer coisa ao lado
+     do texto faz o rótulo quebrar e o valor ("- $520.00") partir no meio. */
   grid-template-columns: repeat(5, 1fr);
   gap: 16px;
   margin-bottom: 24px;
@@ -653,28 +638,6 @@ body:has(.modal-overlay.active) .badge-dot {
   border: 1px solid var(--border-card);
   border-radius: var(--radius-lg);
   padding: 20px;
-  /* Grid, e não flex, por causa da centragem vertical. Os quatro cards têm a
-     mesma altura (o grid estica), mas não o mesmo conteúdo: "Operações
-     registradas" tem a barra de progresso e "Win rate" tem o indicador
-     (`3 de 5 vitoriosos`) — os outros dois param no valor e sobrava um vazio
-     embaixo deles.
-
-     Ícone e texto são alinhados SEPARADAMENTE, cada um pelo card (ver os
-     `align-self` em `.kpi-icon-wrapper` e `.kpi-data`), e é justamente isso
-     que a regra precisa fazer. Enquanto os dois andavam juntos — o par
-     centrado como um bloco só, via `align-content: center` — o ícone herdava
-     a posição do texto, e como o texto tem 2 ou 3 linhas dependendo do card,
-     cada ícone parava numa altura diferente. Por isso NÃO há `align-content`
-     nem `align-items` aqui: a linha do grid estica na altura toda do card e
-     cada item se posiciona sozinho dentro dela.
-
-     Efeito colateral aceito (decisão do Nikolas, ago/2026): os valores dos
-     quatro cards deixam de compartilhar a mesma linha de base — quem tem
-     terceira linha começa 7 a 11px mais acima. Os ÍCONES é que passaram a ser
-     a linha horizontal compartilhada pelos quatro. */
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 16px;
   transition: var(--transition-normal);
   position: relative;
   /* Sem `overflow: hidden` (que estava aqui): ele recorta no PADDING BOX, ou
@@ -683,19 +646,6 @@ body:has(.modal-overlay.active) .badge-dot {
      `overflow: hidden` dela mesma em `.progress-bar-container`. */
 }
 
-/* Ícone em cima, texto embaixo (ver o comentário de `.kpi-grid`). Os ícones
-   continuam no mesmo Y nos cinco cards — agora porque todos começam no topo. */
-.kpi-grid .kpi-card {
-  grid-template-columns: minmax(0, 1fr);
-  /* `1fr` na linha do texto: sem isso a altura que sobra nos cards mais baixos
-     vai para a linha do ícone e os rótulos descem, desalinhados do Win rate. */
-  grid-template-rows: auto 1fr;
-  gap: 14px;
-}
-.kpi-grid .kpi-card .kpi-icon-wrapper,
-.kpi-grid .kpi-card .kpi-data {
-  align-self: start;
-}
 /* O valor acompanha a largura do cartão (cqi = % da largura do .kpi-data): em
    janela de 1101 a ~1400px o tamanho cheio passava da borda. */
 .kpi-grid .kpi-data {
@@ -720,47 +670,7 @@ body:has(.modal-overlay.active) .badge-dot {
   box-shadow: var(--shadow-md);
 }
 
-/* 38px, e o número sai de uma proporção, não de gosto: o bloco de texto ao
-   lado (título + valor, com a margem entre eles) mede 51.6px, então o quadrado
-   fica em ~0.74 dele. A 44px, como era até ago/2026, a razão dava 0.85 e o
-   ícone competia com o número — que é o assunto do card. Serve de âncora o
-   ícone do card do gráfico (`.chart-title-icon`), que é 36/18 para um título
-   menor; o do KPI fica um degrau acima porque o valor ao lado é maior.
-   Mexeu no corpo de `.kpi-value` ou de `.kpi-title`? Refaça a conta. */
-.kpi-icon-wrapper {
-  /* Centrado no CARD, não no bloco de texto — e a diferença é tudo. Preso ao
-     card, o ícone não acompanha o texto, que sobe ou desce conforme tenha 2 ou
-     3 linhas; como os quatro cards têm a mesma altura, os quatro ícones caem
-     no mesmo Y. Centrar o ícone dentro da LINHA do grid (o que acontece com
-     `align-items: center` no card, junto de `align-content`) parece a mesma
-     coisa e não é: ali ele volta a herdar a posição do texto e os quatro
-     desalinham de novo. */
-  align-self: center;
-  background-color: var(--surface-2);
-  border: 1px solid var(--border-light);
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-secondary);
-  flex-shrink: 0;
-}
-
-.kpi-icon-wrapper :is(i, svg) {
-  width: 18px;
-  height: 18px;
-}
-
-/* Sem `flex-grow`: o card virou grid e quem dá a largura é o `minmax(0, 1fr)`
-   da segunda coluna. O `display: flex` daqui é o empilhamento interno
-   (título / valor / terceira linha) e continua valendo.
-   `align-self: center` centra o texto no card por conta própria — o ícone tem
-   o `align-self` dele, e é essa separação que mantém os quatro ícones no mesmo
-   Y mesmo com os textos em alturas diferentes. */
 .kpi-data {
-  align-self: center;
   display: flex;
   flex-direction: column;
 }
@@ -769,11 +679,8 @@ body:has(.modal-overlay.active) .badge-dot {
   /* Sem `text-transform: uppercase`: em caixa alta o rótulo fica ~20% mais
      largo, e com a coluna de conteúdo o card caiu de ~380px para ~270px —
      "Operações registradas" e "Resultado acumulado" passaram a quebrar em duas
-     linhas. Em caixa normal os quatro rótulos cabem em uma linha, que é o que
-     mantém a ALTURA do rótulo igual nos quatro cards. (Isso também alinhava os
-     quatro valores na mesma linha de base; desde a centragem vertical do card
-     — ver `.kpi-card` — esse alinhamento não vale mais, e a razão de manter a
-     caixa normal passou a ser só a altura do rótulo.) */
+     linhas. Em caixa normal todos cabem em uma linha, e os valores dos cinco
+     cards ficam na mesma altura. */
   font-size: 0.76rem;
   font-weight: 600;
   color: var(--text-muted);
@@ -831,21 +738,9 @@ body:has(.modal-overlay.active) .badge-dot {
 .kpi-card.win-trend {
   border-left: 3px solid var(--color-success);
 }
-.kpi-card.win-trend .kpi-icon-wrapper {
-  color: var(--texto-success);
-  background-color: var(--color-success-bg);
-  border-color: var(--color-success-border);
-}
-
 .kpi-card.loss-trend {
   border-left: 3px solid var(--color-danger);
 }
-.kpi-card.loss-trend .kpi-icon-wrapper {
-  color: var(--texto-danger);
-  background-color: var(--color-danger-bg);
-  border-color: var(--color-danger-border);
-}
-
 /* ==========================================================================
    ACCOUNT PERFORMANCE CHART
    ========================================================================== */
@@ -872,31 +767,8 @@ body:has(.modal-overlay.active) .badge-dot {
   margin-bottom: 20px;
 }
 
-.chart-header-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
 .summary-item {
   white-space: nowrap;
-}
-
-.chart-title-icon {
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  background-color: var(--color-primary-glow);
-  color: var(--texto-link);
-  border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.chart-title-icon :is(i, svg) {
-  width: 18px;
-  height: 18px;
 }
 
 /* O reset zera todas as margens e o body não define `line-height`, então o h3 e
@@ -1003,15 +875,7 @@ body:has(.modal-overlay.active) .badge-dot {
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 6px;
   transition: var(--transition-fast);
-}
-
-.btn-toggle :is(i, svg) {
-  width: 15px;
-  height: 15px;
 }
 
 .btn-toggle:hover {
@@ -1632,10 +1496,6 @@ body:has(.modal-overlay.active) .badge-dot {
   margin-bottom: 0;
 }
 
-.modal-body .input-with-icon input {
-  padding: 0 12px;
-}
-
 .modal-campos,
 .modal-lado {
   display: flex;
@@ -1933,21 +1793,12 @@ body.light-theme .rr-calculado {
 
 /* Títulos dos Cards */
 .calc-card h3 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   margin: 0 0 8px 0;
   font-family: var(--font-primary);
   font-size: 1.1rem;
   font-weight: 700;
   color: var(--text-active);
   letter-spacing: -0.3px;
-}
-
-.calc-card h3 :is(i, svg) {
-  width: 20px;
-  height: 20px;
-  color: var(--texto-link);
 }
 
 .calc-card-subtitle {
@@ -2002,44 +1853,21 @@ body.light-theme .rr-calculado {
   margin-bottom: 0;
 }
 
-/* Wrapper do Input com Ícone - visual de "pílula" focado na borda */
-.input-with-icon {
+/* Moldura dos campos: a altura, a borda e o foco são os mesmos em todo o app */
+.campo-entrada {
   position: relative;
   display: flex;
   align-items: center;
 }
 
-/* Ícone dentro do input.
-   Precisa casar `i` E `svg`: o Lucide troca o <i data-lucide> pelo <svg> na
-   renderização, e um seletor só de `i` para de valer depois disso. */
-.input-with-icon > :is(i, svg):not(.risk-icon) {
-  position: absolute;
-  left: 14px;
-  color: var(--text-muted);
-  width: 16px;
-  height: 16px;
-  transition: color var(--transition-fast);
-  pointer-events: none;
-}
-
-/* Estilo específico para o ícone dinâmico de risco ($ ou %) */
-.input-with-icon > :is(i, svg).risk-icon {
-  position: absolute;
-  left: 14px;
-  color: var(--color-primary-hover); /* Destaque para o modo de risco */
-  width: 16px;
-  height: 16px;
-  pointer-events: none;
-}
-
 /* Inputs e Selects dentro do wrapper */
-.input-with-icon input,
-.input-with-icon select {
+.campo-entrada input,
+.campo-entrada select {
   width: 100%;
   /* Altura fixa: data e hora têm partes internas mais altas que as de um campo
      de texto, e cada um ficava com uma altura na mesma fileira do modal */
   height: var(--altura-campo);
-  padding: 12px 14px 12px 42px; /* Espaço para o ícone à esquerda */
+  padding: 0 12px;
   background-color: rgba(255, 255, 255, 0.04); /* Fundo com leve contraste no escuro */
   border: 1px solid rgba(255, 255, 255, 0.18); /* Borda clara e bem visível */
   border-radius: var(--radius-md);
@@ -2053,66 +1881,59 @@ body.light-theme .rr-calculado {
 }
 
 /* Estado de Hover nos inputs (passar o mouse) */
-.input-with-icon input:hover:not(:disabled),
-.input-with-icon select:hover {
+.campo-entrada input:hover:not(:disabled),
+.campo-entrada select:hover {
   border-color: rgba(255, 255, 255, 0.35);
   background-color: rgba(255, 255, 255, 0.08);
 }
 
 /* Campo travado (ex.: valor do 0x0): mesmo padrão de .btn-add-imagem:disabled
    — cor apagada e cursor de bloqueado, para não parecer editável. */
-.input-with-icon input:disabled {
+.campo-entrada input:disabled {
   color: var(--text-muted);
   cursor: not-allowed;
 }
 
 /* Estado de Foco nos inputs (quando clica para digitar) */
-.input-with-icon input:focus,
-.input-with-icon select:focus {
+.campo-entrada input:focus,
+.campo-entrada select:focus {
   border-color: var(--color-primary);
   background-color: var(--bg-card);
   box-shadow: 0 0 0 3px var(--color-primary-glow);
   color: var(--text-active);
 }
 
-/* Muda a cor do ícone quando o input está focado.
-   Vai por `:has()` porque o ícone vem ANTES do campo no markup — o `+` do
-   seletor antigo pedia um irmão depois do input, que não existe. */
-.input-with-icon:has(:is(input, select):focus) > :is(i, svg):not(.risk-icon) {
-  color: var(--color-primary);
-}
-
 /* Ajustes obrigatórios para os inputs não ficarem escuros no Tema Claro */
-body.light-theme .input-with-icon input,
-body.light-theme .input-with-icon select {
+body.light-theme .campo-entrada input,
+body.light-theme .campo-entrada select {
   background-color: #ffffff;
   border: 1px solid #cbd5e1;
   color: #0f172a;
 }
 
 /* A regra de cor #0f172a acima tem mais especificidade que
-   `.input-with-icon input:disabled` (2 classes + 2 elementos contra 1 classe
+   `.campo-entrada input:disabled` (2 classes + 2 elementos contra 1 classe
    + 1 pseudo-classe + 1 elemento) e venceria sem este reforço — o campo
    travado ficaria com a MESMA cor do habilitado no tema claro. Medido. */
-body.light-theme .input-with-icon input:disabled {
+body.light-theme .campo-entrada input:disabled {
   color: var(--text-muted);
 }
 
-body.light-theme .input-with-icon input:hover:not(:disabled),
-body.light-theme .input-with-icon select:hover {
+body.light-theme .campo-entrada input:hover:not(:disabled),
+body.light-theme .campo-entrada select:hover {
   border-color: #94a3b8;
   background-color: #f8fafc;
 }
 
 /* Ajuste para selects terem ícone de seta customizado (opcional, mas melhora UX) */
-.input-with-icon select {
+.campo-entrada select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 14px center;
   padding-right: 40px;
 }
 
-body.light-theme .input-with-icon select {
+body.light-theme .campo-entrada select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
@@ -2319,8 +2140,8 @@ body.light-theme .risk-mode-btn.active {
 }
 
 /* Corrige visibilidade das opções de dropdowns em tema escuro */
-.input-with-icon select option,
-.input-with-icon select optgroup,
+.campo-entrada select option,
+.campo-entrada select optgroup,
 select option,
 select optgroup {
   background-color: var(--bg-card);
@@ -2606,12 +2427,6 @@ body.valores-ocultos .kpi-card:is(.win-trend, .loss-trend) {
   border-left-color: var(--border-card);
 }
 
-body.valores-ocultos .kpi-card:is(.win-trend, .loss-trend) .kpi-icon-wrapper {
-  color: var(--text-secondary);
-  background-color: var(--surface-2);
-  border-color: var(--border-color);
-}
-
 body.valores-ocultos .grid-slot:is(.slot-win, .slot-loss) .slot-pnl {
   color: var(--text-secondary);
 }
@@ -2835,8 +2650,7 @@ body.light-theme .plan-card .form-group select {
   box-shadow: 0 4px 14px var(--color-danger-glow);
 }
 
-.plan-card-danger h3,
-.plan-card-danger h3 :is(i, svg) {
+.plan-card-danger h3 {
   color: var(--texto-danger);
 }
 
@@ -3690,10 +3504,6 @@ body.light-theme .painel-limites.limite-atingido {
   margin-bottom: 0;
 }
 
-#conta-form .input-with-icon input {
-  padding: 0 12px;
-}
-
 .conta-risco-usd {
   align-self: end;
   display: flex;
@@ -3875,6 +3685,9 @@ body.light-theme .painel-limites.limite-atingido {
   }
   #page-trading-journal {
     padding-bottom: 92px;
+    /* Só opacidade: o translateY do fadeIn faria o botão fixo do pé da tela
+       se posicionar pela seção, e ele sumiria até a animação acabar */
+    animation-name: aparecer;
   }
   #btn-new-trade-header {
     position: fixed;
@@ -3914,7 +3727,6 @@ body.light-theme .painel-limites.limite-atingido {
   }
   .kpi-grid .kpi-card {
     padding: 14px;
-    gap: 10px;
   }
   .kpi-grid .kpi-card:first-child {
     grid-column: 1 / -1;
@@ -3993,7 +3805,7 @@ body.light-theme .painel-limites.limite-atingido {
   input,
   select,
   textarea,
-  .input-with-icon :is(input, select),
+  .campo-entrada :is(input, select),
   .analise-filtro select,
   .plan-card .form-group :is(input, select, textarea) {
     font-size: 1rem;

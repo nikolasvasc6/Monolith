@@ -66,8 +66,7 @@ são nomes velhos do mesmo app.
   bloco/posição (`computeMaxDrawdown`). **Não** é a queda desde o topo (trailing; foi a 1ª versão
   e o Nikolas recusou). Valor negativo em vermelho, `$0.00` neutro, nunca verde. Só o do
   Dashboard tem linha de indicador: "Faltam $X do limite de $Y", com limite = tamanho ×
-  % da conta aberta. Com 5 colunas o ícone do KPI fica
-  **em cima** do texto (`.kpi-grid .kpi-card`): lado a lado o rótulo e o valor quebravam.
+  % da conta aberta.
 - **Contas** (`js/ui/contas.js`; spec em `docs/superpowers/specs/`): cada uma tem operações, blocos
   (a partir do 1), KPIs, gráfico, drawdown e limites próprios. `state.blocks` e `state.activeBlockIndex`
   são **leitura da conta aberta**; quem grava ou espera um `await` usa `state.blocosPorConta[contaId]`,
@@ -152,8 +151,8 @@ são nomes velhos do mesmo app.
 - **Celular e tablet:** até 900px a sidebar é gaveta (`js/ui/menu-celular.js`, mesma largura no CSS);
   regras no bloco "CELULAR E TABLET", no fim do `style.css`. Alvo de toque de 44px; em até 600px a
   lista esconde observações e ações (tocar na linha abre a operação).
-- **Card de KPI:** `display: grid` sem `align-content`/`align-items`; ícone e `.kpi-data` com
-  `align-self: center` cada um (alinhar os dois juntos desalinha os ícones).
+- **Ícone só com função** (decisão do Nikolas, dez/2026): fica em botão sem texto, seta, "+" e aviso.
+  Menu lateral, indicadores, títulos de cartão, campos e botões com texto **não levam ícone**.
 - **Falhas têm tela, não só aviso:** operações que não carregam mostram `.falha-carga` com "Tentar de
   novo" (`body.carga-falhou`), nunca um diário zerado; app que não abre mostra `#falha-inicio` (script
   no topo do `index.html`, fora do `app.js` de propósito). Sem Chart.js ou Lucide o app segue de pé.

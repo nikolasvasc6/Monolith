@@ -21,7 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=menu-sem-icones-1">
+  <link rel="stylesheet" href="style.css?v=icones-uteis-1">
   <link rel="stylesheet" href="auth.css?v=imagem-erros-1">
 </head>
 <body>
@@ -219,9 +219,6 @@
               <span class="user-role">Trader</span>
               <span class="user-email" id="header-user-email"></span>
             </div>
-            <div class="user-avatar">
-              <i data-lucide="user"></i>
-            </div>
           </div>
         </div>
       </header>
@@ -254,9 +251,6 @@
         <!-- Cards de Estatísticas da Conta (KPIs) -->
         <div class="kpi-grid">
           <div class="kpi-card" id="dash-kpi-registered">
-            <div class="kpi-icon-wrapper">
-              <i data-lucide="layers"></i>
-            </div>
             <div class="kpi-data">
               <span class="kpi-title">Operações registradas</span>
               <div class="kpi-value-row">
@@ -267,9 +261,6 @@
           </div>
 
           <div class="kpi-card" id="dash-kpi-accumulated">
-            <div class="kpi-icon-wrapper">
-              <i data-lucide="dollar-sign"></i>
-            </div>
             <div class="kpi-data">
               <span class="kpi-title">Resultado acumulado</span>
               <div class="kpi-value-row">
@@ -279,9 +270,6 @@
           </div>
 
           <div class="kpi-card" id="dash-kpi-winrate">
-            <div class="kpi-icon-wrapper">
-              <i data-lucide="award"></i>
-            </div>
             <div class="kpi-data">
               <span class="kpi-title">Win rate</span>
               <div class="kpi-value-row">
@@ -292,9 +280,6 @@
           </div>
 
           <div class="kpi-card" id="dash-kpi-average">
-            <div class="kpi-icon-wrapper">
-              <i data-lucide="trending-up"></i>
-            </div>
             <div class="kpi-data">
               <span class="kpi-title">Média por operação</span>
               <div class="kpi-value-row">
@@ -303,9 +288,6 @@
             </div>
           </div>
           <div class="kpi-card" id="dash-kpi-drawdown">
-            <div class="kpi-icon-wrapper">
-              <i data-lucide="trending-down"></i>
-            </div>
             <div class="kpi-data">
               <span class="kpi-title">Drawdown máximo</span>
               <div class="kpi-value-row">
@@ -320,9 +302,6 @@
         <div class="card-chart-container">
           <div class="chart-header">
             <div class="chart-header-left">
-              <div class="chart-title-icon">
-                <i data-lucide="activity"></i>
-              </div>
               <div>
                 <h3>Performance da Conta</h3>
                 <p>Evolução acumulada de todos os blocos</p>
@@ -464,9 +443,6 @@
         <!-- Cards de Estatísticas (KPIs) -->
         <div class="kpi-grid">
           <div class="kpi-card" id="kpi-registered">
-            <div class="kpi-icon-wrapper">
-              <i data-lucide="layers"></i>
-            </div>
             <div class="kpi-data">
               <span class="kpi-title">Operações registradas</span>
               <div class="kpi-value-row">
@@ -480,9 +456,6 @@
           </div>
 
           <div class="kpi-card" id="kpi-accumulated">
-            <div class="kpi-icon-wrapper">
-              <i data-lucide="dollar-sign"></i>
-            </div>
             <div class="kpi-data">
               <span class="kpi-title">Resultado acumulado</span>
               <div class="kpi-value-row">
@@ -492,9 +465,6 @@
           </div>
 
           <div class="kpi-card" id="kpi-winrate">
-            <div class="kpi-icon-wrapper">
-              <i data-lucide="award"></i>
-            </div>
             <div class="kpi-data">
               <span class="kpi-title">Win rate</span>
               <div class="kpi-value-row">
@@ -505,9 +475,6 @@
           </div>
 
           <div class="kpi-card" id="kpi-average">
-            <div class="kpi-icon-wrapper">
-              <i data-lucide="trending-up"></i>
-            </div>
             <div class="kpi-data">
               <span class="kpi-title">Média por operação</span>
               <div class="kpi-value-row">
@@ -516,9 +483,6 @@
             </div>
           </div>
           <div class="kpi-card" id="kpi-drawdown">
-            <div class="kpi-icon-wrapper">
-              <i data-lucide="trending-down"></i>
-            </div>
             <div class="kpi-data">
               <span class="kpi-title">Drawdown máximo</span>
               <div class="kpi-value-row">
@@ -532,9 +496,6 @@
         <div class="card-chart-container">
           <div class="chart-header">
             <div class="chart-header-left">
-              <div class="chart-title-icon">
-                <i data-lucide="activity"></i>
-              </div>
               <div>
                 <h3>Performance da Conta</h3>
                 <p>Evolução acumulada com base no Diário de Trading</p>
@@ -556,10 +517,10 @@
         <div class="control-bar">
           <div class="view-toggles">
             <button class="btn-toggle active" id="btn-toggle-grid" title="Visualização em Grade">
-              <i data-lucide="grid"></i> Grid Visual
+              Grid Visual
             </button>
             <button class="btn-toggle" id="btn-toggle-list" title="Visualização em Lista">
-              <i data-lucide="list"></i> Lista
+              Lista
             </button>
           </div>
 
@@ -617,13 +578,12 @@
 
         <div class="calc-grid">
           <div class="calc-card calc-card-form">
-            <h3><i data-lucide="sliders-horizontal"></i> Parâmetros da Operação</h3>
+            <h3>Parâmetros da Operação</h3>
             <p class="calc-card-subtitle">Preencha os dados da operação</p>
 
             <div class="form-group">
               <label for="fx-pair">Ativo</label>
-              <div class="input-with-icon">
-                <i data-lucide="arrow-left-right"></i>
+              <div class="campo-entrada">
                 <select id="fx-pair">
                   <option value="EURUSD">EUR/USD</option>
                   <option value="GBPUSD">GBP/USD</option>
@@ -643,27 +603,25 @@
             <div class="form-row">
               <div class="form-group">
                 <label for="fx-stop-pips">Stop Loss (em pips)</label>
-                <div class="input-with-icon">
-                  <i data-lucide="ruler"></i>
+                <div class="campo-entrada">
                   <input type="number" id="fx-stop-pips" placeholder="Ex: 20" value="20" step="0.1" min="0">
                 </div>
               </div>
               <div class="form-group">
                 <label for="fx-risk">Risco em USD</label>
-                <div class="input-with-icon">
-                  <i data-lucide="dollar-sign"></i>
+                <div class="campo-entrada">
                   <input type="number" id="fx-risk" placeholder="Ex: 100" value="100.00" step="0.01" min="0">
                 </div>
               </div>
             </div>
 
             <button class="btn-primary btn-calc" id="btn-fx-calc">
-              <i data-lucide="calculator"></i> Calcular Tamanho de Posição
+              Calcular Tamanho de Posição
             </button>
           </div>
 
           <div class="calc-card calc-card-result">
-            <h3><i data-lucide="target"></i> Resultado</h3>
+            <h3>Resultado</h3>
             <div class="calc-result-row">
               <span>Risco máximo (em USD)</span>
               <strong id="fx-out-risk">$ 0.00</strong>
@@ -696,13 +654,12 @@
 
         <div class="calc-grid">
           <div class="calc-card calc-card-form">
-            <h3><i data-lucide="sliders-horizontal"></i> Parâmetros</h3>
+            <h3>Parâmetros</h3>
             <p class="calc-card-subtitle">Preencha os dados da operação</p>
 
             <div class="form-group">
               <label for="fut-symbol">Contrato</label>
-              <div class="input-with-icon">
-                <i data-lucide="line-chart"></i>
+              <div class="campo-entrada">
                 <select id="fut-symbol">
                   <optgroup label="Índices E-mini">
                     <option value="ES">ES — E-mini S&amp;P 500 ($50/ponto)</option>
@@ -732,15 +689,13 @@
             <div class="form-row">
               <div class="form-group">
                 <label for="fut-stop">Stop Loss (em pontos)</label>
-                <div class="input-with-icon">
-                  <i data-lucide="ruler"></i>
+                <div class="campo-entrada">
                   <input type="number" id="fut-stop" placeholder="Ex: 5" value="5" step="0.01" min="0">
                 </div>
               </div>
               <div class="form-group">
                 <label for="fut-risk">Risco em USD</label>
-                <div class="input-with-icon">
-                  <i data-lucide="dollar-sign"></i>
+                <div class="campo-entrada">
                   <input type="number" id="fut-risk" placeholder="Ex: 250" value="250.00" step="0.01" min="0">
                 </div>
               </div>
@@ -749,12 +704,12 @@
             <input type="hidden" id="fut-account" value="0">
 
             <button class="btn-primary btn-calc" id="btn-fut-calc">
-              <i data-lucide="calculator"></i> Calcular Nº de Contratos
+              Calcular Nº de Contratos
             </button>
           </div>
 
           <div class="calc-card calc-card-result">
-            <h3><i data-lucide="target"></i> Resultado</h3>
+            <h3>Resultado</h3>
             <div class="calc-result-row">
               <span>Risco máximo (USD)</span>
               <strong id="fut-out-risk">$ 0.00</strong>
@@ -795,13 +750,12 @@
 
         <div class="calc-grid">
           <div class="calc-card calc-card-form">
-            <h3><i data-lucide="sliders-horizontal"></i> Parâmetros</h3>
+            <h3>Parâmetros</h3>
             <p class="calc-card-subtitle">Preencha os dados da operação</p>
 
             <div class="form-group">
               <label for="b3-symbol">Contrato</label>
-              <div class="input-with-icon">
-                <i data-lucide="line-chart"></i>
+              <div class="campo-entrada">
                 <select id="b3-symbol">
                   <optgroup label="Índice Bovespa">
                     <option value="WIN">WIN — Mini-Índice (R$ 0,20/ponto)</option>
@@ -818,15 +772,13 @@
             <div class="form-row">
               <div class="form-group">
                 <label for="b3-stop">Stop Loss (em pontos)</label>
-                <div class="input-with-icon">
-                  <i data-lucide="ruler"></i>
+                <div class="campo-entrada">
                   <input type="number" id="b3-stop" placeholder="Ex: 150" value="150" step="1" min="0">
                 </div>
               </div>
               <div class="form-group">
                 <label for="b3-risk">Risco em R$</label>
-                <div class="input-with-icon">
-                  <i data-lucide="dollar-sign"></i>
+                <div class="campo-entrada">
                   <input type="number" id="b3-risk" placeholder="Ex: 200" value="200.00" step="0.01" min="0">
                 </div>
               </div>
@@ -835,12 +787,12 @@
             <input type="hidden" id="b3-account" value="0">
 
             <button class="btn-primary btn-calc" id="btn-b3-calc">
-              <i data-lucide="calculator"></i> Calcular Nº de Contratos
+              Calcular Nº de Contratos
             </button>
           </div>
 
           <div class="calc-card calc-card-result">
-            <h3><i data-lucide="target"></i> Resultado</h3>
+            <h3>Resultado</h3>
             <div class="calc-result-row">
               <span>Risco máximo (R$)</span>
               <strong id="b3-out-risk">R$ 0,00</strong>
@@ -877,13 +829,12 @@
 
         <div class="calc-grid">
           <div class="calc-card calc-card-form">
-            <h3><i data-lucide="sliders-horizontal"></i> Parâmetros de entrada</h3>
+            <h3>Parâmetros de entrada</h3>
             <p class="calc-card-subtitle">Preencha os dados da operação</p>
 
             <div class="form-group">
               <label for="btc-broker">Ativo / Broker</label>
-              <div class="input-with-icon">
-                <i data-lucide="coins"></i>
+              <div class="campo-entrada">
                 <select id="btc-broker">
                   <option value="BTCUSD_1">BTCUSD CFD (pip = $1)</option>
                   <option value="BTCUSD_10">BTCUSD CFD (pip = $10)</option>
@@ -894,27 +845,25 @@
 
             <div class="form-group">
               <label for="btc-stop-pips">Stop em pips/pontos</label>
-              <div class="input-with-icon">
-                <i data-lucide="ruler"></i>
+              <div class="campo-entrada">
                 <input type="number" id="btc-stop-pips" placeholder="100" value="100" step="1" min="0">
               </div>
             </div>
 
             <div class="form-group">
               <label for="btc-risk-usd">Risco em USD</label>
-              <div class="input-with-icon">
-                <i data-lucide="dollar-sign"></i>
+              <div class="campo-entrada">
                 <input type="number" id="btc-risk-usd" placeholder="100.00" value="100.00" step="0.01" min="0">
               </div>
             </div>
 
             <button class="btn-primary btn-calc" id="btn-btc-calc">
-              <i data-lucide="calculator"></i> Calcular posição
+              Calcular posição
             </button>
           </div>
 
           <div class="calc-card calc-card-result">
-            <h3><i data-lucide="target"></i> Resultado</h3>
+            <h3>Resultado</h3>
             <div class="calc-result-row">
               <span>Risco máximo (USD)</span>
               <strong id="btc-out-risk">$ 0.00</strong>
@@ -952,7 +901,7 @@
         <form id="plan-form" class="plan-layout">
 
           <div class="calc-card plan-card">
-            <h3><i data-lucide="circle-user"></i> Identidade do Trader</h3>
+            <h3>Identidade do Trader</h3>
             <div class="plan-row-3">
               <div class="form-group">
                 <label for="plan-trader-name">Nome do trader</label>
@@ -975,7 +924,7 @@
           </div>
 
           <div class="calc-card plan-card">
-            <h3><i data-lucide="shield-check"></i> Regras Comportamentais</h3>
+            <h3>Regras Comportamentais</h3>
             <p class="calc-card-subtitle">Defina seus pilares de disciplina, controle emocional e consistência.</p>
             <div class="form-group">
               <textarea id="plan-behavioral-rules" rows="6" placeholder="Ex: Seguir os mapeamentos, respeitar o limite de stops diários, não olhar o resultado antes de fechar o bloco..."></textarea>
@@ -987,7 +936,7 @@
           </div>
 
           <div class="calc-card plan-card">
-            <h3><i data-lucide="crosshair"></i> Operacional Técnico</h3>
+            <h3>Operacional Técnico</h3>
             <p class="calc-card-subtitle">Mapeie seus principais setups e gatilhos de entrada.</p>
 
             <div class="form-group">
@@ -1019,7 +968,7 @@
           </div>
 
           <div class="calc-card plan-card plan-card-danger">
-            <h3><i data-lucide="alert-triangle"></i> Regras de NÃO Operação</h3>
+            <h3>Regras de NÃO Operação</h3>
             <p class="calc-card-subtitle">Filtros e situações onde você está proibido de abrir novas posições.</p>
             <div class="form-group">
               <textarea id="plan-no-trade-rules" rows="6" placeholder="Ex: Não operar após 2 stops seguidos, em dias de notícia de alto impacto, fora do horário planejado..."></textarea>
@@ -1028,7 +977,7 @@
 
           <div class="plan-actions">
             <button type="submit" class="btn-primary" id="btn-save-plan">
-              <i data-lucide="save"></i> Salvar Plano
+              Salvar Plano
             </button>
           </div>
 
@@ -1075,13 +1024,13 @@
             <div class="modal-dupla">
               <div class="form-group">
                 <label for="trade-asset">Ativo</label>
-                <div class="input-with-icon">
+                <div class="campo-entrada">
                   <input type="text" id="trade-asset" placeholder="Ex.: USTEC" autocomplete="off" autocapitalize="characters">
                 </div>
               </div>
               <div class="form-group">
                 <label for="trade-date">Data</label>
-                <div class="input-with-icon">
+                <div class="campo-entrada">
                   <input type="date" id="trade-date">
                 </div>
               </div>
@@ -1100,13 +1049,13 @@
             <div class="modal-dupla">
               <div class="form-group">
                 <label for="trade-pnl">Valor (US$)</label>
-                <div class="input-with-icon">
+                <div class="campo-entrada">
                   <input type="number" inputmode="decimal" step="0.01" min="0" id="trade-pnl" placeholder="Ex.: 125">
                 </div>
               </div>
               <div class="form-group">
                 <label for="trade-risk">Risco (US$)</label>
-                <div class="input-with-icon">
+                <div class="campo-entrada">
                   <input type="number" inputmode="decimal" step="0.01" min="0" id="trade-risk" placeholder="Ex.: 125">
                 </div>
               </div>
@@ -1158,7 +1107,7 @@
 
         <div class="modal-actions">
           <button type="button" class="btn-danger-action" id="btn-delete-trade" style="display: none;">
-            <i data-lucide="trash-2"></i> Excluir
+            Excluir
           </button>
           <div class="modal-aviso">
             <span id="aviso-rascunho" role="status"></span>
@@ -1186,20 +1135,20 @@
         <div class="modal-campos">
           <div class="form-group">
             <label for="conta-nome">Nome da conta</label>
-            <div class="input-with-icon">
+            <div class="campo-entrada">
               <input type="text" id="conta-nome" maxlength="40" placeholder="Ex.: Mesa 50K" autocomplete="off">
             </div>
           </div>
           <div class="modal-dupla">
             <div class="form-group">
               <label for="conta-tamanho">Tamanho (US$)</label>
-              <div class="input-with-icon">
+              <div class="campo-entrada">
                 <input type="number" inputmode="decimal" step="any" min="0" id="conta-tamanho" placeholder="Ex.: 50000">
               </div>
             </div>
             <div class="form-group">
               <label for="conta-drawdown">Drawdown máximo (%)</label>
-              <div class="input-with-icon">
+              <div class="campo-entrada">
                 <input type="number" inputmode="decimal" step="any" min="0" id="conta-drawdown" placeholder="Ex.: 10">
               </div>
             </div>
@@ -1207,13 +1156,13 @@
           <div class="modal-dupla">
             <div class="form-group">
               <label for="conta-stop-diario">Stop diário (US$)</label>
-              <div class="input-with-icon">
+              <div class="campo-entrada">
                 <input type="number" inputmode="decimal" step="any" min="0" id="conta-stop-diario" placeholder="Ex.: 250">
               </div>
             </div>
             <div class="form-group">
               <label for="conta-stop-semanal">Stop semanal (US$)</label>
-              <div class="input-with-icon">
+              <div class="campo-entrada">
                 <input type="number" inputmode="decimal" step="any" min="0" id="conta-stop-semanal" placeholder="Ex.: 500">
               </div>
             </div>
@@ -1221,7 +1170,7 @@
           <div class="modal-dupla">
             <div class="form-group">
               <label for="conta-risco">Risco por operação (%)</label>
-              <div class="input-with-icon">
+              <div class="campo-entrada">
                 <input type="number" inputmode="decimal" step="any" min="0" id="conta-risco" placeholder="Ex.: 0,25">
               </div>
             </div>
@@ -1258,6 +1207,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=menu-sem-icones-1"></script>
+  <script type="module" src="./app.js?v=icones-uteis-1"></script>
 </body>
 </html>
