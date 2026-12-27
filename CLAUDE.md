@@ -173,7 +173,8 @@ são nomes velhos do mesmo app.
 - **Tema** também fica no `localStorage` (`monolith:tema`), só para login, carregamento e telas de
   falha; a fonte da verdade é o banco.
 - **Imagem ampliada:** nenhum controle fica sobre a imagem; aberta, o que está atrás fica `inert`.
-- **Fio de luz** no topo do painel usa `top: -1px` (por isso o `.kpi-card` não corta overflow).
+- **Fio de luz** no topo do painel usa `top: -1px` (por isso painel com fio não corta overflow). Os cards
+  de indicador **não têm fio** (dez/2026): neles, a faixa colorida da lateral é a única cor.
 
 ## Segurança
 

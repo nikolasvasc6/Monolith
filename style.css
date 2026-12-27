@@ -640,10 +640,6 @@ body:has(.modal-overlay.active) .badge-dot {
   padding: 20px;
   transition: var(--transition-normal);
   position: relative;
-  /* Sem `overflow: hidden` (que estava aqui): ele recorta no PADDING BOX, ou
-     seja, corta fora justamente o 1px em que o fio de luz cobre a borda de
-     cima. A barra de progresso, único filho que precisava de recorte, tem o
-     `overflow: hidden` dela mesma em `.progress-bar-container`. */
 }
 
 /* O valor acompanha a largura do cartão (cqi = % da largura do .kpi-data): em
@@ -1957,7 +1953,10 @@ body.light-theme .campo-entrada select {
   position: relative;
 }
 
-/* Fio de luz na borda de cima. Recuado em `--radius-lg` de cada lado para
+/* Fio de luz na borda de cima, só nos painéis grandes: nos cards de indicador,
+   cinco fios lado a lado viravam enfeite e disputavam com a faixa colorida da
+   lateral, que é a que informa (escolha do Nikolas, dez/2026).
+   Recuado em `--radius-lg` de cada lado para
    morrer antes dos cantos arredondados — sem o recuo ele vaza no canto, onde
    a borda do card já virou curva.
 
@@ -1971,8 +1970,7 @@ body.light-theme .campo-entrada select {
 .calc-card-result::before,
 .card-chart-container::before,
 .card-analise::before,
-.painel-limites::before,
-.kpi-card::before {
+.painel-limites::before {
   content: '';
   position: absolute;
   top: -1px;
