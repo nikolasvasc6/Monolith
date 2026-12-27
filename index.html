@@ -21,7 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=contas-e-limites-1">
+  <link rel="stylesheet" href="style.css?v=menu-sem-icones-1">
   <link rel="stylesheet" href="auth.css?v=imagem-erros-1">
 </head>
 <body>
@@ -122,49 +122,41 @@
         <ul>
           <li>
             <a href="#" class="nav-item" data-tab="dashboard">
-              <i data-lucide="layout-dashboard"></i>
               <span>Dashboard</span>
             </a>
           </li>
           <li>
             <a href="#" class="nav-item" data-tab="analise-contexto">
-              <i data-lucide="scan-search"></i>
               <span>Análise por contexto</span>
             </a>
           </li>
           <li>
             <a href="#" class="nav-item" data-tab="forex-calc">
-              <i data-lucide="calculator"></i>
               <span>Calculadora Forex</span>
             </a>
           </li>
           <li>
             <a href="#" class="nav-item" data-tab="futures-calc">
-              <i data-lucide="line-chart"></i>
               <span>Calculadora Futuros EUA</span>
             </a>
           </li>
           <li>
             <a href="#" class="nav-item" data-tab="b3-calc">
-              <i data-lucide="percent"></i>
               <span>Calculadora B3</span>
             </a>
           </li>
           <li>
             <a href="#" class="nav-item" data-tab="btc-calc">
-              <i data-lucide="coins"></i>
               <span>Calculadora BTC CFD</span>
             </a>
           </li>
           <li>
             <a href="#" class="nav-item active" data-tab="trading-journal">
-              <i data-lucide="book-open"></i>
               <span>Diário de Trading</span>
             </a>
           </li>
           <li>
             <a href="#" class="nav-item" data-tab="trading-plan">
-              <i data-lucide="scroll"></i>
               <span>Plano Operacional</span>
             </a>
           </li>
@@ -173,27 +165,26 @@
       
       <div class="sidebar-footer" id="sidebar-footer">
         <button id="btn-footer-menu-toggle" class="sidebar-menu-toggle" aria-expanded="false" aria-controls="sidebar-menu" title="Mais opções">
-          <i data-lucide="settings"></i>
           <span>Opções</span>
           <i data-lucide="chevron-down" class="sidebar-menu-chevron"></i>
         </button>
         <div class="sidebar-menu" id="sidebar-menu">
           <div class="sidebar-menu-inner">
             <button id="btn-export-csv" class="sidebar-menu-item" title="Planilha das operações da conta aberta">
-              <i data-lucide="sheet"></i> Exportar CSV
+              Exportar CSV
             </button>
             <button id="btn-export-data" class="sidebar-menu-item" title="Backup de todas as contas">
-              <i data-lucide="download"></i> Exportar backup
+              Exportar backup
             </button>
             <button id="btn-import-data" class="sidebar-menu-item" title="Importar um backup">
-              <i data-lucide="upload"></i> Importar backup
+              Importar backup
             </button>
             <input type="file" id="file-import-input" accept=".json" style="display: none;">
             <button id="btn-reset-app" class="sidebar-menu-item sidebar-menu-item-danger" title="Limpar todos os dados">
-              <i data-lucide="trash-2"></i> Resetar Dados
+              Resetar Dados
             </button>
             <button id="btn-logout" class="sidebar-menu-item" title="Sair da conta">
-              <i data-lucide="log-out"></i> Sair
+              Sair
             </button>
           </div>
         </div>
@@ -1267,6 +1258,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=contas-e-limites-1"></script>
+  <script type="module" src="./app.js?v=menu-sem-icones-1"></script>
 </body>
 </html>
