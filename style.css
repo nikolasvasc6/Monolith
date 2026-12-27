@@ -125,10 +125,10 @@
      sobre o quase-preto da página o card ficava a 1.05 do fundo e sumia. Os
      valores são os tons claros da mesma família, porque o vermelho vivo sobre
      fundo avermelhado perde força. */
-  --slot-win-bg: #0c2622;
+  --slot-win-bg: #0f342c;
   --slot-win-border: rgba(16, 185, 129, 0.55);
   --slot-win-texto: #34d399;
-  --slot-loss-bg: #2e131d;
+  --slot-loss-bg: #401825;
   --slot-loss-border: rgba(244, 63, 94, 0.60);
   --slot-loss-texto: #fb7d90;
   --slot-zero-border: rgba(255, 255, 255, 0.26);
@@ -2528,11 +2528,11 @@ body.light-theme {
   /* Slots vazios do diário */
   --slot-empty-border: rgba(0, 0, 0, 0.18);
   --slot-empty-text: #5f6673;
-  /* Aqui o card sai do fundo cinza por ser quase branco; quem diz o resultado é a borda */
-  --slot-win-bg: #f1fcf7;
+  /* Aqui o fundo é claro, e a borda ajuda a separar o card da página */
+  --slot-win-bg: #dff6ea;
   --slot-win-border: rgba(4, 120, 87, 0.55);
   --slot-win-texto: var(--texto-success);
-  --slot-loss-bg: #fff3f5;
+  --slot-loss-bg: #ffe3e8;
   --slot-loss-border: rgba(190, 18, 60, 0.50);
   --slot-loss-texto: var(--texto-danger);
   --slot-zero-border: rgba(0, 0, 0, 0.28);
