@@ -3217,9 +3217,9 @@ body.light-theme .segmento-opcao[aria-checked="true"] {
 
 /* Resultado marcado: verde no take, vermelho no stop, neutro no 0x0. Tons
    escuros, porque o texto é branco nos dois temas (5:1 ou mais). */
-#trade-type-opcoes [aria-checked="true"][data-valor="take"] { background: #047857; }
-#trade-type-opcoes [aria-checked="true"][data-valor="stop"] { background: #be123c; }
-#trade-type-opcoes [aria-checked="true"][data-valor="zero"] { background: #475569; }
+#trade-type-opcoes [aria-checked="true"][data-valor="take"] { background: #047857; border-color: #047857; }
+#trade-type-opcoes [aria-checked="true"][data-valor="stop"] { background: #be123c; border-color: #be123c; }
+#trade-type-opcoes [aria-checked="true"][data-valor="zero"] { background: #475569; border-color: #475569; }
 
 /* ==========================================================================
    ANÁLISE POR CONTEXTO
