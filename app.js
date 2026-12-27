@@ -167,9 +167,6 @@ function cacheDOM() {
   DOM.valDrawdown       = document.getElementById('val-drawdown');
   DOM.kpiDrawdownCard   = document.getElementById('kpi-drawdown');
 
-  DOM.summaryTradesCount= document.getElementById('summary-trades-count');
-  DOM.summaryWinrate    = document.getElementById('summary-winrate');
-  DOM.summaryPL         = document.getElementById('summary-pl');
   DOM.canvasChart       = document.getElementById('performanceChart');
 
   DOM.canvasDashChart        = document.getElementById('dashboardChart');
@@ -910,13 +907,6 @@ function updateKPIs(trades) {
   }
 
   renderDrawdownKPI(DOM.valDrawdown, DOM.kpiDrawdownCard, maxDrawdown);
-
-  DOM.summaryTradesCount.textContent = count;
-  escreverValor(DOM.summaryWinrate, winRate === null ? '—' : `${winRate}%`);
-  escreverValor(DOM.summaryPL, formatCurrency(accumulated));
-  DOM.summaryPL.className = accumulated > 0 ? 'pnl-positive'
-                          : accumulated < 0 ? 'pnl-negative'
-                          : '';
 }
 
 // "+ Trade" que abriu o formulário pelo teclado, para o foco voltar à grade ao
@@ -1221,7 +1211,7 @@ function redesenharGraficosComAFonte() {
 
 function desenharGraficoDoDiario() {
   if (journalChartInstance) journalChartInstance.destroy();
-  journalChartInstance = renderChart(DOM.canvasChart, state.blocks[String(state.activeBlockIndex)] || []);
+  journalChartInstance = renderChart(DOM.canvasChart, state.blocks[String(state.activeBlockIndex)] || [], { compacto: true });
 }
 
 function desenharGraficoDaConta() {
@@ -1281,8 +1271,9 @@ function renderChart(canvas, trades, opts = {}) {
   // Altura do gradiente vem do CSS (--altura-grafico, o mesmo do .chart-wrapper):
   // se ele terminar antes do fim do canvas, a faixa restante fica sem cor nenhuma.
   // Lida da variável, e não de canvas.clientHeight, porque a página do gráfico pode
-  // estar oculta na hora do render (altura 0) — aí o gradiente degeneraria.
-  const alturaGrafico = parseFloat(getComputedStyle(document.body).getPropertyValue('--altura-grafico')) || 380;
+  // estar oculta na hora do render (altura 0) — aí o gradiente degeneraria. E do
+  // próprio canvas, porque o Diário tem altura menor que o Dashboard.
+  const alturaGrafico = parseFloat(getComputedStyle(canvas).getPropertyValue('--altura-grafico')) || 380;
   const gradient = ctx.createLinearGradient(0, 0, 0, alturaGrafico);
   gradient.addColorStop(0, colorGradientStart);
   gradient.addColorStop(1, colorGradientEnd);
@@ -1392,8 +1383,8 @@ function renderChart(canvas, trades, opts = {}) {
         // Sem grade vertical (decisão estética): quem dá referência de leitura é a
         // grade horizontal, do valor acumulado. Os rótulos do X continuam, e a
         // vertical que importa — a do crosshair — aparece sob o cursor.
-        x: { grid: { display: false, drawBorder: false }, ticks: { color: tickColor, font: { family: 'Inter', size: 11 }, padding: 6 } },
-        y: { grid: { color: gridColorY, drawBorder: false }, ticks: { color: tickColor, font: { family: 'Inter', size: 11 }, padding: 8, callback: (v) => estaOculto() ? MASCARA_CURTA : formatCurrency(v) } }
+        x: { grid: { display: false, drawBorder: false }, ticks: { color: tickColor, font: { family: 'Inter', size: 11 }, padding: 6, maxRotation: opts.compacto ? 0 : 50 } },
+        y: { grid: { color: gridColorY, drawBorder: false }, ticks: { color: tickColor, font: { family: 'Inter', size: 11 }, padding: 8, maxTicksLimit: opts.compacto ? 5 : 11, callback: (v) => estaOculto() ? MASCARA_CURTA : formatCurrency(v) } }
       }
     }
   });

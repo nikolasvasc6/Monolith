@@ -21,7 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=leitura-operacao-1">
+  <link rel="stylesheet" href="style.css?v=diario-compacto-1">
   <link rel="stylesheet" href="auth.css?v=imagem-erros-1">
 </head>
 <body>
@@ -395,7 +395,6 @@
         <div class="page-header">
           <div class="page-title-area">
             <h1>Diário de Trading</h1>
-            <p>Acompanhe suas operações e resultados</p>
           </div>
           <!-- Conta aberta: vale para o Diário, o Dashboard e a Análise (js/ui/contas.js) -->
           <div class="seletor-conta" id="seletor-conta">
@@ -481,15 +480,7 @@
         <div class="card-chart-container">
           <div class="chart-header">
             <div class="chart-header-left">
-              <div>
-                <h3>Performance da Conta</h3>
-                <p>Evolução acumulada com base no Diário de Trading</p>
-              </div>
-            </div>
-            <div class="chart-header-right" id="chart-stats-summary">
-              <span class="summary-item">Trades: <strong id="summary-trades-count">0</strong></span>
-              <span class="summary-item">Win Rate: <strong id="summary-winrate">0%</strong></span>
-              <span class="summary-item">P/L: <strong id="summary-pl">$ 0.00</strong></span>
+              <h3>Evolução do bloco</h3>
             </div>
           </div>
           <div class="chart-wrapper">
@@ -973,6 +964,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=leitura-operacao-1"></script>
+  <script type="module" src="./app.js?v=diario-compacto-1"></script>
 </body>
 </html>

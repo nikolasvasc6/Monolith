@@ -248,3 +248,9 @@ test('resetar apaga as operações de todas as contas, diz quais são e mantém 
   assert.equal(x.banco.trades.length, 0);
   assert.deepEqual(x.banco.accounts.map((c) => [c.name, c.active_block_index, c.daily_stop]), [['Conta principal', 1, 250], ['Mesa', 1, null]]);
 });
+
+test('no lucro, o painel mostra só o resultado e os stops que cabem, sem limite nem barra', async () => {
+  const x = await abrirApp({ agora: HOJE, contas: [LIMITES], trades: [{ type: 'take', pnl: 150, trade_date: '2026-12-30' }] });
+  assert.equal(painel(x), 'Hoje + $150.00 Cabem mais 2 stops de $125.00 Semana + $150.00 Cabem mais 4 stops de $125.00');
+  assert.doesNotMatch(x.el('limites-barras').innerHTML, /limite-trilho/);
+});

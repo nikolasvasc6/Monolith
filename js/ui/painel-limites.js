@@ -23,17 +23,17 @@ function textoDoLimite({ limite, falta, stops, atingido }, risco, nome, dinheiro
 function barra(rotulo, nome, s, risco, dinheiro, comSinal) {
   const cor = s.resultado > 0 ? 'pnl-positive' : s.resultado < 0 ? 'pnl-negative' : '';
   const alerta = s.atingido ? ' atingido' : s.stops !== null && s.stops <= 1 ? ' alerta' : '';
+  // No positivo nada do limite foi usado: a barra vazia e o "de $250" liam como meta
+  const noLucro = s.resultado > 0;
   return `
     <div class="limite${alerta}">
-      <div class="limite-topo">
-        <span class="limite-rotulo">${rotulo}</span>
-        <span class="limite-valores">
-          <strong class="limite-valor ${cor}">${valor(s.resultado ? comSinal(s.resultado) : dinheiro(0))}</strong>
-          ${s.limite ? `<span class="limite-de">de ${valor(dinheiro(s.limite))}</span>` : ''}
-        </span>
-      </div>
-      <div class="limite-trilho"><div class="limite-barra" style="width: ${(s.usado * 100).toFixed(1)}%"></div></div>
+      <span class="limite-rotulo">${rotulo}</span>
+      <span class="limite-valores">
+        <strong class="limite-valor ${cor}">${valor(s.resultado ? comSinal(s.resultado) : dinheiro(0))}</strong>
+        ${s.limite && !noLucro ? `<span class="limite-de">de ${valor(dinheiro(s.limite))}</span>` : ''}
+      </span>
       <span class="limite-texto">${textoDoLimite(s, risco, nome, dinheiro)}</span>
+      ${noLucro ? '' : `<div class="limite-trilho"><div class="limite-barra" style="width: ${(s.usado * 100).toFixed(1)}%"></div></div>`}
     </div>`;
 }
 

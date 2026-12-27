@@ -804,10 +804,6 @@ body:has(.modal-overlay.active) .badge-dot {
   color: var(--text-active);
 }
 
-.chart-header-right #summary-winrate {
-  color: var(--text-active);
-}
-
 /* Positive and Negative highlights in chart header */
 .pnl-positive {
   color: var(--texto-success) !important;
@@ -2450,7 +2446,7 @@ textarea:focus {
    reescreve className a cada render e apagaria qualquer ajuste feito em JS.
    ========================================================================== */
 body.valores-ocultos :is(.kpi-value, .table-pnl, .analise-tabela td, .limite-valor, .menu-conta-total, .operacao-resultado):is(.pnl-positive, .pnl-negative),
-body.valores-ocultos :is(#summary-pl, #dash-summary-pl, #dash-ind-drawdown) {
+body.valores-ocultos :is(#dash-summary-pl, #dash-ind-drawdown) {
   color: var(--text-secondary) !important;
 }
 
@@ -3383,9 +3379,9 @@ body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative)
 .painel-limites {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   margin-bottom: 16px;
-  padding: 16px 20px;
+  padding: 12px 20px;
   border: 1px solid var(--border-card);
   border-radius: var(--radius-lg);
 }
@@ -3395,19 +3391,14 @@ body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative)
   gap: 36px;
 }
 
+/* Uma linha: nome, resultado e, à direita, quantos stops cabem; a barra embaixo */
 .limite {
   flex: 1 1 0;
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.limite-topo {
-  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 7px 10px;
 }
 
 .limite-rotulo {
@@ -3433,8 +3424,13 @@ body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative)
   color: var(--text-secondary);
 }
 
+.limite-texto {
+  margin-left: auto;
+}
+
 .limite-trilho {
-  height: 6px;
+  flex: 0 0 100%;
+  height: 5px;
   border-radius: 3px;
   background-color: var(--surface-8);
   overflow: hidden;
@@ -3487,6 +3483,55 @@ body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative)
 body.light-theme .painel-limites.limite-atingido {
   --fundo-parada: #fff1f3;
   --texto-parada: #9f1239;
+}
+
+/* Sem largura para a linha única, o texto dos stops desce, sempre à esquerda */
+@media (max-width: 1320px) {
+  .limite-valores { margin-left: auto; }
+  .limite-texto { flex: 0 0 100%; margin: 0; }
+  .limite-trilho { order: 1; }
+}
+
+/* ==========================================================================
+   DIÁRIO COMPACTO: a primeira fileira de operações aparece sem rolar.
+   Só o Diário; o Dashboard fica com o gráfico alto.
+   ========================================================================== */
+#page-trading-journal {
+  --altura-grafico: 160px;
+}
+
+#page-trading-journal .page-header {
+  margin-bottom: 18px;
+}
+
+#page-trading-journal .page-title-area h1 {
+  margin-bottom: 0;
+}
+
+#page-trading-journal .kpi-grid {
+  margin-bottom: 16px;
+}
+
+#page-trading-journal .kpi-card {
+  padding: 14px 18px;
+}
+
+#page-trading-journal .kpi-title {
+  margin-bottom: 4px;
+}
+
+#page-trading-journal .card-chart-container {
+  padding: 14px 20px;
+  margin-bottom: 18px;
+}
+
+#page-trading-journal .chart-header {
+  margin-bottom: 8px;
+}
+
+#page-trading-journal .chart-header h3 {
+  margin: 0;
+  font-size: 0.92rem;
 }
 
 /* Formulário da operação: a linha sob Valor e Risco e a caixa de limite atingido */
@@ -3707,9 +3752,6 @@ body.light-theme .painel-limites.limite-atingido {
     margin: 0;
     font-size: 1.3rem;
   }
-  #page-trading-journal .page-title-area p {
-    display: none;
-  }
   .seletor-conta {
     order: 1;
     flex: 0 1 auto;
@@ -3724,6 +3766,7 @@ body.light-theme .painel-limites.limite-atingido {
     right: 0;
   }
   #page-trading-journal {
+    --altura-grafico: 150px;
     padding-bottom: 92px;
     /* Só opacidade: o translateY do fadeIn faria o botão fixo do pé da tela
        se posicionar pela seção, e ele sumiria até a animação acabar */
@@ -3777,6 +3820,16 @@ body.light-theme .painel-limites.limite-atingido {
 
   .card-chart-container {
     padding: 18px 16px;
+  }
+  #page-trading-journal .kpi-grid {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  #page-trading-journal .kpi-card {
+    padding: 11px 14px;
+  }
+  #page-trading-journal .card-chart-container {
+    padding: 12px 14px;
   }
   .chart-header-right {
     flex-grow: 1;
