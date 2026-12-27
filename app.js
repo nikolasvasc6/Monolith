@@ -55,7 +55,8 @@ import {
 import { initMenuCelular } from './js/ui/menu-celular.js';
 import { initContas, desenharContas, fecharContas } from './js/ui/contas.js';
 import { desenharPainelDeLimites, limiteAtingido } from './js/ui/painel-limites.js';
-import { limitesDaConta, stopPassaDoLimite } from './js/limites.js';
+import { initCalculadora, atualizarContaDaCalculadora } from './js/ui/calculadora.js';
+import { limitesDaConta, riscoPorOperacao, stopPassaDoLimite } from './js/limites.js';
 import { planilhaDeOperacoes } from './js/csv.js';
 import {
   estaOculto,
@@ -135,10 +136,7 @@ function cacheDOM() {
   DOM.pageSections      = document.querySelectorAll('.page-section');
   DOM.pageTradingJournal= document.getElementById('page-trading-journal');
   DOM.pagePlaceholder   = document.getElementById('page-placeholder');
-  DOM.pageForexCalc     = document.getElementById('page-forex-calc');
-  DOM.pageFuturesCalc   = document.getElementById('page-futures-calc');
-  DOM.pageB3Calc        = document.getElementById('page-b3-calc');
-  DOM.pageBtcCalc       = document.getElementById('page-btc-calc');
+  DOM.pageCalculadora   = document.getElementById('page-calculadora');
   DOM.pageTradingPlan   = document.getElementById('page-trading-plan');
   DOM.pageDashboard     = document.getElementById('page-dashboard');
   DOM.pageAnalise       = document.getElementById('page-analise-contexto');
@@ -764,6 +762,7 @@ function renderApp() {
 
   desenharContas();
   renderLimites();
+  atualizarContaDaCalculadora({ id: state.conta.id, nome: state.conta.name, risco: riscoPorOperacao(state.conta) });
   updateKPIs(blockTrades);
   desenharGraficoDoDiario();
   renderDashboard();
@@ -2669,10 +2668,7 @@ function setupEventListeners() {
     'dashboard':       DOM.pageDashboard,
     'analise-contexto':DOM.pageAnalise,
     'trading-journal': DOM.pageTradingJournal,
-    'forex-calc':      DOM.pageForexCalc,
-    'futures-calc':    DOM.pageFuturesCalc,
-    'b3-calc':         DOM.pageB3Calc,
-    'btc-calc':        DOM.pageBtcCalc,
+    'calculadora':     DOM.pageCalculadora,
     'trading-plan':    DOM.pageTradingPlan
   };
 
@@ -2863,8 +2859,7 @@ function setupEventListeners() {
     });
   }
 
-  // Calculadoras
-  setupCalculatorsListeners();
+  initCalculadora({ USD: formatCurrency, BRL: formatBRL });
 }
 
 // ==========================================================================
@@ -3109,220 +3104,17 @@ function alternarValoresOcultos() {
 }
 
 // ==========================================================================
-// CALCULADORAS (lógica preservada do original)
-// ==========================================================================
-function setupCalculatorsListeners() {
-  const fxBtn  = document.getElementById('btn-fx-calc');
-  const futBtn = document.getElementById('btn-fut-calc');
-  const b3Btn  = document.getElementById('btn-b3-calc');
-  const btcBtn = document.getElementById('btn-btc-calc');
-  if (fxBtn)  fxBtn.addEventListener('click',  calculateForex);
-  if (futBtn) futBtn.addEventListener('click', calculateFutures);
-  if (b3Btn)  b3Btn.addEventListener('click',  calculateB3);
-  if (btcBtn) btcBtn.addEventListener('click', calculateBTC);
-  const fxPair = document.getElementById('fx-pair');
-  if (fxPair) {
-    // O Chrome restaura a seleção do <select> no F5, então o modo precisa ser
-    // aplicado no boot e não só na troca.
-    applyForexAssetMode(fxPair.value);
-    fxPair.addEventListener('change', onForexPairChange);
-  }
-}
-
-// CFDs de índice negociados em lote fracionário: valor fixo em USD por pip, por lote.
-// No USTEC 1 pip = 0,1 ponto do índice (cotação com uma casa decimal) → $0,10 por lote.
-// Única fonte de verdade de "este ativo é índice, não par de moedas" — cálculo e UI consultam daqui.
-const INDEX_CFD_SPECS = { USTEC: { pipValue: 0.10 } };
-
-// Ativos da Calculadora Forex que não são par de moedas: a posição não se dimensiona em
-// lote padrão de moeda (100.000 unidades), então o painel não fala em "lote padrão".
-// O ouro entra aqui por ser dimensionado em onças, não em moeda.
-const FX_NON_CURRENCY_ASSETS = new Set(['XAUUSD']);
-
-function isForexNonCurrencyAsset(pair) {
-  return !!INDEX_CFD_SPECS[pair] || FX_NON_CURRENCY_ASSETS.has(pair);
-}
-
-/**
- * Valor do pip por lote padrão (100.000 unidades da moeda base), em USD, conta em USD:
- *   XXX/USD   → 0,0001 × 100.000 = $10 — não depende de câmbio nenhum
- *   USD/XXX   → (tamanho do pip × 100.000) ÷ cotação USD/XXX
- *   cross JPY → 1.000 JPY ÷ cotação **USD/JPY** (a cotação do próprio par não entra)
- *
- * Nos pares cuja moeda de cotação não é o dólar o valor depende do câmbio do dia, então
- * o número aqui é uma referência que **envelhece** — é o preço de manter a tela sem campo
- * de cotação, e o rodapé avisa que os valores são aproximados. Para atualizar: recalcule
- * pelas fórmulas acima com a cotação do dia e mova `FX_QUOTES_DATE` junto.
- *
- * Cotações de referência (BCE, 18/12/2026): USD/JPY 161,50 · USD/CHF 0,86818 · USD/CAD 1,4437.
- */
-const FX_QUOTES_DATE = '18/12/2026';
-const FX_PIP_VALUE_PER_LOT = {
-  EURUSD: 10,   GBPUSD: 10,    AUDUSD: 10,   NZDUSD: 10,
-  USDJPY: 6.19, USDCHF: 11.52, USDCAD: 6.93,
-  EURJPY: 6.19, GBPJPY: 6.19
-};
-
-function forexPipValuePerLot(pair) {
-  // CFD de índice (USTEC): valor do pip é fixo por lote, sem conversão de moeda
-  if (INDEX_CFD_SPECS[pair]) return INDEX_CFD_SPECS[pair].pipValue;
-  // XAUUSD: 1 lote = 100 oz e 1 pip = US$ 0,01 no preço → $1 por pip. Contrato conferido no
-  // MT5 da IC Markets em 2026-12-20; um stop de US$ 5 é digitado como 500 pips.
-  if (pair === 'XAUUSD') return 1;
-  // Par fora da tabela devolve null, e quem chama recusa calcular: chutar $10 faria a
-  // calculadora errar calada num par novo — foi assim que o preço fixo passou despercebido.
-  const pipValue = FX_PIP_VALUE_PER_LOT[pair];
-  return pipValue === undefined ? null : pipValue;
-}
-
-const FX_HELP_FOREX = `Fórmula: Lote = Risco USD ÷ (Stop em pips × Valor do pip por lote). Cálculo presume conta em USD. Posição arredondada para baixo (0,01 lote) para não ultrapassar o risco definido. Nos pares sem o dólar na cotação (iene, franco suíço e dólar canadense) o valor do pip usa o câmbio de referência de ${FX_QUOTES_DATE}. Valores aproximados baseados em padrão de mercado. Pode variar conforme corretora.`;
-const FX_HELP_INDEX = 'Fórmula: Lotes = Risco USD ÷ (Stop em pips × Valor do pip). No USTEC 1 pip = 0,1 ponto do índice. Cálculo presume conta em USD. Posição arredondada para baixo (0,01 lote) para não ultrapassar o risco definido. Valores aproximados baseados em padrão de mercado. Pode variar conforme corretora.';
-const FX_HELP_GOLD = 'Fórmula: Lotes = Risco USD ÷ (Stop em pips × Valor do pip). No ouro 1 pip = US$ 0,01 no preço (stop de US$ 5 = 500 pips) e 1 lote = 100 oz. Cálculo presume conta em USD. Posição arredondada para baixo (0,01 lote) para não ultrapassar o risco definido. Pode variar conforme corretora.';
-
-/**
- * Ajusta o painel Forex ao ativo selecionado. Fora de par de moedas (CFD de índice e
- * ouro), tira a menção a "lote padrão" — não existe lote padrão de 100.000 unidades
- * nesses ativos. O rodapé do índice e o do ouro dizem quanto vale 1 pip no preço.
- * O stop continua medido em pips em todos os ativos. Idempotente.
- */
-function applyForexAssetMode(pair) {
-  const isNonCurrency = isForexNonCurrencyAsset(pair);
-  const pipLabel = document.getElementById('fx-pipval-label');
-  const isGold = pair === 'XAUUSD';
-  if (pipLabel) {
-    pipLabel.textContent = isGold ? 'Valor por pip (1 lote de 100 oz)'
-      : isNonCurrency ? 'Valor por pip (1 lote)' : 'Valor por pip (1 lote padrão)';
-  }
-  const help = document.getElementById('fx-help');
-  if (help) help.textContent = isGold ? FX_HELP_GOLD : INDEX_CFD_SPECS[pair] ? FX_HELP_INDEX : FX_HELP_FOREX;
-}
-
-function onForexPairChange() {
-  const pair = document.getElementById('fx-pair').value;
-  applyForexAssetMode(pair);
-  const risk = parseFloat(document.getElementById('fx-risk').value);
-  const stop = parseFloat(document.getElementById('fx-stop-pips').value);
-  // Recalcula só com os campos já válidos: trocar de ativo não é tentativa de
-  // calcular, então nunca deve gerar toast de erro.
-  if (!isNaN(risk) && !isNaN(stop) && risk > 0 && stop > 0) calculateForex();
-}
-
-/**
- * Arredonda para baixo em passos inteiros (1 contrato, ou 0,01 lote com `passosPorUnidade`
- * 100). Os 12 dígitos significativos tiram o ruído da divisão em ponto flutuante: sem eles,
- * 29 ÷ 100 × 100 vira 28,999999999999996 e a posição perde um passo que o risco paga.
- */
-function arredondarPosicao(quantidade, passosPorUnidade = 1) {
-  return Math.floor(Number((quantidade * passosPorUnidade).toPrecision(12))) / passosPorUnidade;
-}
-
-function calculateForex() {
-  const riskAmount = parseFloat(document.getElementById('fx-risk').value);
-  const stopPips   = parseFloat(document.getElementById('fx-stop-pips').value);
-  const pair       = document.getElementById('fx-pair').value;
-  if (isNaN(riskAmount) || isNaN(stopPips) || stopPips <= 0 || riskAmount <= 0) {
-    toast('Preencha stop e risco corretamente (> 0).', 'error'); return;
-  }
-  const pipValuePerLot = forexPipValuePerLot(pair);
-  if (pipValuePerLot === null) {
-    toast('Este ativo ainda não tem valor de pip cadastrado.', 'error'); return;
-  }
-  // Arredonda para baixo no passo de micro lote (0,01) para não ultrapassar o risco definido
-  const preciseLot = riskAmount / (stopPips * pipValuePerLot);
-  const lotSize    = arredondarPosicao(preciseLot, 100);
-  const actualRisk = lotSize * stopPips * pipValuePerLot;
-  applyForexAssetMode(pair);
-  document.getElementById('fx-out-risk').textContent    = formatCurrency(riskAmount);
-  document.getElementById('fx-out-pipval').textContent  = formatCurrency(pipValuePerLot);
-  document.getElementById('fx-out-lots').textContent    = lotSize.toFixed(2);
-  document.getElementById('fx-out-actrisk').textContent = formatCurrency(actualRisk);
-  // Lote zerado: com esse stop, o risco definido não paga nem o lote mínimo
-  if (lotSize <= 0) toast('Risco insuficiente para 0,01 lote com esse stop.', 'error');
-}
-
-const FUTURES_SPECS = {
-  ES:{pointValue:50,tickSize:0.25}, NQ:{pointValue:20,tickSize:0.25},
-  YM:{pointValue:5,tickSize:1},     RTY:{pointValue:50,tickSize:0.10},
-  MES:{pointValue:5,tickSize:0.25}, MNQ:{pointValue:2,tickSize:0.25},
-  MYM:{pointValue:0.50,tickSize:1}, M2K:{pointValue:5,tickSize:0.10},
-  CL:{pointValue:1000,tickSize:0.01}, MCL:{pointValue:100,tickSize:0.01},
-  GC:{pointValue:100,tickSize:0.10},  MGC:{pointValue:10,tickSize:0.10},
-  SI:{pointValue:5000,tickSize:0.005}
-};
-
-function calculateFutures() {
-  const riskAmount = parseFloat(document.getElementById('fut-risk').value);
-  const stopPts    = parseFloat(document.getElementById('fut-stop').value);
-  const symbol     = document.getElementById('fut-symbol').value;
-  const spec = FUTURES_SPECS[symbol];
-  if (!spec || isNaN(riskAmount) || isNaN(stopPts) || stopPts <= 0 || riskAmount <= 0) {
-    toast('Preencha stop e risco corretamente (> 0).', 'error'); return;
-  }
-  const tickValue = spec.pointValue * spec.tickSize;
-  const lossPerContract = stopPts * spec.pointValue;
-  const contracts = arredondarPosicao(riskAmount / lossPerContract);
-  const actualRisk = contracts * lossPerContract;
-  document.getElementById('fut-out-risk').textContent      = formatCurrency(riskAmount);
-  document.getElementById('fut-out-pointval').textContent  = formatCurrency(spec.pointValue);
-  document.getElementById('fut-out-tickval').textContent   = formatCurrency(tickValue);
-  document.getElementById('fut-out-perctr').textContent    = formatCurrency(lossPerContract);
-  document.getElementById('fut-out-contracts').textContent = contracts;
-  document.getElementById('fut-out-actrisk').textContent   = formatCurrency(actualRisk);
-}
-
-const B3_SPECS = { WIN:{pointValue:0.20}, IND:{pointValue:1.00}, WDO:{pointValue:10.00}, DOL:{pointValue:50.00} };
-
-function formatBRL(value) {
-  const isNeg = value < 0;
-  const formatted = Math.abs(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return `${isNeg ? '- ' : ''}${formatted}`;
-}
-
-function calculateB3() {
-  const riskAmount = parseFloat(document.getElementById('b3-risk').value);
-  const stopPts    = parseFloat(document.getElementById('b3-stop').value);
-  const symbol     = document.getElementById('b3-symbol').value;
-  const spec = B3_SPECS[symbol];
-  if (!spec || isNaN(riskAmount) || isNaN(stopPts) || stopPts <= 0 || riskAmount <= 0) {
-    toast('Preencha stop e risco corretamente (> 0).', 'error'); return;
-  }
-  const lossPerContract = stopPts * spec.pointValue;
-  const contracts = arredondarPosicao(riskAmount / lossPerContract);
-  const actualRisk = contracts * lossPerContract;
-  document.getElementById('b3-out-risk').textContent      = formatBRL(riskAmount);
-  document.getElementById('b3-out-pointval').textContent  = formatBRL(spec.pointValue);
-  document.getElementById('b3-out-perctr').textContent    = formatBRL(lossPerContract);
-  document.getElementById('b3-out-contracts').textContent = contracts;
-  document.getElementById('b3-out-actrisk').textContent   = formatBRL(actualRisk);
-}
-
-const BTC_PIP_SPECS = { BTCUSD_1:{pipValue:1}, BTCUSD_10:{pipValue:10}, BTCUSD_100:{pipValue:100} };
-
-function calculateBTC() {
-  const broker  = document.getElementById('btc-broker').value;
-  const stopPips= parseFloat(document.getElementById('btc-stop-pips').value);
-  const riskUSD = parseFloat(document.getElementById('btc-risk-usd').value);
-  const spec = BTC_PIP_SPECS[broker];
-  if (!spec || isNaN(stopPips) || isNaN(riskUSD) || stopPips <= 0 || riskUSD <= 0) {
-    toast('Preencha stop e risco corretamente (> 0).', 'error'); return;
-  }
-  const lossPerLot = stopPips * spec.pipValue;
-  // Arredonda para baixo (0,01) para não ultrapassar o risco
-  const lots = arredondarPosicao(riskUSD / lossPerLot, 100);
-  const actualRisk = lots * lossPerLot;
-  document.getElementById('btc-out-risk').textContent    = formatCurrency(riskUSD);
-  document.getElementById('btc-out-pipval').textContent  = formatCurrency(spec.pipValue);
-  document.getElementById('btc-out-losslot').textContent = formatCurrency(lossPerLot);
-  document.getElementById('btc-out-size').textContent    = lots.toFixed(2);
-  document.getElementById('btc-out-actrisk').textContent = formatCurrency(actualRisk);
-}
-
-// ==========================================================================
 // HELPERS / UI UTILITIES
 // ==========================================================================
 function formatCurrency(value) {
   const isNeg = value < 0;
   const formatted = Math.abs(value).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${isNeg ? '- ' : ''}${formatted}`;
+}
+
+function formatBRL(value) {
+  const isNeg = value < 0;
+  const formatted = Math.abs(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return `${isNeg ? '- ' : ''}${formatted}`;
 }
 

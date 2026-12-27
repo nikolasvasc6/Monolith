@@ -99,14 +99,17 @@ são nomes velhos do mesmo app.
   combinação de DOIS fatores (ativo, direção, emoção, dia) com 5+ trades, pelo resultado somado.
   Mesmas regras dos KPIs (0x0 fora do win rate). Grupo com menos de 5 trades fica esmaecido.
   Expectativa em R só com trades que têm risco. Setup, horário e o mapa dia × hora saíram com os campos.
-- **Calculadoras** (Forex, Futuros CME, B3, BTC CFD) não persistem e **arredondam para baixo**,
-  sempre por `arredondarPosicao()` (`Math.floor` direto perde um passo por ruído de ponto flutuante).
-  Forex: XAU/USD (1 lote = 100 oz, 1 pip = US$ 0,01 → $1/lote; stop de US$ 5 = 500 pips) e
-  USTEC (1 pip = 0,1 ponto → $0,10/lote) registrados em `INDEX_CFD_SPECS` ou
-  `FX_NON_CURRENCY_ASSETS`. Painel de resultado só com risco máximo, valor do pip, lote e risco
-  estimado (**não reintroduzir** lotes mini/micro nem unidades). Valor do pip vem de
-  `FX_PIP_VALUE_PER_LOT`, com câmbio de referência datado em `FX_QUOTES_DATE` (revisar quando o
-  câmbio andar); par fora da tabela **recusa o cálculo**, nunca assume $10.
+- **Calculadora** (página única desde dez/2026; dados e conta em `js/calculadoras.js`, tela em
+  `js/ui/calculadora.js`): abas Forex, Futuros EUA, B3 e BTC CFD, um formulário e um painel. Calcula **a
+  cada tecla**, sem botão nem aviso flutuante; campo vazio mostra `—`, nunca o tamanho antigo. O risco em
+  US$ vem da conta aberta e vale para as três abas em dólar; o digitado fica até trocar de conta. A B3 é
+  em reais e nunca recebe o risco da conta. Nada persiste.
+  **Arredonda para baixo**, sempre por `arredondarPosicao()` (`Math.floor` direto perde um passo por
+  ruído de ponto flutuante). XAU/USD: 1 lote = 100 oz, 1 pip = US$ 0,01 → $1/lote (stop de US$ 5 = 500
+  pips). USTEC: 1 pip = 0,1 ponto → $0,10/lote. A dica embaixo do stop diz a unidade: não tirar. No Forex,
+  painel só com lote, risco estimado, risco máximo e valor do pip (**não reintroduzir** lotes mini/micro
+  nem unidades). Câmbio de referência datado em `FX_QUOTES_DATE` (revisar quando o câmbio andar); ativo
+  sem `valor` **não calcula**, nunca assume $10.
 - **Imagens:** bucket **privado** `trade-images`, `{user_id}/{uuid}.webp`; o trade guarda só os
   caminhos. Duas versões: `full` 1600px e `thumb` 900px (thumb mínima = largura do card × DPR).
   Exibição por URL assinada em lote, cache de 1 h. Upload só ao salvar. Excluir e "Resetar

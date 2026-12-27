@@ -21,7 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=icones-uteis-1">
+  <link rel="stylesheet" href="style.css?v=calculadora-unica-1">
   <link rel="stylesheet" href="auth.css?v=imagem-erros-1">
 </head>
 <body>
@@ -131,23 +131,8 @@
             </a>
           </li>
           <li>
-            <a href="#" class="nav-item" data-tab="forex-calc">
-              <span>Calculadora Forex</span>
-            </a>
-          </li>
-          <li>
-            <a href="#" class="nav-item" data-tab="futures-calc">
-              <span>Calculadora Futuros EUA</span>
-            </a>
-          </li>
-          <li>
-            <a href="#" class="nav-item" data-tab="b3-calc">
-              <span>Calculadora B3</span>
-            </a>
-          </li>
-          <li>
-            <a href="#" class="nav-item" data-tab="btc-calc">
-              <span>Calculadora BTC CFD</span>
+            <a href="#" class="nav-item" data-tab="calculadora">
+              <span>Calculadora</span>
             </a>
           </li>
           <li>
@@ -567,324 +552,60 @@
 
       </section>
 
-      <!-- ====== Calculadora Forex ====== -->
-      <section class="page-section" id="page-forex-calc">
+      <!-- ====== Calculadora (js/ui/calculadora.js) ====== -->
+      <section class="page-section" id="page-calculadora">
         <div class="page-header">
           <div class="page-title-area">
-            <h1>Calculadora Forex</h1>
-            <p>Dimensionamento de lote por risco e cálculo de pip value</p>
+            <h1>Calculadora</h1>
+            <p>Tamanho da posição pelo stop e pelo risco</p>
           </div>
         </div>
 
         <div class="calc-grid">
           <div class="calc-card calc-card-form">
-            <h3>Parâmetros da Operação</h3>
-            <p class="calc-card-subtitle">Preencha os dados da operação</p>
+            <div class="calc-abas" role="group" aria-label="Mercado">
+              <button type="button" class="calc-aba active" id="calc-aba-forex" aria-pressed="true">Forex</button>
+              <button type="button" class="calc-aba" id="calc-aba-futuros" aria-pressed="false">Futuros EUA</button>
+              <button type="button" class="calc-aba" id="calc-aba-b3" aria-pressed="false">B3</button>
+              <button type="button" class="calc-aba" id="calc-aba-btc" aria-pressed="false">BTC CFD</button>
+            </div>
 
+            <!-- autocomplete="off": no F5 o navegador devolveria o valor antigo por cima do risco da conta -->
             <div class="form-group">
-              <label for="fx-pair">Ativo</label>
+              <label for="calc-ativo" id="calc-ativo-rotulo">Ativo</label>
               <div class="campo-entrada">
-                <select id="fx-pair">
-                  <option value="EURUSD">EUR/USD</option>
-                  <option value="GBPUSD">GBP/USD</option>
-                  <option value="AUDUSD">AUD/USD</option>
-                  <option value="NZDUSD">NZD/USD</option>
-                  <option value="USDJPY">USD/JPY</option>
-                  <option value="USDCHF">USD/CHF</option>
-                  <option value="USDCAD">USD/CAD</option>
-                  <option value="EURJPY">EUR/JPY</option>
-                  <option value="GBPJPY">GBP/JPY</option>
-                  <option value="XAUUSD">XAU/USD (Ouro)</option>
-                  <option value="USTEC">USTEC (Nasdaq 100 CFD)</option>
-                </select>
+                <select id="calc-ativo" autocomplete="off"></select>
               </div>
             </div>
 
             <div class="form-row">
               <div class="form-group">
-                <label for="fx-stop-pips">Stop Loss (em pips)</label>
+                <label for="calc-stop" id="calc-stop-rotulo">Stop (em pips)</label>
                 <div class="campo-entrada">
-                  <input type="number" id="fx-stop-pips" placeholder="Ex: 20" value="20" step="0.1" min="0">
+                  <input type="number" id="calc-stop" step="any" min="0" inputmode="decimal" autocomplete="off" aria-describedby="calc-stop-dica">
                 </div>
+                <p class="calc-dica" id="calc-stop-dica"></p>
               </div>
               <div class="form-group">
-                <label for="fx-risk">Risco em USD</label>
+                <label for="calc-risco" id="calc-risco-rotulo">Risco em US$</label>
                 <div class="campo-entrada">
-                  <input type="number" id="fx-risk" placeholder="Ex: 100" value="100.00" step="0.01" min="0">
+                  <input type="number" id="calc-risco" step="any" min="0" inputmode="decimal" autocomplete="off" aria-describedby="calc-risco-origem">
                 </div>
+                <p class="calc-dica" id="calc-risco-origem"></p>
+                <button type="button" class="calc-usar-risco" id="calc-usar-risco" hidden>Usar o risco da conta</button>
               </div>
             </div>
-
-            <button class="btn-primary btn-calc" id="btn-fx-calc">
-              Calcular Tamanho de Posição
-            </button>
           </div>
 
           <div class="calc-card calc-card-result">
-            <h3>Resultado</h3>
-            <div class="calc-result-row">
-              <span>Risco máximo (em USD)</span>
-              <strong id="fx-out-risk">$ 0.00</strong>
-            </div>
-            <div class="calc-result-row">
-              <span id="fx-pipval-label">Valor por pip (1 lote padrão)</span>
-              <strong id="fx-out-pipval">$ 0.00</strong>
-            </div>
-            <div class="calc-result-row highlight">
-              <span>Tamanho do lote</span>
-              <strong id="fx-out-lots">0.00</strong>
-            </div>
-            <div class="calc-result-row">
-              <span>Risco estimado</span>
-              <strong id="fx-out-actrisk">$ 0.00</strong>
-            </div>
-            <small class="calc-help" id="fx-help">Fórmula: Lote = Risco USD ÷ (Stop em pips × Valor do pip por lote). Cálculo presume conta em USD. Posição arredondada para baixo (0,01 lote) para não ultrapassar o risco definido. Valores aproximados baseados em padrão de mercado. Pode variar conforme corretora.</small>
-          </div>
-        </div>
-      </section>
-
-      <!-- ====== Calculadora Futuros EUA ====== -->
-      <section class="page-section" id="page-futures-calc">
-        <div class="page-header">
-          <div class="page-title-area">
-            <h1>Calculadora Futuros EUA</h1>
-            <p>Mini e Micro contratos do CME (índices, energia e metais)</p>
-          </div>
-        </div>
-
-        <div class="calc-grid">
-          <div class="calc-card calc-card-form">
-            <h3>Parâmetros</h3>
-            <p class="calc-card-subtitle">Preencha os dados da operação</p>
-
-            <div class="form-group">
-              <label for="fut-symbol">Contrato</label>
-              <div class="campo-entrada">
-                <select id="fut-symbol">
-                  <optgroup label="Índices E-mini">
-                    <option value="ES">ES — E-mini S&amp;P 500 ($50/ponto)</option>
-                    <option value="NQ">NQ — E-mini Nasdaq 100 ($20/ponto)</option>
-                    <option value="YM">YM — E-mini Dow Jones ($5/ponto)</option>
-                    <option value="RTY">RTY — E-mini Russell 2000 ($50/ponto)</option>
-                  </optgroup>
-                  <optgroup label="Índices Micro">
-                    <option value="MES">MES — Micro S&amp;P 500 ($5/ponto)</option>
-                    <option value="MNQ">MNQ — Micro Nasdaq ($2/ponto)</option>
-                    <option value="MYM">MYM — Micro Dow ($0,50/ponto)</option>
-                    <option value="M2K">M2K — Micro Russell ($5/ponto)</option>
-                  </optgroup>
-                  <optgroup label="Energia">
-                    <option value="CL">CL — Crude Oil ($1000/ponto)</option>
-                    <option value="MCL">MCL — Micro Crude Oil ($100/ponto)</option>
-                  </optgroup>
-                  <optgroup label="Metais">
-                    <option value="GC">GC — Gold ($100/ponto)</option>
-                    <option value="MGC">MGC — Micro Gold ($10/ponto)</option>
-                    <option value="SI">SI — Silver ($5000/ponto)</option>
-                  </optgroup>
-                </select>
-              </div>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label for="fut-stop">Stop Loss (em pontos)</label>
-                <div class="campo-entrada">
-                  <input type="number" id="fut-stop" placeholder="Ex: 5" value="5" step="0.01" min="0">
-                </div>
-              </div>
-              <div class="form-group">
-                <label for="fut-risk">Risco em USD</label>
-                <div class="campo-entrada">
-                  <input type="number" id="fut-risk" placeholder="Ex: 250" value="250.00" step="0.01" min="0">
-                </div>
-              </div>
-            </div>
-
-            <input type="hidden" id="fut-account" value="0">
-
-            <button class="btn-primary btn-calc" id="btn-fut-calc">
-              Calcular Nº de Contratos
-            </button>
-          </div>
-
-          <div class="calc-card calc-card-result">
-            <h3>Resultado</h3>
-            <div class="calc-result-row">
-              <span>Risco máximo (USD)</span>
-              <strong id="fut-out-risk">$ 0.00</strong>
-            </div>
-            <div class="calc-result-row">
-              <span>Valor por ponto (1 contrato)</span>
-              <strong id="fut-out-pointval">$ 0.00</strong>
-            </div>
-            <div class="calc-result-row">
-              <span>Valor por tick</span>
-              <strong id="fut-out-tickval">$ 0.00</strong>
-            </div>
-            <div class="calc-result-row">
-              <span>Perda por contrato no stop</span>
-              <strong id="fut-out-perctr">$ 0.00</strong>
-            </div>
-            <div class="calc-result-row highlight">
-              <span>Nº de contratos recomendado</span>
-              <strong id="fut-out-contracts">0</strong>
-            </div>
-            <div class="calc-result-row">
-              <span>Risco estimado</span>
-              <strong id="fut-out-actrisk">$ 0.00</strong>
-            </div>
-            <small class="calc-help">Fórmula: Contratos = ⌊Risco USD ÷ (Stop em pontos × Valor do ponto)⌋. Arredonda para baixo para não ultrapassar o risco definido. Valores aproximados baseados em padrão de mercado. Pode variar conforme corretora.</small>
-          </div>
-        </div>
-      </section>
-
-      <!-- ====== Calculadora B3 ====== -->
-      <section class="page-section" id="page-b3-calc">
-        <div class="page-header">
-          <div class="page-title-area">
-            <h1>Calculadora B3</h1>
-            <p>Mini-contratos e contratos cheios da B3 (Índice e Dólar)</p>
-          </div>
-        </div>
-
-        <div class="calc-grid">
-          <div class="calc-card calc-card-form">
-            <h3>Parâmetros</h3>
-            <p class="calc-card-subtitle">Preencha os dados da operação</p>
-
-            <div class="form-group">
-              <label for="b3-symbol">Contrato</label>
-              <div class="campo-entrada">
-                <select id="b3-symbol">
-                  <optgroup label="Índice Bovespa">
-                    <option value="WIN">WIN — Mini-Índice (R$ 0,20/ponto)</option>
-                    <option value="IND">IND — Índice Cheio (R$ 1,00/ponto)</option>
-                  </optgroup>
-                  <optgroup label="Dólar Futuro">
-                    <option value="WDO">WDO — Mini-Dólar (R$ 10,00/ponto)</option>
-                    <option value="DOL">DOL — Dólar Cheio (R$ 50,00/ponto)</option>
-                  </optgroup>
-                </select>
-              </div>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label for="b3-stop">Stop Loss (em pontos)</label>
-                <div class="campo-entrada">
-                  <input type="number" id="b3-stop" placeholder="Ex: 150" value="150" step="1" min="0">
-                </div>
-              </div>
-              <div class="form-group">
-                <label for="b3-risk">Risco em R$</label>
-                <div class="campo-entrada">
-                  <input type="number" id="b3-risk" placeholder="Ex: 200" value="200.00" step="0.01" min="0">
-                </div>
-              </div>
-            </div>
-
-            <input type="hidden" id="b3-account" value="0">
-
-            <button class="btn-primary btn-calc" id="btn-b3-calc">
-              Calcular Nº de Contratos
-            </button>
-          </div>
-
-          <div class="calc-card calc-card-result">
-            <h3>Resultado</h3>
-            <div class="calc-result-row">
-              <span>Risco máximo (R$)</span>
-              <strong id="b3-out-risk">R$ 0,00</strong>
-            </div>
-            <div class="calc-result-row">
-              <span>Valor por ponto (1 contrato)</span>
-              <strong id="b3-out-pointval">R$ 0,00</strong>
-            </div>
-            <div class="calc-result-row">
-              <span>Perda por contrato no stop</span>
-              <strong id="b3-out-perctr">R$ 0,00</strong>
-            </div>
-            <div class="calc-result-row highlight">
-              <span>Nº de contratos recomendado</span>
-              <strong id="b3-out-contracts">0</strong>
-            </div>
-            <div class="calc-result-row">
-              <span>Risco estimado</span>
-              <strong id="b3-out-actrisk">R$ 0,00</strong>
-            </div>
-            <small class="calc-help">Mini-Índice (WIN): cada ponto vale R$ 0,20. Mini-Dólar (WDO): cada ponto vale R$ 10,00. Contratos arredondados para baixo para não ultrapassar o risco definido. Valores aproximados baseados em padrão de mercado. Pode variar conforme corretora.</small>
-          </div>
-        </div>
-      </section>
-
-      <!-- ====== Calculadora BTC CFD ====== -->
-      <section class="page-section" id="page-btc-calc">
-        <div class="page-header">
-          <div class="page-title-area">
-            <h1>Calculadora BTC CFD</h1>
-            <p>Defina tamanho de posição com base no stop e no risco em dólares</p>
-          </div>
-        </div>
-
-        <div class="calc-grid">
-          <div class="calc-card calc-card-form">
-            <h3>Parâmetros de entrada</h3>
-            <p class="calc-card-subtitle">Preencha os dados da operação</p>
-
-            <div class="form-group">
-              <label for="btc-broker">Ativo / Broker</label>
-              <div class="campo-entrada">
-                <select id="btc-broker">
-                  <option value="BTCUSD_1">BTCUSD CFD (pip = $1)</option>
-                  <option value="BTCUSD_10">BTCUSD CFD (pip = $10)</option>
-                  <option value="BTCUSD_100">BTCUSD CFD (pip = $100)</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="btc-stop-pips">Stop em pips/pontos</label>
-              <div class="campo-entrada">
-                <input type="number" id="btc-stop-pips" placeholder="100" value="100" step="1" min="0">
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="btc-risk-usd">Risco em USD</label>
-              <div class="campo-entrada">
-                <input type="number" id="btc-risk-usd" placeholder="100.00" value="100.00" step="0.01" min="0">
-              </div>
-            </div>
-
-            <button class="btn-primary btn-calc" id="btn-btc-calc">
-              Calcular posição
-            </button>
-          </div>
-
-          <div class="calc-card calc-card-result">
-            <h3>Resultado</h3>
-            <div class="calc-result-row">
-              <span>Risco máximo (USD)</span>
-              <strong id="btc-out-risk">$ 0.00</strong>
-            </div>
-            <div class="calc-result-row">
-              <span>Valor do pip</span>
-              <strong id="btc-out-pipval">$ 0.00</strong>
-            </div>
-            <div class="calc-result-row">
-              <span>Perda por lote no stop</span>
-              <strong id="btc-out-losslot">$ 0.00</strong>
-            </div>
-            <div class="calc-result-row highlight">
-              <span>Tamanho da posição (lotes)</span>
-              <strong id="btc-out-size">0.00</strong>
-            </div>
-            <div class="calc-result-row">
-              <span>Risco estimado</span>
-              <strong id="btc-out-actrisk">$ 0.00</strong>
-            </div>
-            <small class="calc-help">Fórmula: Lotes = Risco USD ÷ (Stop em pips × Valor do pip). Posição arredondada para baixo (0,01 lote) para não ultrapassar o risco definido. Valores aproximados baseados em padrão de mercado. Pode variar conforme corretora.</small>
+            <h2 class="calc-tamanho-rotulo" id="calc-tamanho-rotulo">Tamanho do lote</h2>
+            <p class="calc-tamanho" role="status"><strong id="calc-tamanho">—</strong> <span id="calc-unidade"></span></p>
+            <p class="calc-aviso" id="calc-aviso" role="status"></p>
+            <div id="calc-linhas"></div>
+            <details class="calc-formula">
+              <summary>Como é calculado</summary>
+              <p id="calc-formula"></p>
+            </details>
           </div>
         </div>
       </section>
@@ -1207,6 +928,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=icones-uteis-1"></script>
+  <script type="module" src="./app.js?v=calculadora-unica-1"></script>
 </body>
 </html>

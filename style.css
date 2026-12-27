@@ -1771,7 +1771,7 @@ body.light-theme .rr-calculado {
 
 @media (max-width: 1100px) {
   .calc-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
 }
@@ -1820,15 +1820,9 @@ body.light-theme .rr-calculado {
 
 .calc-card-form .form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0): o texto que não quebra não pode alargar o cartão além da tela */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
-}
-
-@media (max-width: 600px) {
-  .calc-card-form .form-row {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
 }
 
 /* Labels e o container de Toggle */
@@ -1937,16 +1931,6 @@ body.light-theme .campo-entrada select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
-/* Botão de Calcular */
-.btn-calc {
-  width: 100%;
-  margin-top: 10px;
-  justify-content: center;
-  padding: 14px;
-  font-size: 0.95rem;
-  letter-spacing: 0.2px;
-}
-
 /* ==========================================================================
    PAINEL EM DEGRADÊ (visual de "painel", compartilhado)
    ==========================================================================
@@ -2004,44 +1988,40 @@ body.light-theme .campo-entrada select {
   opacity: 0.7;
 }
 
-/* Área do Resultado Principal (Highlight) - Transformada em Banner */
-.calc-result-row.highlight {
-  background-color: var(--bg-card);
-  background-image: linear-gradient(rgba(37, 99, 235, 0.1), rgba(37, 99, 235, 0));
-  border: 1px solid var(--color-primary-border);
-  border-radius: var(--radius-md);
-  padding: 20px;
-  margin: 10px 0 20px 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  box-shadow: inset 0 0 15px rgba(37, 99, 235, 0.05);
-}
-
-.calc-result-row.highlight span {
-  color: var(--text-secondary);
+/* Tamanho da posição: a resposta da página, primeiro e maior que tudo */
+.calc-tamanho-rotulo {
+  margin: 0;
+  font-size: 0.88rem;
   font-weight: 600;
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-bottom: 8px;
+  color: var(--text-secondary);
 }
 
-.calc-result-row.highlight strong {
-  color: #fff; /* Texto claro no escuro */
-  font-size: 2.2rem; /* Fonte Grande */
+.calc-tamanho {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 1rem;
+}
+
+.calc-tamanho strong {
+  font-size: 3rem;
   font-weight: 800;
-  letter-spacing: -1px;
-  font-family: var(--font-primary);
-  text-shadow: 0 2px 10px var(--color-primary-glow);
+  line-height: 1.1;
+  letter-spacing: -1.5px;
+  color: var(--text-active);
+  overflow-wrap: anywhere;
 }
 
-/* Ajuste para o valor principal no tema claro */
-body.light-theme .calc-result-row.highlight strong {
-  color: var(--color-primary);
-  text-shadow: none;
+.calc-tamanho span {
+  margin-left: 4px;
+}
+
+.calc-aviso {
+  /* A linha existe sempre: sem ela, o painel pularia enquanto se digita */
+  min-height: 1.4em;
+  margin: 6px 0 10px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--texto-aviso);
 }
 
 /* Outras Linhas de Resultado */
@@ -2049,13 +2029,14 @@ body.light-theme .calc-result-row.highlight strong {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 14px 8px;
+  gap: 12px;
+  padding: 12px 8px;
   border-bottom: 1px solid var(--border-light);
   font-size: 0.9rem;
   transition: background-color var(--transition-fast);
 }
 
-.calc-result-row:not(.highlight):hover {
+.calc-result-row:hover {
   background-color: var(--surface-2);
   border-radius: var(--radius-sm);
 }
@@ -2077,18 +2058,73 @@ body.light-theme .calc-result-row.highlight strong {
   font-variant-numeric: tabular-nums; /* Números alinhados */
 }
 
-/* Texto de Ajuda/Fórmula */
-.calc-help {
-  display: block;
-  margin-top: 20px;
-  padding: 15px;
-  background-color: var(--surface-2);
-  border-radius: var(--radius-sm);
+.calc-formula {
+  margin-top: 12px;
+  padding: 0 8px;
   color: var(--text-muted);
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   line-height: 1.6;
-  border-left: 3px solid var(--surface-5);
 }
+
+.calc-formula summary {
+  padding: 10px 0;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+/* Abas de mercado, com o mesmo desenho das abas da Análise */
+.calc-card-form .calc-abas {
+  margin: -14px -14px 24px;
+}
+
+/* No celular o cartão aperta para o resultado caber na primeira tela */
+@media (max-width: 600px) {
+  .calc-grid {
+    gap: 12px;
+  }
+  .calc-card-form,
+  .calc-card-result {
+    padding: 18px 16px;
+  }
+  .calc-card-form .calc-abas {
+    margin: -10px -16px 16px;
+    padding: 0 6px;
+  }
+  .calc-card-form .calc-aba {
+    padding: 10px;
+  }
+  .calc-card-form .form-row {
+    gap: 12px;
+  }
+}
+
+.calc-card-form > .form-row .form-group {
+  margin-bottom: 0;
+}
+
+/* Linha embaixo do stop (quanto vale 1 pip) e do risco (de onde veio) */
+.calc-dica {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.calc-dica:empty { display: none; }
+
+.calc-usar-risco {
+  padding: 8px 0;
+  border: none;
+  background: none;
+  color: var(--texto-link);
+  font-family: var(--font-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.calc-usar-risco:hover { text-decoration: underline; }
 
 /* ==========================================================================
    COMPONENTES ADICIONAIS
@@ -2510,10 +2546,6 @@ body.light-theme {
 /* Pequenos ajustes finos que dependem de regra adicional (não só var) */
 body.light-theme .nav-item.active {
   color: #ffffff;
-}
-
-body.light-theme .calc-result-row.highlight strong {
-  color: #1d4ed8;
 }
 
 body.light-theme .modal-overlay {
@@ -3084,7 +3116,8 @@ body.light-theme .analise-filtro select {
   margin-bottom: 40px;
 }
 
-.analise-abas {
+.analise-abas,
+.calc-abas {
   display: flex;
   gap: 4px;
   overflow-x: auto;
@@ -3092,7 +3125,8 @@ body.light-theme .analise-filtro select {
   border-bottom: 1px solid var(--border-color);
 }
 
-.analise-aba {
+.analise-aba,
+.calc-aba {
   padding: 10px 14px;
   border: none;
   border-bottom: 2px solid transparent;
@@ -3105,11 +3139,13 @@ body.light-theme .analise-filtro select {
   margin-bottom: -1px;
 }
 
-.analise-aba:hover {
+.analise-aba:hover,
+.calc-aba:hover {
   color: var(--text-active);
 }
 
-.analise-aba.active {
+.analise-aba.active,
+.calc-aba.active {
   color: var(--text-active);
   font-weight: 700;
   border-bottom-color: var(--color-primary);
@@ -3616,6 +3652,9 @@ body.light-theme .painel-limites.limite-atingido {
   .btn-add-imagem,
   .chip-emocao,
   .analise-aba,
+  .calc-aba,
+  .calc-usar-risco,
+  .calc-formula summary,
   .analise-filtro select,
   .sidebar-menu-toggle,
   .sidebar-menu-item {
@@ -3632,7 +3671,8 @@ body.light-theme .painel-limites.limite-atingido {
   .analise-col-barra {
     min-width: 80px;
   }
-  .analise-aba {
+  .analise-aba,
+  .calc-aba {
     flex-shrink: 0;
     white-space: nowrap;
   }
