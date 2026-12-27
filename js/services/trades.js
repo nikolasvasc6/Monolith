@@ -23,18 +23,18 @@ const TABLE = 'trades';
 const TIPOS_VALIDOS = new Set(['take', 'stop', 'zero']);
 
 /**
- * Busca TODOS os trades do usuário autenticado, agrupados por block_index.
- * Retorna o mesmo formato usado pelo app legado:
- *   { "1": [trade,...], "2": [trade,...] }
+ * Busca TODOS os trades do usuário autenticado, agrupados por conta e, dentro
+ * dela, por block_index:
+ *   { "<id da conta>": { "1": [trade,...], "2": [trade,...] } }
+ * Conta sem operação não aparece aqui: quem sabe dela é o accounts.js.
  */
-export async function fetchAllTradesByBlock(userId) {
-  const blocks = { '1': [] };
+export async function fetchTradesByAccount(userId) {
+  const contas = {};
   for (const row of await buscarTodasAsLinhas(userId)) {
-    const key = String(row.block_index);
-    if (!blocks[key]) blocks[key] = [];
-    blocks[key].push(rowToTrade(row));
+    const blocks = (contas[row.account_id] ??= { '1': [] });
+    (blocks[String(row.block_index)] ??= []).push(rowToTrade(row));
   }
-  return blocks;
+  return contas;
 }
 
 /**
@@ -70,9 +70,10 @@ async function buscarTodasAsLinhas(userId) {
   return [...linhas.values()];
 }
 
-export async function insertTrade(userId, { blockIndex, position, asset, type, pnl, date, notes, images, riskReward, entryTime, setup, emotion, followedPlan, direction, riskUsd }) {
+export async function insertTrade(userId, { accountId, blockIndex, position, asset, type, pnl, date, notes, images, riskReward, entryTime, setup, emotion, followedPlan, direction, riskUsd }) {
   const payload = {
     user_id:     userId,
+    account_id:  accountId,
     block_index: blockIndex,
     position,
     asset,
@@ -140,7 +141,7 @@ export async function updateTrade(tradeId, { asset, type, pnl, date, notes, bloc
 /**
  * Corrige bloco/posição de operações (usado pela autocura e pela renumeração
  * após excluir). Atualiza uma a uma, na ordem recebida — com o índice único
- * (user_id, block_index, position) no banco, a ordem crescente garante que
+ * (account_id, block_index, position) no banco, a ordem crescente garante que
  * cada update entra numa posição já livre.
  */
 export async function updateTradePlacements(changes) {
@@ -162,7 +163,7 @@ export async function deleteTrade(tradeId) {
 }
 
 /**
- * Apaga TODOS os trades do usuário (usado pelo "Resetar Dados").
+ * Apaga TODOS os trades do usuário, de todas as contas (usado pelo "Resetar Dados").
  */
 export async function deleteAllTrades(userId) {
   const { error } = await supabase
@@ -173,19 +174,22 @@ export async function deleteAllTrades(userId) {
 }
 
 /**
- * Importa em lote (usado pelo "Importar Dados").
- * Recebe a estrutura legada { blocks: { "1": [...] } }.
- * `blockOffset` desloca os blocos do arquivo para depois dos blocos já
- * usados na conta — importar nunca grava por cima de posições existentes.
+ * Importa em lote (usado pelo "Importar backup"): uma entrada por conta,
+ * { accountId, blocks: { "1": [...] }, blockOffset }. O deslocamento põe os
+ * blocos do arquivo depois dos já usados na conta — importar nunca grava por
+ * cima de posições existentes. Vai tudo num insert só: ou entra tudo, ou nada.
  */
-export async function bulkImportTrades(userId, blocks, blockOffset = 0) {
+export async function bulkImportTrades(userId, entradas) {
   const rows = [];
-  for (const [blockIdx, list] of Object.entries(blocks || {})) {
+  const listas = entradas.flatMap(({ accountId, blocks, blockOffset }) =>
+    Object.entries(blocks || {}).map(([blockIdx, list]) => ({ accountId, blockOffset, blockIdx, list })));
+  for (const { accountId, blockOffset, blockIdx, list } of listas) {
     list.forEach((t, position) => {
       // Tipo desconhecido (arquivo antigo ou adulterado) cai em take, como sempre
       const tipo = TIPOS_VALIDOS.has(t.type) ? t.type : 'take';
       rows.push({
         user_id:     userId,
+        account_id:  accountId,
         block_index: Number(blockIdx) + blockOffset,
         position,
         asset:       String(t.asset || '').toUpperCase().slice(0, 64),
@@ -239,7 +243,7 @@ export function unsubscribeRealtime(channel) {
 
 // ---------- helpers ----------
 /**
- * 23505 = índice único (user_id, block_index, position): a tela estava
+ * 23505 = índice único (account_id, block_index, position): a tela estava
  * defasada e a posição já tem dono. `posicaoOcupada` deixa o app recarregar e
  * tentar na posição certa.
  */

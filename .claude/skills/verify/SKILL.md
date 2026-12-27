@@ -35,7 +35,8 @@ page.on('request', req => {
    `.page-section.active`.
 6. Toasts: observar `#toast-container` via `waitForFunction` no `textContent`.
 7. Conferir o "banco": `JSON.parse(localStorage.getItem('__stub_db__'))` no
-   `page.evaluate` (tabelas: `trades`, `user_preferences`, `trading_plans`).
+   `page.evaluate` (tabelas: `accounts`, `trades`, `user_preferences`, `trading_plans`; sem
+   `accounts`, o stub cria a "Conta principal" e põe nela as operações).
 8. Export (download de `data:` URI): CDP
    `Browser.setDownloadBehavior {behavior:'allow', downloadPath}`, clicar
    `#btn-export-data` e ler o `.json` baixado.

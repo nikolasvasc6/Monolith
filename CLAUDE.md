@@ -22,14 +22,18 @@ são nomes velhos do mesmo app.
 - **`trades`:** `id`, `user_id`, `block_index` (≥1), `position` (0–34), `asset`, `type`
   (`take`/`stop`/`zero`), `pnl numeric(18,2)`, `trade_date`, `notes`, `images` (jsonb, até 10),
   `risk_reward numeric(6,2)` **nullable** (só o lado do retorno para risco 1: `3` = 3:1; nulo =
-  não informado, nunca zero). Índice único `(user_id, block_index, position)` garante 35 por bloco.
+  não informado, nunca zero). Índice único `(account_id, block_index, position)` garante 35 por bloco.
   `direction` (`compra`/`venda`) e `risk_usd numeric(18,2)` (> 0), nullable: as antigas não têm.
   **Contexto** (dez/2026, todos nullable): `entry_time time` e `setup text` (só em operações antigas,
   o formulário não os grava mais), `emotion` (`calmo`/`confiante`/`ansioso`/
   `impaciente`/`medo`/`recuperar`/`cansado`), `followed_plan` (`sim`/`parcial`/`nao`). Listas e
   normalização em `js/contexto.js`, espelhando as constraints do schema.
-- **`user_preferences`:** `user_id`, `active_block_index`, `theme`. Linha criada por trigger
-  no cadastro (`handle_new_user`); `updated_at` automático.
+- **`accounts`** (dez/2026): `name`, `account_size`, `max_drawdown_pct`, `daily_stop`, `weekly_stop`,
+  `risk_per_trade` (%), `active_block_index`. `trades.account_id` é obrigatório e a posição é única por
+  **conta** e bloco. Trigger põe na primeira conta a operação que chega sem ela. As colunas de limite
+  de `trading_plans` e o `active_block_index` de `user_preferences` ficaram no banco sem uso.
+- **`user_preferences`:** `user_id`, `active_account_id` (nulo = a primeira), `theme`. Linha criada no
+  cadastro junto com a "Conta principal" (`handle_new_user`); `updated_at` automático.
 - **RLS:** cada usuário só vê os próprios dados. Realtime nas duas tabelas; `trades` com
   `replica identity full`, sem o qual a exclusão filtrada por usuário não chega aos outros aparelhos.
 - **snake_case no banco ↔ camelCase no app** via `rowToTrade()`: campo novo ou renomeado
@@ -61,9 +65,20 @@ são nomes velhos do mesmo app.
   como nas mesas proprietárias: o ponto mais baixo do acumulado abaixo do início (0), na ordem
   bloco/posição (`computeMaxDrawdown`). **Não** é a queda desde o topo (trailing; foi a 1ª versão
   e o Nikolas recusou). Valor negativo em vermelho, `$0.00` neutro, nunca verde. Só o do
-  Dashboard tem linha de indicador: "Faltam $X do limite de $Y", com limite = tamanho da conta ×
-  % do Plano Operacional (`account_size`, `max_drawdown_pct` em `trading_plans`). Com 5 colunas o ícone do KPI fica
+  Dashboard tem linha de indicador: "Faltam $X do limite de $Y", com limite = tamanho ×
+  % da conta aberta. Com 5 colunas o ícone do KPI fica
   **em cima** do texto (`.kpi-grid .kpi-card`): lado a lado o rótulo e o valor quebravam.
+- **Contas** (`js/ui/contas.js`; spec em `docs/superpowers/specs/`): cada uma tem operações, blocos
+  (a partir do 1), KPIs, gráfico, drawdown e limites próprios. `state.blocks` e `state.activeBlockIndex`
+  são **leitura da conta aberta**; quem grava ou espera um `await` usa `state.blocosPorConta[contaId]`,
+  com o id retratado antes. Relê-se tudo junto por `relerDiario`/`aplicarDiario`. Não há como apagar conta.
+- **Limites de perda** (`js/limites.js`, `js/ui/painel-limites.js`): soma **líquida** da conta inteira no
+  dia e na semana (segunda a domingo), pela data local; fechar bloco não zera. O app **avisa e nunca
+  impede de salvar**. Aviso do formulário, nesta ordem: risco acima do seu, stop que passa do limite na
+  data digitada (só operação nova), seu risco. `conferirViradaDoDia` zera com a tela aberta.
+- **Exportar:** CSV é da conta aberta (`;`, vírgula, BOM, texto que o Excel leria como fórmula é
+  neutralizado). O backup JSON leva todas as contas; importar casa pelo **nome**, cria a que falta e
+  nunca muda limite de conta que existe. Backup antigo (`blocks` na raiz) entra na conta aberta.
 - **Formulário de operação** (enxuto, dez/2026; spec em `docs/superpowers/specs/`): ativo, data, direção,
   resultado, valor, risco, print; plano, emoção e observações opcionais. O Nikolas pediu poucos campos:
   **não reintroduzir** setup, horário, preços nem R:R digitado. Operação nova traz ativo e risco da
@@ -75,7 +90,7 @@ são nomes velhos do mesmo app.
   calculado entra na máscara de valores.
 - **Print:** Ctrl+V e arrastar valem no formulário inteiro; texto que traz imagem junto (Word, Excel)
   colado num campo continua texto.
-- **Rascunho** (`js/services/rascunho.js`): só de operação nova, no `localStorage`, um por usuário,
+- **Rascunho** (`js/services/rascunho.js`): só de operação nova, no `localStorage`, um por conta,
   gravado a cada mudança. Some ao salvar, descartar ou sair pelo botão; sessão que expira não o apaga.
   Os prints dele vivem só na memória. Fechar pelo usuário é `fecharPeloUsuario()` (a edição pergunta
   antes de perder mudanças); `closeTradeModal()` fecha sem perguntar.
@@ -150,5 +165,5 @@ são nomes velhos do mesmo app.
 ## Segurança
 
 - `anon key` pública pode ir ao GitHub; `service_role` **nunca** no frontend.
-- "Resetar Dados" apaga tudo do usuário na nuvem (confirmação dupla, digitar `DELETAR`):
+- "Resetar Dados" apaga as operações de **todas** as contas; contas e limites ficam (confirmação dupla, digitar `DELETAR`):
   cuidado ao mexer nesse fluxo.

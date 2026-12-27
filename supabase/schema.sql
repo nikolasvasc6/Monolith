@@ -40,13 +40,9 @@ create index if not exists trades_user_block_pos_idx
 create index if not exists trades_user_created_idx
   on public.trades (user_id, created_at);
 
--- Invariante do diário: posição única dentro de cada bloco por usuário.
--- Sem isso, um estado defasado (outra aba/dispositivo com o realtime caído)
--- consegue gravar uma 36ª operação no mesmo bloco. Se a criação falhar por
--- duplicatas antigas, abra o app uma vez (a autocura reflui os blocos) e
--- reexecute este arquivo.
-create unique index if not exists trades_user_block_pos_uniq
-  on public.trades (user_id, block_index, position);
+-- O índice único de posição (invariante do diário: 35 por bloco, sem repetir) nasce
+-- na seção 13, por conta. Aqui ele era por usuário, e recriá-lo falharia em quem já
+-- tem duas contas com o mesmo bloco.
 
 -- ----------------------------------------------------------------------------
 -- 3. Trigger: atualizar updated_at automaticamente
@@ -371,3 +367,150 @@ alter table public.trades add constraint trades_direction_valida
 alter table public.trades drop constraint if exists trades_risk_usd_valido;
 alter table public.trades add constraint trades_risk_usd_valido
   check (risk_usd is null or risk_usd > 0);
+
+-- ----------------------------------------------------------------------------
+-- 13. Contas separadas e limites de perda (dez/2026)
+--     Cada conta tem operações, blocos e limites próprios. As operações e os
+--     limites que já existem vão para a primeira conta ("Conta principal"), sem
+--     mudar de bloco nem de posição. Rodar ANTES de publicar o app que as usa.
+--     Tudo numa transação: se algo falhar, nada muda.
+--     Sem Realtime, como o plano: o app relê as contas junto com as operações.
+-- ----------------------------------------------------------------------------
+begin;
+
+create table if not exists public.accounts (
+  id                 uuid primary key default gen_random_uuid(),
+  user_id            uuid not null references auth.users(id) on delete cascade,
+  name               text not null check (char_length(btrim(name)) between 1 and 40),
+  account_size       numeric(18,2) check (account_size > 0),
+  max_drawdown_pct   numeric(6,2)  check (max_drawdown_pct > 0 and max_drawdown_pct <= 100),
+  daily_stop         numeric(18,2) check (daily_stop > 0),
+  weekly_stop        numeric(18,2) check (weekly_stop > 0),
+  risk_per_trade     numeric(8,3)  check (risk_per_trade > 0 and risk_per_trade <= 100),
+  active_block_index integer not null default 1 check (active_block_index >= 1),
+  created_at         timestamptz not null default now(),
+  updated_at         timestamptz not null default now(),
+  -- Alvo da chave de trades: garante que a conta é do mesmo dono da operação
+  constraint accounts_id_dono unique (id, user_id)
+);
+
+create index if not exists accounts_user_idx on public.accounts (user_id, created_at);
+
+drop trigger if exists accounts_set_updated_at on public.accounts;
+create trigger accounts_set_updated_at
+  before update on public.accounts
+  for each row execute function public.set_updated_at();
+
+grant select, insert, update, delete on public.accounts to authenticated;
+alter table public.accounts enable row level security;
+
+drop policy if exists "accounts_select_own" on public.accounts;
+drop policy if exists "accounts_insert_own" on public.accounts;
+drop policy if exists "accounts_update_own" on public.accounts;
+drop policy if exists "accounts_delete_own" on public.accounts;
+
+create policy "accounts_select_own"
+  on public.accounts for select
+  using (auth.uid() = user_id);
+
+create policy "accounts_insert_own"
+  on public.accounts for insert
+  with check (auth.uid() = user_id);
+
+create policy "accounts_update_own"
+  on public.accounts for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+create policy "accounts_delete_own"
+  on public.accounts for delete
+  using (auth.uid() = user_id);
+
+-- Primeira conta de quem ainda não tem nenhuma, com os limites que estavam no
+-- Plano Operacional. Valor zerado ou fora da faixa vira "não informado".
+insert into public.accounts
+  (user_id, name, account_size, max_drawdown_pct, daily_stop, weekly_stop, risk_per_trade, active_block_index)
+select
+  u.id,
+  'Conta principal',
+  case when p.account_size > 0 then p.account_size end,
+  case when p.max_drawdown_pct > 0 and p.max_drawdown_pct <= 100 then p.max_drawdown_pct end,
+  case when p.daily_stop > 0 then p.daily_stop end,
+  case when p.weekly_stop > 0 then p.weekly_stop end,
+  case when p.risk_per_trade > 0 and p.risk_per_trade <= 100 then p.risk_per_trade end,
+  coalesce(f.active_block_index, 1)
+from auth.users u
+left join public.trading_plans    p on p.user_id = u.id
+left join public.user_preferences f on f.user_id = u.id
+where not exists (select 1 from public.accounts a where a.user_id = u.id);
+
+alter table public.trades add column if not exists account_id uuid;
+
+-- Quem grava sem dizer a conta (app antigo ainda aberto) cai na primeira
+create or replace function public.trades_conta_padrao()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.account_id is null then
+    select a.id into new.account_id
+    from public.accounts a
+    where a.user_id = new.user_id
+    order by a.created_at, a.id
+    limit 1;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trades_preenche_conta on public.trades;
+create trigger trades_preenche_conta
+  before insert on public.trades
+  for each row execute function public.trades_conta_padrao();
+
+update public.trades t
+set account_id = (
+  select a.id from public.accounts a
+  where a.user_id = t.user_id
+  order by a.created_at, a.id
+  limit 1
+)
+where t.account_id is null;
+
+alter table public.trades alter column account_id set not null;
+
+-- Sem cascade: apagar uma conta com operações é recusado, em vez de levá-las junto
+alter table public.trades drop constraint if exists trades_conta_do_dono;
+alter table public.trades add constraint trades_conta_do_dono
+  foreign key (account_id, user_id) references public.accounts (id, user_id);
+
+-- Invariante do diário: posição única dentro de cada bloco de cada conta. Sem isso,
+-- um estado defasado (outra aba ou aparelho com o Realtime caído) grava uma 36ª
+-- operação no mesmo bloco.
+create unique index if not exists trades_account_block_pos_uniq
+  on public.trades (account_id, block_index, position);
+drop index if exists public.trades_user_block_pos_uniq;
+
+-- Conta aberta, para abrir na mesma em qualquer aparelho. Nula = a primeira.
+alter table public.user_preferences
+  add column if not exists active_account_id uuid references public.accounts(id) on delete set null;
+
+-- Usuário novo já nasce com uma conta (substitui a versão da seção 4)
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.user_preferences (user_id)
+  values (new.id)
+  on conflict (user_id) do nothing;
+  insert into public.accounts (user_id, name)
+  values (new.id, 'Conta principal');
+  return new;
+end;
+$$;
+
+commit;

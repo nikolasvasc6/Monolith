@@ -9,13 +9,19 @@ const DB_KEY = '__stub_db__';
 function loadDB() {
   try {
     const raw = localStorage.getItem(DB_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) return comContas(JSON.parse(raw));
   } catch (_) {}
-  return {
+  return comContas({
     trades: [],
     user_preferences: [{ user_id: USER.id, active_block_index: 1, theme: 'dark' }],
     trading_plans: []
-  };
+  });
+}
+// Como a seção 13 do schema: sempre há uma conta, e operação sem conta cai nela
+function comContas(db) {
+  if (!db.accounts?.length) db.accounts = [{ id: 'stub-conta-1', user_id: USER.id, name: 'Conta principal', active_block_index: 1, created_at: '2026-01-01T00:00:00Z' }];
+  db.trades.forEach(t => { t.account_id ??= db.accounts[0].id; });
+  return db;
 }
 function saveDB(db) { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
 

@@ -57,11 +57,11 @@ async function ambiente(instante) {
   await app.evaluate();
   const campos = ['modalTitle', 'tradeIdInput', 'tradeSlotInput', 'tradeDate',
     'tradeAsset', 'tradeType', 'tradePnL', 'tradeNotes', 'tradeRisk', 'tradeDirection', 'btnDeleteTrade', 'tradeModal',
-    'btnCancelModal', 'btnDescartarRascunho', 'avisoRascunho', 'tradeR', 'tradeRDetalhe', 'resumoLeitura', 'btnLeitura', 'modalBody'];
+    'btnCancelModal', 'btnDescartarRascunho', 'avisoRascunho', 'tradeR', 'tradeRDetalhe', 'avisoLimite', 'avisoRisco', 'resumoLeitura', 'btnLeitura', 'modalBody'];
   for (const nome of campos) {
     app.namespace.DOM[nome] = {
       value: '', dataset: {}, style: {}, disabled: false,
-      classList: { add() {}, toggle() {} }, setAttribute() {}, focus() {}
+      classList: { add() {}, toggle() {} }, setAttribute() {}, focus() {}, querySelectorAll: () => []
     };
   }
   // Grupos de botões, aqui sem botões (só o estado importa)
@@ -98,10 +98,10 @@ test('editar preserva a data registrada, mesmo diferente de hoje', async () => {
 
 test('importação usa data local só quando o arquivo não informa data', async () => {
   const { trades, gravadas } = await ambiente('2026-09-05T22:00:00-03:00');
-  await trades.bulkImportTrades('usuario-sintetico', { '1': [
+  await trades.bulkImportTrades('usuario-sintetico', [{ accountId: 'conta-1', blockOffset: 0, blocks: { '1': [
     { asset: 'EURUSD', type: 'take', pnl: 100 },
     { asset: 'EURUSD', type: 'stop', pnl: -50, date: '2026-08-01' }
-  ] });
+  ] } }]);
   assert.equal(gravadas[0].trade_date, '2026-09-05');
   assert.equal(gravadas[1].trade_date, '2026-08-01');
   assert.equal(gravadas[0].pnl, 100);
@@ -118,24 +118,24 @@ test('editar operação antiga não inventa direção nem risco', async () => {
 test('importação leva direção e risco e descarta valores inválidos', async () => {
   const { trades, gravadas } = await ambiente('2026-09-05T22:00:00-03:00');
   const op = { asset: 'USTEC', type: 'take', pnl: 375, date: '2026-08-01' };
-  await trades.bulkImportTrades('usuario-sintetico', { '1': [
+  await trades.bulkImportTrades('usuario-sintetico', [{ accountId: 'conta-1', blockOffset: 0, blocks: { '1': [
     { ...op, direction: 'venda', riskUsd: 125 },
     { ...op, direction: 'long', riskUsd: -5 },
     { ...op, riskUsd: 0.004 },
     op
-  ] });
+  ] } }]);
   assert.deepEqual(gravadas.map((g) => [g.direction, g.risk_usd]), [['venda', 125], [null, null], [null, null], [null, null]]);
 });
 
 test('importação leva o contexto e descarta valores fora da lista', async () => {
   const { trades, gravadas } = await ambiente('2026-09-05T22:00:00-03:00');
-  await trades.bulkImportTrades('usuario-sintetico', { '1': [
+  await trades.bulkImportTrades('usuario-sintetico', [{ accountId: 'conta-1', blockOffset: 0, blocks: { '1': [
     { asset: 'EURUSD', type: 'take', pnl: 100, date: '2026-08-01',
       entryTime: '09:42', setup: '  Pullback ', emotion: 'ansioso', followedPlan: 'parcial' },
     { asset: 'EURUSD', type: 'stop', pnl: -50, date: '2026-08-01',
       entryTime: '25:00', setup: '', emotion: 'eufórico', followedPlan: 'talvez' },
     { asset: 'EURUSD', type: 'stop', pnl: -50, date: '2026-08-01' }
-  ] });
+  ] } }]);
   assert.deepEqual(
     [gravadas[0].entry_time, gravadas[0].setup, gravadas[0].emotion, gravadas[0].followed_plan],
     ['09:42', 'Pullback', 'ansioso', 'parcial']);

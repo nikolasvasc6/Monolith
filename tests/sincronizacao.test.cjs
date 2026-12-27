@@ -21,7 +21,7 @@ test('completar um bloco mantém o bloco novo aberto depois do eco do Realtime',
 test('recarregar com o bloco novo ainda vazio abre nele, não no bloco 1', async () => {
   const x = await abrirApp({ trades: operacoes(70), blocoAtivo: 3 });
   assert.equal(x.app.estado().activeBlockIndex, 3);
-  assert.equal(x.banco.user_preferences[0].active_block_index, 3);
+  assert.equal(x.banco.accounts[0].active_block_index, 3);
 });
 
 test('bloco ativo que não existe mais cai no último bloco', async () => {

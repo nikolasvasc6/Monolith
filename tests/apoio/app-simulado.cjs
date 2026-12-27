@@ -7,6 +7,7 @@ const vm = require('node:vm');
 
 const raiz = path.resolve(__dirname, '..', '..');
 const USUARIO = 'usuario-ficticio';
+const CONTA = 'conta-1'; // a primeira, onde caem as operações sem conta (como no trigger do banco)
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Espera a condição valer (até 3 s), em vez de apostar num tempo fixo. */
@@ -74,20 +75,24 @@ function operacoes(n) {
   return Array.from({ length: n }, (_, i) => ({ id: `t${i}`, block_index: Math.floor(i / 35) + 1, position: i % 35 }));
 }
 
-async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlano = false, teto = 1000,
+async function abrirApp({ trades = [], blocoAtivo = 1, contas = [{}], contaAberta = null, plano = null, falhaNoPlano = false, teto = 1000,
   agora = null, endereco = '', semSessao = false, semStorage = false } = {}) {
   const linha = (t, i) => ({
-    id: `x${i}`, user_id: USUARIO, block_index: 1, position: i, asset: 'EURUSD', type: 'take', pnl: 1,
+    id: `x${i}`, user_id: USUARIO, account_id: CONTA, block_index: 1, position: i, asset: 'EURUSD', type: 'take', pnl: 1,
     trade_date: '2026-12-10', notes: null, images: [], created_at: String(i).padStart(6, '0'), ...t
   });
   const banco = {
     trades: trades.map(linha),
-    user_preferences: [{ user_id: USUARIO, active_block_index: blocoAtivo, theme: 'dark' }],
+    accounts: contas.map((c, i) => ({
+      id: `conta-${i + 1}`, user_id: USUARIO, name: i ? `Conta ${i + 1}` : 'Conta principal', account_size: null, max_drawdown_pct: null,
+      daily_stop: null, weekly_stop: null, risk_per_trade: null, active_block_index: i ? 1 : blocoAtivo, ...c
+    })),
+    user_preferences: [{ user_id: USUARIO, active_account_id: contaAberta, theme: 'dark' }],
     trading_plans: plano ? [{ user_id: USUARIO, ...plano }] : []
   };
   const ctl = { banco, falhaNoPlano, falhaNaLeitura: false, sessaoMorta: false, realtimeVivo: true,
     emVoo: 0, leituras: 0, confirmacoes: [], responder: () => true, avisos: [],
-    semRede: false, senhasTrocadas: [], guardado: new Map() };
+    semRede: false, agora, intervalos: [], senhasTrocadas: [], guardado: new Map() };
   let seq = 0;
   let ouvinteRealtime = null;
   let statusRealtime = null;
@@ -112,8 +117,8 @@ async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlan
       const bate = (r) => this.filtros.every(([c, v]) => r[c] === v);
       const linhas = banco[this.tabela];
       const ehTrades = this.tabela === 'trades';
-      const ocupada = (z, menos) => linhas.some((x) => x !== menos && x.block_index === z.block_index && x.position === z.position);
-      const duplicada = () => erro('duplicate key value violates unique constraint "trades_user_block_pos_uniq"', '23505');
+      const ocupada = (z, menos) => linhas.some((x) => x !== menos && x.account_id === z.account_id && x.block_index === z.block_index && x.position === z.position);
+      const duplicada = () => erro('duplicate key value violates unique constraint "trades_account_block_pos_uniq"', '23505');
       let saida = [];
       let count = null;
       // Como o fetch do navegador sem internet: o SDK devolve a mensagem crua em inglês
@@ -121,7 +126,7 @@ async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlan
       if (this.op === 'select') {
         if (this.tabela === 'trading_plans' && ctl.falhaNoPlano) return erro('Failed to fetch');
         if (ehTrades && ctl.falhaNaLeitura) return erro('Failed to fetch');
-        saida = ehTrades && ctl.sessaoMorta ? [] : linhas.filter(bate);
+        saida = (ehTrades || this.tabela === 'accounts') && ctl.sessaoMorta ? [] : linhas.filter(bate);
         if (ehTrades) {
           ctl.leituras++;
           saida.sort((a, b) => a.block_index - b.block_index || a.position - b.position);
@@ -130,7 +135,8 @@ async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlan
           saida = saida.slice(de, Math.min(a + 1, de + teto));
         }
       } else if (this.op === 'insert') {
-        saida = [].concat(this.p).map((p) => ({ id: `n${++seq}`, created_at: `z${seq}`, ...p }));
+        if (ctl.sessaoMorta) return erro('new row violates row-level security policy', '42501');
+        saida = [].concat(this.p).map((p) => ({ id: `n${++seq}`, created_at: `z${seq}`, ...(ehTrades && { account_id: CONTA }), ...p }));
         if (ehTrades && saida.some((r) => ocupada(r))) return duplicada();
         linhas.push(...saida);
       } else if (this.op === 'update') {
@@ -199,10 +205,10 @@ async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlan
   documento.getElementById('analise-periodo').value = 'tudo';
   documento.getElementById('trade-modal').dentro = new Set(DENTRO_DO_MODAL.map((id) => documento.getElementById(id)));
 
-  // Relógio parado em `agora`, quando o teste pede: o fuso é o do processo (TZ)
+  // Relógio parado em `agora` (o teste pode adiantá-lo por ctl.agora), quando o teste pede: o fuso é o do processo (TZ)
   class Relogio extends Date {
-    constructor(...a) { super(...(a.length ? a : [agora ?? Date.now()])); }
-    static now() { return agora === null ? Date.now() : new Date(agora).getTime(); }
+    constructor(...a) { super(...(a.length ? a : [ctl.agora ?? Date.now()])); }
+    static now() { return ctl.agora === null ? Date.now() : new Date(ctl.agora).getTime(); }
   }
   const local = { hash: endereco, origin: 'http://localhost', pathname: '/' };
   janela.location = local;
@@ -213,14 +219,17 @@ async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlan
     localStorage: Object.fromEntries(Object.entries({
       getItem: (k) => ctl.guardado.get(k) ?? null,
       setItem: (k, v) => { ctl.guardado.set(k, String(v)); },
-      removeItem: (k) => { ctl.guardado.delete(k); }
-    }).map(([nome, fn]) => [nome, (...a) => { if (semStorage) throw new Error('SecurityError'); return fn(...a); }])),
+      removeItem: (k) => { ctl.guardado.delete(k); },
+      key: (i) => [...ctl.guardado.keys()][i] ?? null
+    }).map(([nome, fn]) => [nome, (...a) => { if (semStorage) throw new Error('SecurityError'); return fn(...a); }]).concat([['length', 999]])),
     URL: { createObjectURL: (f) => `blob:${f.name}`, revokeObjectURL() {} },
     lucide: { createIcons() {} }, Chart: class { destroy() {} },
     getComputedStyle: () => ({ getPropertyValue: () => '' }),
+    prompt: () => 'DELETAR',
     confirm: (m) => { ctl.confirmacoes.push(m); return ctl.responder(m); },
     // Os avisos somem com setTimeout de 3 s: unref para o teste não ficar esperando
     setTimeout: (...a) => { const t = setTimeout(...a); t.unref(); return t; }, clearTimeout,
+    setInterval: (fn) => { ctl.intervalos.push(fn); return ctl.intervalos.length; },
     FileReader: class { readAsText(f) { ctl.importacao = this.onload({ target: { result: f } }); } }
   });
   const modulos = new Map();
@@ -233,7 +242,7 @@ async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlan
     } else {
       let fonte = fs.readFileSync(arquivo, 'utf8');
       if (path.basename(arquivo) === 'app.js') {
-        fonte += '\nexport { DOM, openTradeModal, handleSaveTrade, handleSavePlan, handleDeleteTrade };'
+        fonte += '\nexport { DOM, openTradeModal, handleSaveTrade, handleSavePlan, handleDeleteTrade, trocarConta, exportarCSV, exportData, resetApp };'
                + '\nexport const estado = () => state;';
       }
       m = new vm.SourceTextModule(fonte, { context: contexto, identifier: arquivo });

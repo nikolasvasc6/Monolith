@@ -21,7 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=borda-resultado-1">
+  <link rel="stylesheet" href="style.css?v=contas-e-limites-1">
   <link rel="stylesheet" href="auth.css?v=imagem-erros-1">
 </head>
 <body>
@@ -179,11 +179,14 @@
         </button>
         <div class="sidebar-menu" id="sidebar-menu">
           <div class="sidebar-menu-inner">
-            <button id="btn-export-data" class="sidebar-menu-item" title="Exportar backup dos dados">
-              <i data-lucide="download"></i> Exportar Dados
+            <button id="btn-export-csv" class="sidebar-menu-item" title="Planilha das operações da conta aberta">
+              <i data-lucide="sheet"></i> Exportar CSV
             </button>
-            <button id="btn-import-data" class="sidebar-menu-item" title="Importar backup dos dados">
-              <i data-lucide="upload"></i> Importar Dados
+            <button id="btn-export-data" class="sidebar-menu-item" title="Backup de todas as contas">
+              <i data-lucide="download"></i> Exportar backup
+            </button>
+            <button id="btn-import-data" class="sidebar-menu-item" title="Importar um backup">
+              <i data-lucide="upload"></i> Importar backup
             </button>
             <input type="file" id="file-import-input" accept=".json" style="display: none;">
             <button id="btn-reset-app" class="sidebar-menu-item sidebar-menu-item-danger" title="Limpar todos os dados">
@@ -248,7 +251,7 @@
         <div class="page-header">
           <div class="page-title-area">
             <h1>Dashboard</h1>
-            <p>Visão geral da sua conta</p>
+            <p id="dash-subtitulo">Visão geral da sua conta</p>
           </div>
           <div class="page-header-actions">
             <button id="btn-ocultar-valores-dash" class="btn-ocultar-valores" title="Ocultar valores" aria-label="Ocultar valores">
@@ -439,6 +442,18 @@
             <h1>Diário de Trading</h1>
             <p>Acompanhe suas operações e resultados</p>
           </div>
+          <!-- Conta aberta: vale para o Diário, o Dashboard e a Análise (js/ui/contas.js) -->
+          <div class="seletor-conta" id="seletor-conta">
+            <button type="button" class="btn-conta" id="btn-conta" aria-expanded="false" aria-controls="menu-contas" title="Trocar de conta">
+              <span id="conta-aberta-nome">Conta</span>
+              <i data-lucide="chevron-down"></i>
+            </button>
+            <div class="menu-contas" id="menu-contas" hidden>
+              <div id="menu-contas-lista"></div>
+              <button type="button" class="menu-contas-acao" id="btn-editar-conta">Editar limites desta conta</button>
+              <button type="button" class="menu-contas-acao menu-contas-nova" id="btn-nova-conta">Nova conta</button>
+            </div>
+          </div>
           <div class="page-header-actions">
             <button id="btn-ocultar-valores" class="btn-ocultar-valores" title="Ocultar valores" aria-label="Ocultar valores">
               <i data-lucide="eye-off"></i>
@@ -448,6 +463,12 @@
             </button>
           </div>
         </div>
+
+        <!-- Limites de perda da conta aberta (js/ui/painel-limites.js) -->
+        <section class="painel-limites" id="painel-limites" aria-label="Limites de perda">
+          <div class="limites-parada" id="limites-parada" role="status"></div>
+          <div class="limites-barras" id="limites-barras"></div>
+        </section>
 
         <!-- Cards de Estatísticas (KPIs) -->
         <div class="kpi-grid">
@@ -555,7 +576,7 @@
             <button class="btn-nav" id="btn-prev-block" title="Bloco Anterior">
               <i data-lucide="chevron-left"></i>
             </button>
-            <span class="block-label" id="block-info-display">Bloco 1 de 1 (Ciclo 1)</span>
+            <span class="block-label" id="block-info-display">Bloco 1 de 1</span>
             <button class="btn-nav" id="btn-next-block" title="Próximo Bloco">
               <i data-lucide="chevron-right"></i>
             </button>
@@ -933,7 +954,7 @@
         <div class="page-header">
           <div class="page-title-area">
             <h1>Plano Operacional</h1>
-            <p>Defina e acompanhe suas regras, limites de risco e setups para manter a disciplina.</p>
+            <p>Defina suas regras e setups para manter a disciplina.</p>
           </div>
         </div>
 
@@ -972,36 +993,6 @@
               <input type="checkbox" id="plan-committed">
               <span>Estou ciente e comprometido em seguir meu plano operacional rigorosamente.</span>
             </label>
-          </div>
-
-          <div class="calc-card plan-card">
-            <h3><i data-lucide="target"></i> Gestão de Risco</h3>
-            <div class="plan-row-2">
-              <div class="form-group">
-                <label for="plan-daily-stop">Stop diário ($)</label>
-                <input type="number" id="plan-daily-stop" step="0.01" min="0" placeholder="Ex: 100">
-              </div>
-              <div class="form-group">
-                <label for="plan-weekly-stop">Stop semanal ($)</label>
-                <input type="number" id="plan-weekly-stop" step="0.01" min="0" placeholder="Ex: 300">
-              </div>
-              <div class="form-group">
-                <label for="plan-risk-per-trade">Risco por trade (%)</label>
-                <input type="number" id="plan-risk-per-trade" step="0.01" min="0" placeholder="Ex: 1">
-              </div>
-              <div class="form-group">
-                <label for="plan-max-daily-risk">Risco máximo diário (%)</label>
-                <input type="number" id="plan-max-daily-risk" step="0.01" min="0" placeholder="Ex: 3">
-              </div>
-              <div class="form-group">
-                <label for="plan-account-size">Tamanho da conta ($)</label>
-                <input type="number" id="plan-account-size" step="0.01" min="0" placeholder="Ex: 50000">
-              </div>
-              <div class="form-group">
-                <label for="plan-max-drawdown-pct">Drawdown máximo da conta (%)</label>
-                <input type="number" id="plan-max-drawdown-pct" step="0.01" min="0" max="100" placeholder="Ex: 10">
-              </div>
-            </div>
           </div>
 
           <div class="calc-card plan-card">
@@ -1088,6 +1079,7 @@
         <input type="hidden" id="trade-type">
 
         <div class="modal-body" id="modal-body">
+          <p class="aviso-limite" id="aviso-limite" role="status"></p>
           <div class="modal-campos">
             <div class="modal-dupla">
               <div class="form-group">
@@ -1128,6 +1120,8 @@
                 </div>
               </div>
             </div>
+
+            <p class="aviso-risco" id="aviso-risco" role="status"></p>
 
             <div class="rr-calculado" aria-live="polite">
               <span class="rr-rotulo">Risco/retorno</span>
@@ -1188,6 +1182,73 @@
     </div>
   </div>
 
+  <!-- Conta: criar ou editar nome e limites (js/ui/contas.js) -->
+  <div class="modal-overlay" id="conta-modal">
+    <div class="modal-card modal-conta" role="dialog" aria-modal="true" aria-labelledby="conta-titulo">
+      <div class="modal-header">
+        <h3 id="conta-titulo">Limites da conta</h3>
+        <button type="button" class="btn-close-modal" id="btn-fechar-conta" aria-label="Fechar">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="conta-form" novalidate>
+        <div class="modal-campos">
+          <div class="form-group">
+            <label for="conta-nome">Nome da conta</label>
+            <div class="input-with-icon">
+              <input type="text" id="conta-nome" maxlength="40" placeholder="Ex.: Mesa 50K" autocomplete="off">
+            </div>
+          </div>
+          <div class="modal-dupla">
+            <div class="form-group">
+              <label for="conta-tamanho">Tamanho (US$)</label>
+              <div class="input-with-icon">
+                <input type="number" inputmode="decimal" step="any" min="0" id="conta-tamanho" placeholder="Ex.: 50000">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="conta-drawdown">Drawdown máximo (%)</label>
+              <div class="input-with-icon">
+                <input type="number" inputmode="decimal" step="any" min="0" id="conta-drawdown" placeholder="Ex.: 10">
+              </div>
+            </div>
+          </div>
+          <div class="modal-dupla">
+            <div class="form-group">
+              <label for="conta-stop-diario">Stop diário (US$)</label>
+              <div class="input-with-icon">
+                <input type="number" inputmode="decimal" step="any" min="0" id="conta-stop-diario" placeholder="Ex.: 250">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="conta-stop-semanal">Stop semanal (US$)</label>
+              <div class="input-with-icon">
+                <input type="number" inputmode="decimal" step="any" min="0" id="conta-stop-semanal" placeholder="Ex.: 500">
+              </div>
+            </div>
+          </div>
+          <div class="modal-dupla">
+            <div class="form-group">
+              <label for="conta-risco">Risco por operação (%)</label>
+              <div class="input-with-icon">
+                <input type="number" inputmode="decimal" step="any" min="0" id="conta-risco" placeholder="Ex.: 0,25">
+              </div>
+            </div>
+            <span class="conta-risco-usd" id="conta-risco-usd" aria-live="polite"></span>
+          </div>
+          <p class="conta-ajuda">Só o nome é obrigatório. Limite em branco não avisa nada.</p>
+        </div>
+        <div class="modal-actions">
+          <span class="conta-erro" id="conta-erro" role="alert"></span>
+          <div class="modal-actions-right">
+            <button type="button" class="btn-secondary" id="btn-cancelar-conta">Cancelar</button>
+            <button type="submit" class="btn-primary" id="btn-salvar-conta">Salvar conta</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Lightbox (visualização das imagens da operação) -->
   <div class="lightbox-overlay" id="lightbox" role="dialog" aria-modal="true" aria-label="Imagens da operação">
     <button type="button" class="lightbox-fechar" id="lightbox-close" title="Fechar (Esc)" aria-label="Fechar">
@@ -1206,6 +1267,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=registro-enxuto-1"></script>
+  <script type="module" src="./app.js?v=contas-e-limites-1"></script>
 </body>
 </html>

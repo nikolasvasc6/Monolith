@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { abrirApp } = require('./apoio/app-simulado.cjs');
 
-const CHAVE = 'monolith:rascunho:usuario-ficticio';
+const CHAVE = 'monolith:rascunho:usuario-ficticio:conta-1';
 const print = (name = 'image.png', type = 'image/png') => ({ name, type, size: 10 });
 
 /** Digita como a pessoa: muda o valor e dispara o `input` que borbulha até o formulário. */

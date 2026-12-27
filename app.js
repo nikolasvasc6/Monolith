@@ -12,7 +12,7 @@ import { onAuthChange, getSession, signOut, refreshSession, abriuPeloLinkDeRecup
 import { dataLocalISO } from './js/data-local.js';
 import { initAuthUI, showAuthScreen, hideAuthScreen, onAuthenticated, onSenhaTrocada, mostrarTelaNovaSenha, mostrarErroNoLogin } from './js/ui/auth-ui.js';
 import {
-  fetchAllTradesByBlock,
+  fetchTradesByAccount,
   insertTrade,
   updateTrade,
   updateTradePlacements,
@@ -26,6 +26,13 @@ import {
   fetchPreferences,
   updatePreferences
 } from './js/services/preferences.js';
+import {
+  fetchAccounts,
+  createAccount,
+  updateAccount,
+  resetActiveBlocks,
+  CAMPOS_DE_LIMITE
+} from './js/services/accounts.js';
 import {
   fetchPlan,
   savePlan
@@ -46,6 +53,10 @@ import {
   lightboxTratouEsc
 } from './js/ui/lightbox.js';
 import { initMenuCelular } from './js/ui/menu-celular.js';
+import { initContas, desenharContas, fecharContas } from './js/ui/contas.js';
+import { desenharPainelDeLimites, limiteAtingido } from './js/ui/painel-limites.js';
+import { limitesDaConta, stopPassaDoLimite } from './js/limites.js';
+import { planilhaDeOperacoes } from './js/csv.js';
 import {
   estaOculto,
   inicializarOcultacao,
@@ -63,7 +74,8 @@ import {
 import {
   lerRascunho,
   guardarRascunho,
-  apagarRascunho
+  apagarRascunho,
+  apagarRascunhosDoUsuario
 } from './js/services/rascunho.js';
 
 // ==========================================================================
@@ -71,15 +83,36 @@ import {
 // ==========================================================================
 const TRADES_PER_BLOCK = 35;
 
-const DEFAULT_STATE = {
-  activeBlockIndex: 1,
-  blocks: { '1': [] },
-  userEmail: '',
-  theme: 'dark',
-  plan: null
-};
+/** Nome da primeira conta, igual ao que o schema cria (seção 13). */
+const NOME_DA_PRIMEIRA_CONTA = 'Conta principal';
 
-let state          = { ...DEFAULT_STATE, blocks: { '1': [] } };
+/**
+ * Estado do app. As operações ficam por conta (`blocosPorConta[id][bloco]`);
+ * `blocks` e `activeBlockIndex` são os da conta ABERTA, que é a que todas as
+ * telas mostram. `blocks` não tem setter de propósito: quem recebe operações do
+ * banco passa por aplicarDiario, que sabe de que conta elas são.
+ */
+function criarEstado(campos = {}) {
+  const nenhuma = { id: null, name: '', activeBlockIndex: 1 };
+  return Object.assign({
+    contas: [],
+    contaAbertaId: null,
+    blocosPorConta: {},
+    userEmail: '',
+    theme: 'dark',
+    plan: null,
+    get conta() { return contaPorId(this.contaAbertaId, this.contas) ?? nenhuma; },
+    get blocks() { return (this.blocosPorConta[this.contaAbertaId] ??= { '1': [] }); },
+    get activeBlockIndex() { return this.conta.activeBlockIndex; },
+    set activeBlockIndex(indice) { this.conta.activeBlockIndex = indice; }
+  }, campos);
+}
+
+function contaPorId(id, contas = state.contas) {
+  return contas.find((c) => c.id === id);
+}
+
+let state          = criarEstado();
 let journalChartInstance = null; // gráfico do Diário (bloco ativo)
 let dashChartInstance    = null; // gráfico do Dashboard (conta inteira)
 let currentView    = 'grid'; // 'grid' ou 'list'
@@ -110,6 +143,7 @@ function cacheDOM() {
   DOM.pageDashboard     = document.getElementById('page-dashboard');
   DOM.pageAnalise       = document.getElementById('page-analise-contexto');
   DOM.analiseSubtitulo  = document.getElementById('analise-subtitulo');
+  DOM.dashSubtitulo     = document.getElementById('dash-subtitulo');
   DOM.analisePeriodo    = document.getElementById('analise-periodo');
   DOM.analiseAtivo      = document.getElementById('analise-ativo');
   DOM.analiseEmocao     = document.getElementById('analise-emocao');
@@ -182,6 +216,8 @@ function cacheDOM() {
   DOM.tradeDirection    = document.getElementById('trade-direction');
   DOM.tradeDirectionOpcoes = document.getElementById('trade-direction-opcoes');
   DOM.tradeRisk         = document.getElementById('trade-risk');
+  DOM.avisoLimite       = document.getElementById('aviso-limite');
+  DOM.avisoRisco        = document.getElementById('aviso-risco');
   DOM.tradeR            = document.getElementById('trade-r');
   DOM.tradeRDetalhe     = document.getElementById('trade-r-detalhe');
   DOM.modalBody         = document.getElementById('modal-body');
@@ -203,6 +239,7 @@ function cacheDOM() {
 
   DOM.sidebarFooter     = document.getElementById('sidebar-footer');
   DOM.btnFooterMenu     = document.getElementById('btn-footer-menu-toggle');
+  DOM.btnExportCsv      = document.getElementById('btn-export-csv');
   DOM.btnExportData     = document.getElementById('btn-export-data');
   DOM.btnImportData     = document.getElementById('btn-import-data');
   DOM.fileImportInput   = document.getElementById('file-import-input');
@@ -341,13 +378,17 @@ function loadDataWithHeal() {
       (firstError ? `falhou (${firstError.message})` : 'voltou sem operações') +
       ' — revalidando sessão e refazendo a busca.');
     try { await refreshSession(); } catch (_) { /* mantém a sessão atual */ }
-    await loadDataFromCloud();
+    await loadDataFromCloud({ criarConta: true });
   })().finally(() => { loadInFlight = null; });
   return loadInFlight;
 }
 
+function contarOperacoes(blocosPorConta) {
+  return Object.values(blocosPorConta).flatMap(Object.values).reduce((soma, lista) => soma + lista.length, 0);
+}
+
 function countTradesInState() {
-  return Object.values(state.blocks).reduce((sum, list) => sum + list.length, 0);
+  return contarOperacoes(state.blocosPorConta);
 }
 
 function teardownAuthenticatedApp() {
@@ -357,8 +398,9 @@ function teardownAuthenticatedApp() {
   // um Salvar ali dispararia erro, porque currentUser já é null.
   fecharLightbox();
   closeTradeModal();
-  // Os prints do rascunho são de quem saiu; o texto fica guardado por usuário
-  soltarImagensDoRascunho();
+  fecharContas();
+  // Os prints dos rascunhos são de quem saiu; o texto fica guardado no aparelho, por conta
+  soltarImagensDosRascunhos();
   // URLs assinadas do usuário que saiu não servem para o próximo
   clearSignedUrlCache();
   unsubscribeRealtime(realtimeChan);
@@ -366,7 +408,7 @@ function teardownAuthenticatedApp() {
   currentUser  = null;
   bootDataLoaded = false;
   mostrarFalhaDeCarga(false);
-  state        = { ...DEFAULT_STATE, blocks: { '1': [] } };
+  state        = criarEstado();
   if (journalChartInstance) { journalChartInstance.destroy(); journalChartInstance = null; }
   if (dashChartInstance)    { dashChartInstance.destroy();    dashChartInstance = null; }
 }
@@ -374,36 +416,36 @@ function teardownAuthenticatedApp() {
 // ==========================================================================
 // PERSISTÊNCIA — CLOUD (SUPABASE)
 // ==========================================================================
-async function loadDataFromCloud() {
-  const [prefs, blocks, plan] = await Promise.all([
-    fetchPreferences(currentUser.id),
-    fetchAllTradesByBlock(currentUser.id),
+/**
+ * `criarConta`: só na segunda tentativa, já com a sessão revalidada. Antes disso,
+ * vir sem conta nenhuma pode ser só o RLS devolvendo [] a uma sessão vencida.
+ */
+async function loadDataFromCloud({ criarConta = false } = {}) {
+  const userId = currentUser.id;
+  const [prefs, diario, plan] = await Promise.all([
+    fetchPreferences(userId),
+    buscarDiario(userId),
     // Falha no plano não bloqueia o diário: loga, avisa e segue com null
-    fetchPlan(currentUser.id).catch(err => {
+    fetchPlan(userId).catch(err => {
       console.error('[Plan] fetch falhou', err);
       toast(err.message, 'error');
       return null;
     })
   ]);
-  // Garante bloco 1 sempre presente
-  if (!blocks['1']) blocks['1'] = [];
-
-  await healBlockLayout(blocks);
-  garantirBlocoAberto(blocks);
-
-  state = {
-    activeBlockIndex: prefs.activeBlockIndex,
-    blocks,
-    userEmail: currentUser.email,
-    theme: prefs.theme,
-    plan
-  };
-
-  // Se o bloco ativo não existe (ex: usuário apagou), vai para o último
-  if (!state.blocks[String(state.activeBlockIndex)]) {
-    state.activeBlockIndex = ultimoBloco(state.blocks);
-    await persistPreferences({ activeBlockIndex: state.activeBlockIndex });
+  if (diario.contas.length === 0) {
+    if (!criarConta) throw new Error('nenhuma conta encontrada');
+    diario.contas.push(await createAccount(userId, { name: NOME_DA_PRIMEIRA_CONTA }));
   }
+  for (const blocks of Object.values(diario.blocosPorConta)) {
+    await healBlockLayout(blocks);
+    garantirBlocoAberto(blocks);
+  }
+
+  state = criarEstado({ userEmail: currentUser.email, theme: prefs.theme, plan, contaAbertaId: prefs.activeAccountId });
+  const blocoSalvo = contaPorId(prefs.activeAccountId, diario.contas)?.activeBlockIndex ?? diario.contas[0].activeBlockIndex;
+  aplicarDiario(diario);
+  // Bloco ativo que não existe mais (ex.: usuário apagou) virou o último
+  if (state.activeBlockIndex !== blocoSalvo) await salvarBlocoAtivo(state.contaAbertaId);
   applyTheme(state.theme);
   renderPlanForm();
 }
@@ -464,20 +506,47 @@ function garantirBlocoAberto(blocks) {
   if (blocks[String(ultimo)].length >= TRADES_PER_BLOCK) blocks[String(ultimo + 1)] = [];
 }
 
+/** Contas e operações do usuário, com os blocos de cada conta prontos para a tela. */
+async function buscarDiario(userId) {
+  const [lidas, lidos] = await Promise.all([fetchAccounts(userId), fetchTradesByAccount(userId)]);
+  // Conta criada em outro aparelho entre as duas leituras: a lista já ficou velha
+  const contas = Object.keys(lidos).every((id) => contaPorId(id, lidas)) ? lidas : await fetchAccounts(userId);
+  const blocosPorConta = Object.fromEntries(contas.map((c) => [c.id, lidos[c.id] ?? { '1': [] }]));
+  Object.values(blocosPorConta).forEach(garantirBlocoAberto);
+  return { contas, blocosPorConta };
+}
+
 /**
- * Busca as operações prontas para o estado. Vir vazio quando a tela tem
- * operações pode ser sessão vencida (o RLS devolve [] sem erro): revalida a
- * sessão e confere antes de esvaziar o diário.
+ * Relê o diário com o app aberto. Vir vazio quando a tela tem operações pode
+ * ser sessão vencida (o RLS devolve [] sem erro): revalida a sessão e confere
+ * antes de esvaziar o diário.
  */
-async function buscarBlocos(userId) {
-  let blocks = await fetchAllTradesByBlock(userId);
-  const vazio = Object.values(blocks).every((lista) => lista.length === 0);
-  if (vazio && countTradesInState() > 0) {
+async function relerDiario(userId) {
+  let diario = await buscarDiario(userId);
+  const suspeito = diario.contas.length === 0
+    || (contarOperacoes(diario.blocosPorConta) === 0 && countTradesInState() > 0);
+  if (suspeito) {
     await refreshSession();
-    blocks = await fetchAllTradesByBlock(userId);
+    diario = await buscarDiario(userId);
   }
-  garantirBlocoAberto(blocks);
-  return blocks;
+  if (diario.contas.length === 0) throw new Error('As contas não carregaram.');
+  return diario;
+}
+
+/**
+ * Põe na tela o que veio do banco e diz se algo mudou. A conta aberta e o bloco
+ * de cada uma são deste aparelho: a releitura só os troca se deixaram de existir.
+ */
+function aplicarDiario({ contas, blocosPorConta }) {
+  const antes = JSON.stringify([state.contas, state.blocosPorConta]);
+  state.contas = contas.map((lida) => {
+    const blocks = (blocosPorConta[lida.id] ??= { '1': [] });
+    const bloco = contaPorId(lida.id)?.activeBlockIndex ?? lida.activeBlockIndex;
+    return { ...lida, activeBlockIndex: blocks[String(bloco)] ? bloco : ultimoBloco(blocks) };
+  });
+  state.blocosPorConta = blocosPorConta;
+  if (!contaPorId(state.contaAbertaId)) state.contaAbertaId = state.contas[0].id;
+  return JSON.stringify([state.contas, state.blocosPorConta]) !== antes;
 }
 
 /**
@@ -494,11 +563,9 @@ async function recarregarOperacoes({ soSeMudou = false } = {}) {
   try {
     do {
       recargaPendente = false;
-      const blocks = await buscarBlocos(userId);
+      const diario = await relerDiario(userId);
       if (currentUser?.id !== userId) return; // saiu durante a busca
-      const mudou = JSON.stringify(blocks) !== JSON.stringify(state.blocks);
-      state.blocks = blocks;
-      if (!blocks[String(state.activeBlockIndex)]) state.activeBlockIndex = ultimoBloco(blocks);
+      const mudou = aplicarDiario(diario);
       if (mudou || renderPendente) {
         renderPendente = false;
         renderApp();
@@ -524,6 +591,61 @@ async function persistPreferences(patch) {
   }
 }
 
+/** Grava em que bloco a conta está. Cada conta lembra o seu. */
+async function salvarBlocoAtivo(contaId) {
+  try {
+    await updateAccount(contaId, { activeBlockIndex: contaPorId(contaId).activeBlockIndex });
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+// ==========================================================================
+// CONTAS E LIMITES
+// ==========================================================================
+async function trocarConta(id) {
+  // Formulário aberto é da conta em que foi aberto
+  if (id === state.contaAbertaId || !contaPorId(id) || DOM.tradeModal.classList.contains('active')) return;
+  state.contaAbertaId = id;
+  renderApp();
+  await persistPreferences({ activeAccountId: id });
+}
+
+/** Cria (id null) ou edita uma conta. Lança em erro: o diálogo mostra e continua aberto. */
+async function salvarConta(dados, id) {
+  const userId = currentUser.id;
+  if (id === null) {
+    const nova = await createAccount(userId, dados);
+    if (currentUser?.id !== userId) return;
+    if (!contaPorId(nova.id)) state.contas.push(nova);
+    avisarEscritaLocal();
+    await trocarConta(nova.id);
+    return;
+  }
+  const salva = await updateAccount(id, dados);
+  const conta = contaPorId(id);
+  // O bloco aberto é deste aparelho; o que voltou do banco pode ser o de outro
+  if (conta) Object.assign(conta, salva, { activeBlockIndex: conta.activeBlockIndex });
+  avisarEscritaLocal();
+  renderApp();
+}
+
+function limitesNaData(data) {
+  return limitesDaConta(state.conta, getAllTrades(), data);
+}
+
+let diaDosLimites = '';
+
+function renderLimites() {
+  diaDosLimites = dataLocalISO();
+  desenharPainelDeLimites(limitesNaData(diaDosLimites), { dinheiro: formatCurrency, comSinal: formatCurrencySigned });
+}
+
+/** Virou o dia com o app aberto: o limite de ontem não pode seguir mandando parar. */
+function conferirViradaDoDia() {
+  if (bootDataLoaded && diaDosLimites !== dataLocalISO()) renderLimites();
+}
+
 // ==========================================================================
 // PLANO OPERACIONAL
 // ==========================================================================
@@ -533,12 +655,6 @@ const PLAN_FIELDS = {
   market:            'plan-market',
   behavioralRules:   'plan-behavioral-rules',
   committed:         'plan-committed',
-  dailyStop:         'plan-daily-stop',
-  weeklyStop:        'plan-weekly-stop',
-  riskPerTrade:      'plan-risk-per-trade',
-  maxDailyRisk:      'plan-max-daily-risk',
-  accountSize:       'plan-account-size',
-  maxDrawdownPct:    'plan-max-drawdown-pct',
   setup1Name:        'plan-setup1-name',
   setup1Description: 'plan-setup1-desc',
   setup2Name:        'plan-setup2-name',
@@ -547,8 +663,6 @@ const PLAN_FIELDS = {
   setup3Description: 'plan-setup3-desc',
   noTradeRules:      'plan-no-trade-rules'
 };
-
-const PLAN_NUMERIC_KEYS = ['dailyStop', 'weeklyStop', 'riskPerTrade', 'maxDailyRisk', 'accountSize', 'maxDrawdownPct'];
 
 function renderPlanForm() {
   if (!domReady || !state.plan) return;
@@ -570,8 +684,6 @@ function collectPlanForm() {
     if (!el) continue;
     if (key === 'committed') {
       plan.committed = el.checked;
-    } else if (PLAN_NUMERIC_KEYS.includes(key)) {
-      plan[key] = el.value === '' ? null : Number(el.value);
     } else {
       plan[key] = el.value.trim();
     }
@@ -594,7 +706,6 @@ async function carregarPlanoQueFaltou() {
   if (currentUser?.id !== userId) return;
   state.plan = plano;
   if (!planoVazio(plano)) renderPlanForm();
-  renderDashboard();
 }
 
 async function handleSavePlan() {
@@ -617,7 +728,6 @@ async function handleSavePlan() {
     const plan = collectPlanForm();
     await savePlan(currentUser.id, plan);
     state.plan = plan;
-    renderDashboard(); // o card de drawdown usa conta e % do plano
     toast('Plano operacional salvo.', 'success');
   } catch (err) {
     toast(err.message, 'error');
@@ -645,13 +755,15 @@ function renderApp() {
   const blockTrades = state.blocks[blockKey] || [];
 
   const totalBlocks = Math.max(1, Object.keys(state.blocks).length);
-  DOM.blockInfoDisplay.textContent = `Bloco ${currentBlockIndex} de ${totalBlocks} (Ciclo 1)`;
+  DOM.blockInfoDisplay.textContent = `Bloco ${currentBlockIndex} de ${totalBlocks}`;
 
   DOM.btnPrevBlock.disabled = currentBlockIndex <= 1;
   DOM.btnNextBlock.disabled = currentBlockIndex >= totalBlocks;
 
   DOM.userEmailEl.textContent = state.userEmail || '';
 
+  desenharContas();
+  renderLimites();
   updateKPIs(blockTrades);
   desenharGraficoDoDiario();
   renderDashboard();
@@ -724,16 +836,14 @@ function renderDrawdownKPI(valorEl, cardEl, maxDrawdown) {
 
 /**
  * Linha do card de drawdown no Dashboard: quanto falta até o limite da conta
- * (tamanho × % do Plano Operacional). Só no Dashboard, porque o limite da mesa
+ * (tamanho × % dos limites da conta). Só no Dashboard, porque o limite da mesa
  * vale para a conta inteira, não para um bloco.
  */
 function renderDrawdownLimit(maxDrawdown) {
-  const plano = state.plan || {};
-  const conta = plano.accountSize;
-  const pct = plano.maxDrawdownPct;
+  const { accountSize: conta, maxDrawdownPct: pct } = state.conta;
   DOM.dashIndDrawdown.classList.remove('pnl-negative');
   if (!(conta > 0) || !(pct > 0)) {
-    escreverValor(DOM.dashIndDrawdown, 'Defina a conta no Plano Operacional');
+    escreverValor(DOM.dashIndDrawdown, 'Defina os limites da conta no Diário');
     return;
   }
   const limite = Math.round(conta * pct) / 100;
@@ -1288,6 +1398,7 @@ function renderDashboard() {
   // Cards de KPI da conta
   const totalBlocks = Math.max(1, Object.keys(state.blocks).length);
   DOM.dashValRegistered.textContent = count;
+  DOM.dashSubtitulo.textContent = state.contas.length > 1 ? `Conta aberta: ${state.conta.name}` : 'Visão geral da sua conta';
   DOM.dashSubRegistered.textContent = totalBlocks === 1 ? 'em 1 bloco' : `em ${totalBlocks} blocos`;
 
   DOM.dashKpiAccumulatedCard.classList.remove('win-trend', 'loss-trend');
@@ -1507,9 +1618,10 @@ function renderAnaliseContexto() {
   const grupos = agruparParaAnalise(trades, segmentoAnalise);
 
   DOM.analiseColSegmento.textContent = ROTULO_SEGMENTO[segmentoAnalise];
-  DOM.analiseSubtitulo.textContent = trades.length === 1
+  DOM.analiseSubtitulo.textContent = (trades.length === 1
     ? '1 operação no filtro atual'
-    : `${trades.length} operações no filtro atual`;
+    : `${trades.length} operações no filtro atual`)
+    + (state.contas.length > 1 ? ` · Conta aberta: ${state.conta.name}` : '');
 
   renderDestaquesDeContexto(trades);
 
@@ -1674,17 +1786,26 @@ function montarCamposDeEscolha() {
 // ==========================================================================
 // O texto do rascunho vive em js/services/rascunho.js; os prints, só aqui na
 // memória: um File não cabe no localStorage.
-let imagensDoRascunho = [];
+const imagensDosRascunhos = new Map(); // chave do rascunho → prints
 let formularioAoAbrir = '';     // retrato para saber se houve mudança
 let rrAnotadoDoModal  = null;   // R:R digitado nas operações antigas
 
-function rascunhoAtual() {
-  return currentUser ? lerRascunho(currentUser.id) : null;
+/** Um rascunho por conta: o começado numa não pode ser salvo na outra. */
+function chaveDoRascunho() {
+  return `${currentUser?.id}:${state.contaAbertaId}`;
 }
 
-function soltarImagensDoRascunho() {
-  imagensDoRascunho.forEach((i) => { if (i.previewUrl) URL.revokeObjectURL(i.previewUrl); });
-  imagensDoRascunho = [];
+function rascunhoAtual() {
+  return currentUser ? lerRascunho(chaveDoRascunho()) : null;
+}
+
+function soltarImagensDoRascunho(chave = chaveDoRascunho()) {
+  imagensDosRascunhos.get(chave)?.forEach((i) => { if (i.previewUrl) URL.revokeObjectURL(i.previewUrl); });
+  imagensDosRascunhos.delete(chave);
+}
+
+function soltarImagensDosRascunhos() {
+  [...imagensDosRascunhos.keys()].forEach((chave) => soltarImagensDoRascunho(chave));
 }
 
 function editandoOperacao() {
@@ -1732,14 +1853,15 @@ function retratoDoFormulario() {
 /** Uma mudança qualquer: refaz a conta e guarda o rascunho (só de operação nova). */
 function aoMudarFormulario() {
   atualizarRiscoRetorno();
+  atualizarAvisoDeRisco();
   atualizarResumoDaLeitura();
   if (editandoOperacao() || !currentUser) return;
   if (retratoDoFormulario() === formularioAoAbrir) {
-    apagarRascunho(currentUser.id);
+    apagarRascunho(chaveDoRascunho());
     mostrarAvisoDoRascunho('');
     return;
   }
-  const gravou = guardarRascunho(currentUser.id, { ...lerFormulario(), prints: modalImagens.length });
+  const gravou = guardarRascunho(chaveDoRascunho(), { ...lerFormulario(), prints: modalImagens.length });
   mostrarAvisoDoRascunho(gravou ? 'Rascunho guardado neste aparelho' : 'Rascunho guardado até recarregar a página', true);
 }
 
@@ -1750,7 +1872,7 @@ function mostrarAvisoDoRascunho(texto, podeDescartar = false) {
 
 function descartarRascunho() {
   if (!currentUser || salvandoOperacao) return;
-  apagarRascunho(currentUser.id);
+  apagarRascunho(chaveDoRascunho());
   const slot = Number(DOM.tradeSlotInput.value);
   resetModalImagens([]);
   const card = cardDoTeclado;
@@ -1785,6 +1907,40 @@ function atualizarRiscoRetorno() {
   DOM.tradeR.textContent = formatR(r);
   DOM.tradeR.className = `rr-valor ${classeDeValor(r ?? 0)}`;
   DOM.tradeRDetalhe.textContent = detalhe;
+}
+
+/**
+ * O que os limites da conta têm a dizer sobre esta operação. Só avisa: nunca
+ * impede de salvar, porque a operação já aconteceu. Os avisos de limite valem
+ * na data digitada e só em operação nova (a editada já está na soma).
+ */
+function atualizarAvisoDeRisco() {
+  const nova = !editandoOperacao();
+  const atingido = nova ? limiteAtingido(limitesNaData(dataLocalISO())) : '';
+  DOM.avisoLimite.textContent = atingido ? `${atingido}. Registre só o que você já operou.` : '';
+
+  const risco = parseFloat(DOM.tradeRisk.value);
+  const { risco: meuRisco, dia, semana } = limitesNaData(DOM.tradeDate.value || dataLocalISO());
+  let texto = '';
+  let valor = null;
+  let alerta = true;
+  if (meuRisco && emCentavos(risco) > meuRisco) {
+    texto = 'Acima do seu risco por operação, que é ';
+    valor = meuRisco;
+  } else if (nova && stopPassaDoLimite(dia, risco)) {
+    texto = 'Um stop aqui passa do limite do dia';
+  } else if (nova && stopPassaDoLimite(semana, risco)) {
+    texto = 'Um stop aqui passa do limite da semana';
+  } else if (meuRisco) {
+    texto = 'Seu risco por operação: ';
+    valor = meuRisco;
+    alerta = false;
+  }
+  DOM.avisoRisco.classList.toggle('alerta', alerta && texto !== '');
+  // O valor num span próprio: a máscara esconde o número, não o aviso
+  const numero = valor === null ? '' : formatCurrency(valor);
+  DOM.avisoRisco.innerHTML = numero ? `${texto}<span data-valor-real="${numero}">${numero}</span>` : texto;
+  aplicarOcultacao(DOM.avisoRisco);
 }
 
 /** No celular, plano, emoção e observações ficam recolhidos atrás de um resumo. */
@@ -2129,15 +2285,15 @@ function openTradeModal(trade = null, slotIndex = null) {
     const ultima = getAllTrades().at(-1);
     preencherFormulario({
       asset: ultima?.asset ?? '', date: dataLocalISO(), direction: '', type: '',
-      pnl: '', risk: ultima?.riskUsd ?? '', followedPlan: null, emotion: null, notes: ''
+      pnl: '', risk: ultima?.riskUsd ?? limitesNaData(dataLocalISO()).risco ?? '', followedPlan: null, emotion: null, notes: ''
     });
     resetModalImagens([]);
     formularioAoAbrir = retratoDoFormulario();
     const rascunho = rascunhoAtual();
     if (rascunho) {
       preencherFormulario({ ...lerFormulario(), ...rascunho });
-      modalImagens = imagensDoRascunho;
-      imagensDoRascunho = [];
+      modalImagens = imagensDosRascunhos.get(chaveDoRascunho()) ?? [];
+      imagensDosRascunhos.delete(chaveDoRascunho());
       renderModalImagens();
       mostrarAvisoDoRascunho(rascunho.prints > modalImagens.length
         ? 'Rascunho recuperado, sem os prints: anexe de novo'
@@ -2165,6 +2321,7 @@ function openTradeModal(trade = null, slotIndex = null) {
     imagensOriginaisDoModal = (trade.images || []).slice();
   }
   atualizarRiscoRetorno();
+  atualizarAvisoDeRisco();
   const temLeitura = atualizarResumoDaLeitura();
   // Quem edita veio ver o que anotou; quem registra vê primeiro o essencial
   abrirLeitura(trade !== null && temLeitura);
@@ -2181,7 +2338,7 @@ function openTradeModal(trade = null, slotIndex = null) {
 /** Tira do formulário os prints de uma operação nova ainda não salva. */
 function guardarImagensDoRascunho() {
   if (!DOM.tradeModal.classList.contains?.('active') || editandoOperacao()) return;
-  imagensDoRascunho = modalImagens.filter((i) => i.tipo === 'nova');
+  imagensDosRascunhos.set(chaveDoRascunho(), modalImagens.filter((i) => i.tipo === 'nova'));
   modalImagens = [];
 }
 
@@ -2281,7 +2438,7 @@ async function handleSaveTrade() {
   // Storage (o mesmo problema que o snapshot de modalImagens já resolve
   // para a lista de imagens — aqui é a variável irmã).
   const originais = imagensOriginaisDoModal.slice();
-  const userId = currentUser?.id;
+  const chave = chaveDoRascunho();
   // Setup, horário e risco/retorno digitado saíram do formulário. Eles não
   // entram aqui, e o updateTrade só grava o que recebe: os antigos ficam.
   const campos = {
@@ -2298,7 +2455,7 @@ async function handleSaveTrade() {
 
     if (nova) {
       const criada = await createTrade({ ...campos, images });
-      apagarRascunho(userId);
+      apagarRascunho(chave);
       // O "+ Trade" que abriu o modal virou o card desta operação
       if (cardDoTeclado) cardDoTeclado.id = criada.id;
     } else {
@@ -2325,70 +2482,74 @@ async function handleSaveTrade() {
 
 async function createTrade(campos) {
   const MAX_TENTATIVAS = 3;
+  // Retrato: a operação é da conta em que o formulário foi aberto
+  const contaId = state.contaAbertaId;
   let blockIndex;
   let trade;
   for (let tentativa = 1; ; tentativa++) {
     if (!currentUser) throw new Error('Sua sessão foi encerrada. A operação não foi salva.');
-    blockIndex   = state.activeBlockIndex;
-    let blockArr = state.blocks[String(blockIndex)] || [];
+    const conta  = contaPorId(contaId);
+    const blocks = state.blocosPorConta[contaId];
+    blockIndex   = conta.activeBlockIndex;
+    let blockArr = blocks[String(blockIndex)] || [];
 
     // Avança até o primeiro bloco com vaga (pode precisar pular vários cheios)
     while (blockArr.length >= TRADES_PER_BLOCK) {
       blockIndex = blockIndex + 1;
-      if (!state.blocks[String(blockIndex)]) state.blocks[String(blockIndex)] = [];
-      blockArr = state.blocks[String(blockIndex)];
+      blockArr = (blocks[String(blockIndex)] ??= []);
     }
-    if (blockIndex !== state.activeBlockIndex) {
-      state.activeBlockIndex = blockIndex;
-      await persistPreferences({ activeBlockIndex: blockIndex });
+    if (blockIndex !== conta.activeBlockIndex) {
+      conta.activeBlockIndex = blockIndex;
+      await salvarBlocoAtivo(contaId);
     }
 
     try {
-      trade = await insertTrade(currentUser.id, { ...campos, blockIndex, position: blockArr.length });
+      trade = await insertTrade(currentUser.id, { ...campos, accountId: contaId, blockIndex, position: blockArr.length });
       break;
     } catch (err) {
       if (!err.posicaoOcupada || tentativa >= MAX_TENTATIVAS) throw err;
       // A tela estava defasada (outro aparelho gravou aqui) ou sobrou lacuna de
       // uma exclusão interrompida. O banco recusou a linha inteira, então nada
       // foi gravado: atualiza, fecha lacunas e tenta na posição certa.
-      const blocks = await buscarBlocos(currentUser.id);
-      await healBlockLayout(blocks);
-      garantirBlocoAberto(blocks);
-      state.blocks = blocks;
+      const diario = await relerDiario(currentUser.id);
+      for (const lidos of Object.values(diario.blocosPorConta)) {
+        await healBlockLayout(lidos);
+        garantirBlocoAberto(lidos);
+      }
+      aplicarDiario(diario);
     }
   }
 
-  // Busca refeita depois do await: o Realtime pode ter trocado state.blocks,
+  // Busca refeita depois do await: o Realtime pode ter trocado os blocos,
   // já com esta operação ou ainda sem ela
-  const chave = String(blockIndex);
-  if (!state.blocks[chave]) state.blocks[chave] = [];
-  const lista = state.blocks[chave];
+  const blocks = state.blocosPorConta[contaId];
+  const lista = (blocks[String(blockIndex)] ??= []);
   if (!lista.some((t) => t.id === trade.id)) lista.push(trade);
   avisarEscritaLocal();
 
   // Se este insert completou o bloco, abre o próximo automaticamente
   if (lista.length === TRADES_PER_BLOCK) {
     const nextIdx = blockIndex + 1;
-    if (!state.blocks[String(nextIdx)]) state.blocks[String(nextIdx)] = [];
-    state.activeBlockIndex = nextIdx;
-    await persistPreferences({ activeBlockIndex: nextIdx });
+    blocks[String(nextIdx)] ??= [];
+    contaPorId(contaId).activeBlockIndex = nextIdx;
+    await salvarBlocoAtivo(contaId);
     toast(`Bloco ${blockIndex} concluído! Bloco ${nextIdx} iniciado.`, 'success');
   }
   renderApp();
   return trade;
 }
 
+/** [nº do bloco, operações] de todas as contas: a operação achada pelo id pode ser de qualquer uma. */
+function todasAsListas() {
+  return Object.values(state.blocosPorConta).flatMap(Object.entries);
+}
+
 async function editTrade(id, fields) {
   // Confere que a operação existe no estado ANTES de gravar. A posição achada
-  // aqui é descartável e por isso não é guardada: o Realtime substitui
-  // state.blocks inteiro (ver setupRealtime), então um índice colhido agora
-  // pode apontar para outra operação depois do await — ver a busca refeita
-  // mais abaixo.
-  let foundBlock = null;
-  for (const [bIdx, list] of Object.entries(state.blocks)) {
-    if (list.some(t => t.id === id)) { foundBlock = bIdx; break; }
-  }
-  if (foundBlock === null) {
+  // aqui é descartável e por isso não é guardada: o Realtime substitui os
+  // blocos inteiros (ver aplicarDiario), então um índice colhido agora pode
+  // apontar para outra operação depois do await — ver a busca refeita mais abaixo.
+  if (!todasAsListas().some(([, lista]) => lista.some((t) => t.id === id))) {
     // Lança em vez de tratar aqui (toast + return): se voltasse em silêncio,
     // handleSaveTrade seguiria como se o update tivesse acontecido e apagaria
     // do Storage as imagens "órfãs" de uma operação que, no banco, nunca foi
@@ -2399,12 +2560,12 @@ async function editTrade(id, fields) {
 
   // Busca REFEITA depois do await, e por id — não por índice guardado antes.
   // Um evento de Realtime (outra aba, outro dispositivo, ou o eco da própria
-  // escrita) troca o objeto state.blocks durante a espera; um índice antigo
+  // escrita) troca os blocos durante a espera; um índice antigo
   // apontaria para uma operação vizinha, que seria sobrescrita com os dados
   // desta — card duplicado na tela e outro sumido, até o próximo evento.
   // Se a operação já não estiver no estado, o Realtime que a removeu tem a
   // versão mais nova: não há o que reconciliar aqui.
-  for (const lista of Object.values(state.blocks)) {
+  for (const [, lista] of todasAsListas()) {
     const idx = lista.findIndex(t => t.id === id);
     if (idx === -1) continue;
     // `updated` vem de rowToTrade e traz blockIndex/position do banco, que é
@@ -2421,13 +2582,13 @@ async function handleDeleteTrade(id) {
   try {
     // Snapshot antes de qualquer await: depois do splice o trade some do estado
     let imagensDoTrade = [];
-    for (const lista of Object.values(state.blocks)) {
+    for (const [, lista] of todasAsListas()) {
       const achado = lista.find((t) => t.id === id);
       if (achado) { imagensDoTrade = achado.images || []; break; }
     }
 
     await remoteDeleteTrade(id);
-    for (const [bIdx, list] of Object.entries(state.blocks)) {
+    for (const [bIdx, list] of todasAsListas()) {
       const idx = list.findIndex(t => t.id === id);
       if (idx === -1) continue;
       list.splice(idx, 1);
@@ -2470,9 +2631,23 @@ function setupEventListeners() {
 
   // Celular que dormiu ou rede que caiu: o Realtime não reenvia o que passou
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') recarregarOperacoes({ soSeMudou: true });
+    if (document.visibilityState !== 'visible') return;
+    conferirViradaDoDia();
+    recarregarOperacoes({ soSeMudou: true });
   });
   window.addEventListener('online', () => recarregarOperacoes({ soSeMudou: true }));
+  // Tela que fica aberta a noite toda não dispara nenhum evento
+  setInterval(conferirViradaDoDia, 60_000);
+
+  initContas({
+    ler: () => ({ contas: state.contas, abertaId: state.contaAbertaId }),
+    total: (id) => somaPnl(Object.values(state.blocosPorConta[id] ?? {}).flat()),
+    aoTrocar: trocarConta,
+    aoSalvar: salvarConta,
+    dinheiro: formatCurrency,
+    comSinal: formatCurrencySigned,
+    escapar: escapeHTML
+  });
 
   // Análise por contexto: filtros e abas re-renderizam só a tabela
   DOM.analisePeriodo.addEventListener('change', renderAnaliseContexto);
@@ -2637,7 +2812,7 @@ function setupEventListeners() {
   DOM.btnPrevBlock.addEventListener('click', async () => {
     if (state.activeBlockIndex > 1) {
       state.activeBlockIndex--;
-      await persistPreferences({ activeBlockIndex: state.activeBlockIndex });
+      await salvarBlocoAtivo(state.contaAbertaId);
       renderApp();
     }
   });
@@ -2645,7 +2820,7 @@ function setupEventListeners() {
     const totalBlocks = Object.keys(state.blocks).length;
     if (state.activeBlockIndex < totalBlocks) {
       state.activeBlockIndex++;
-      await persistPreferences({ activeBlockIndex: state.activeBlockIndex });
+      await salvarBlocoAtivo(state.contaAbertaId);
       renderApp();
     }
   });
@@ -2663,6 +2838,7 @@ function setupEventListeners() {
   });
 
   // Export / Import / Reset
+  DOM.btnExportCsv.addEventListener('click', exportarCSV);
   DOM.btnExportData.addEventListener('click', exportData);
   DOM.btnImportData.addEventListener('click', () => DOM.fileImportInput.click());
   DOM.fileImportInput.addEventListener('change', importData);
@@ -2682,7 +2858,7 @@ function setupEventListeners() {
       const userId = currentUser?.id;
       try {
         await signOut();
-        apagarRascunho(userId); // saiu de propósito: nada fica no aparelho
+        apagarRascunhosDoUsuario(userId); // saiu de propósito: nada fica no aparelho
       } catch (err) { toast(err.message, 'error'); }
     });
   }
@@ -2694,13 +2870,30 @@ function setupEventListeners() {
 // ==========================================================================
 // EXPORT / IMPORT / RESET (Cloud)
 // ==========================================================================
+function baixarArquivo(nome, tipo, texto) {
+  const a = document.createElement('a');
+  a.setAttribute('href', `data:${tipo};charset=utf-8,` + encodeURIComponent(texto));
+  a.setAttribute('download', nome);
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/** Planilha da conta aberta. */
+function exportarCSV() {
+  const trades = getAllTrades();
+  if (trades.length === 0) { toast('Esta conta ainda não tem operações para exportar.', 'info'); return; }
+  const nome = state.conta.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'conta';
+  baixarArquivo(`monolith_${nome}_${dataLocalISO()}.csv`, 'text/csv', planilhaDeOperacoes(trades, resultadoEmR));
+  toast(`Planilha da conta ${state.conta.name} baixada.`, 'success');
+}
+
+/** Backup de TODAS as contas, com os limites de cada uma. */
 function exportData() {
-  const todas = Object.values(state.blocks).flat();
+  const todas = todasAsListas().flatMap(([, lista]) => lista);
   const totalImagens = todas.reduce((soma, t) => soma + (t.images?.length || 0), 0);
 
   const payload = {
-    activeBlockIndex: state.activeBlockIndex,
-    blocks: state.blocks,
+    contas: state.contas.map(({ id, ...conta }) => ({ ...conta, blocks: state.blocosPorConta[id] ?? {} })),
     userEmail: state.userEmail,
     theme: state.theme,
     plan: state.plan,
@@ -2709,17 +2902,38 @@ function exportData() {
     // em outra conta traz as operações sem as imagens
     imagensNaoIncluidas: totalImagens
   };
-  const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(payload, null, 2));
-  const a = document.createElement('a');
-  a.setAttribute('href', dataStr);
   // Data local, como a das operações: em UTC, depois das 21h de Brasília o nome
   // saía com o dia seguinte. Só o exportedAt fica em UTC.
-  a.setAttribute('download', `monolith_backup_${dataLocalISO()}.json`);
-  document.body.appendChild(a); a.click(); a.remove();
+  baixarArquivo(`monolith_backup_${dataLocalISO()}.json`, 'text/json', JSON.stringify(payload, null, 2));
 
   if (totalImagens > 0) {
     toast(`Backup gerado. As ${totalImagens} imagens não vão no arquivo — elas ficam na nuvem.`, 'info');
   }
+}
+
+/** Limites que vieram num arquivo, sem os campos que não são de limite. */
+function limitesDoArquivo(origem) {
+  return Object.fromEntries(CAMPOS_DE_LIMITE.map((campo) => [campo, origem?.[campo] ?? null]));
+}
+
+/**
+ * Casa cada conta do arquivo com uma daqui, pelo nome, e cria as que faltam.
+ * Arquivo de antes das contas (só `blocks`) entra na conta aberta. Repetir a
+ * importação depois de uma falha acha as contas já criadas, sem duplicá-las.
+ */
+async function contasParaImportar(parsed, userId, contas) {
+  if (!Array.isArray(parsed.contas)) return [{ accountId: state.contaAbertaId, blocks: parsed.blocks }];
+  const entradas = [];
+  for (const doArquivo of parsed.contas) {
+    const name = String(doArquivo?.name || NOME_DA_PRIMEIRA_CONTA).trim().slice(0, 40);
+    let conta = contas.find((c) => c.name.toLowerCase() === name.toLowerCase());
+    if (!conta) {
+      conta = await createAccount(userId, { name, ...limitesDoArquivo(doArquivo) });
+      contas.push(conta);
+    }
+    entradas.push({ accountId: conta.id, blocks: doArquivo?.blocks ?? {} });
+  }
+  return entradas;
 }
 
 function importData(e) {
@@ -2729,8 +2943,11 @@ function importData(e) {
   reader.onload = async (ev) => {
     try {
       const parsed = JSON.parse(ev.target.result);
-      if (!parsed || !parsed.blocks) throw new Error('Arquivo JSON inválido.');
-      if (!confirm('Importar irá ADICIONAR todas as operações do arquivo à sua conta no Supabase. Continuar?')) return;
+      if (!parsed || !(parsed.blocks || Array.isArray(parsed.contas))) throw new Error('Arquivo JSON inválido.');
+      const destino = Array.isArray(parsed.contas)
+        ? `às contas de mesmo nome, criando as que faltarem (${parsed.contas.map((c) => c?.name || NOME_DA_PRIMEIRA_CONTA).join(', ')})`
+        : `à conta ${state.conta.name}`;
+      if (!confirm(`Importar irá ADICIONAR todas as operações do arquivo ${destino}. Continuar?`)) return;
 
       // O plano do arquivo SUBSTITUI o atual: pergunta à parte, a menos que a
       // conta ainda não tenha plano (não carregado = não sabemos, então pergunta)
@@ -2744,28 +2961,37 @@ function importData(e) {
       // Bulk insert — blocos do arquivo entram DEPOIS do último bloco com
       // operações, nunca por cima das posições existentes. Lê do banco, não da
       // tela, que pode estar defasada.
-      const atuais = await buscarBlocos(currentUser.id);
-      const usedBlocks = Object.entries(atuais)
-        .filter(([, list]) => list.length > 0)
-        .map(([k]) => Number(k));
-      const blockOffset = usedBlocks.length ? Math.max(...usedBlocks) : 0;
-      await bulkImportTrades(currentUser.id, parsed.blocks, blockOffset);
+      const userId = currentUser.id;
+      const atuais = await relerDiario(userId);
+      const entradas = await contasParaImportar(parsed, userId, atuais.contas);
+      const ultimoUsado = {}; // por conta: duas do arquivo podem cair na mesma
+      for (const entrada of entradas) {
+        ultimoUsado[entrada.accountId] ??= Math.max(0, ...Object.entries(atuais.blocosPorConta[entrada.accountId] ?? {})
+          .filter(([, lista]) => lista.length > 0).map(([k]) => Number(k)));
+        entrada.blockOffset = ultimoUsado[entrada.accountId];
+        ultimoUsado[entrada.accountId] += Math.max(0, ...Object.keys(entrada.blocks).map(Number));
+      }
+      await bulkImportTrades(userId, entradas);
 
       // Daqui em diante as operações JÁ estão no banco: falha não pode parecer
       // "não importou", senão o usuário repete e duplica tudo
       const falhas = [];
       try {
-        state.blocks = await buscarBlocos(currentUser.id);
+        aplicarDiario(await relerDiario(userId));
         avisarEscritaLocal();
       } catch (err) {
         falhas.push('a tela não atualizou (recarregue a página)');
       }
       if (restaurarPlano) {
         try {
-          const planoAtual = state.plan ?? await fetchPlan(currentUser.id);
+          const planoAtual = state.plan ?? await fetchPlan(userId);
           // Campo que o backup antigo não tem fica como está
-          await savePlan(currentUser.id, { ...planoAtual, ...parsed.plan });
-          state.plan = await fetchPlan(currentUser.id);
+          await savePlan(userId, { ...planoAtual, ...parsed.plan });
+          state.plan = await fetchPlan(userId);
+          // Backup de antes das contas guardava os limites no plano
+          const limites = limitesDoArquivo(parsed.plan);
+          const semLimites = CAMPOS_DE_LIMITE.every((campo) => state.conta[campo] === null);
+          if (semLimites && Object.values(limites).some(Boolean)) await salvarConta(limites, state.contaAbertaId);
           renderPlanForm();
         } catch (err) {
           falhas.push('o Plano Operacional não foi restaurado');
@@ -2788,7 +3014,8 @@ function importData(e) {
 }
 
 async function resetApp() {
-  const ok1 = confirm('ATENÇÃO: Isso excluirá PERMANENTEMENTE todas as suas operações da nuvem. Deseja prosseguir?');
+  const quais = state.contas.length > 1 ? `, das ${state.contas.length} contas (${state.contas.map((c) => c.name).join(', ')}),` : '';
+  const ok1 = confirm(`ATENÇÃO: Isso excluirá PERMANENTEMENTE todas as suas operações${quais} da nuvem. Deseja prosseguir?`);
   if (!ok1) return;
   const conf = prompt('Digite "DELETAR" para confirmar:');
   if (conf !== 'DELETAR') { toast('Confirmação incorreta. Operação cancelada.', 'info'); return; }
@@ -2797,11 +3024,11 @@ async function resetApp() {
   try {
     await deleteAllTrades(currentUser.id);
 
-    // A tela limpa aqui, antes da purga: são duas linhas síncronas que não
+    // A tela limpa aqui, antes da purga: são linhas síncronas que não
     // podem falhar, e deixá-las para depois faria o diário seguir populado
     // durante a purga paginada inteira, parecendo travado.
-    state.blocks = { '1': [] };
-    state.activeBlockIndex = 1;
+    state.blocosPorConta = {};
+    state.contas.forEach((c) => { c.activeBlockIndex = 1; });
     renderApp();
 
     // A purga vem logo depois do delete, ANTES de updatePreferences: as duas
@@ -2817,7 +3044,7 @@ async function resetApp() {
     await removeAllUserImages(currentUser.id)
       .catch((e) => console.warn('Imagens não removidas no reset:', e));
 
-    await updatePreferences(currentUser.id, { activeBlockIndex: 1 });
+    await resetActiveBlocks(currentUser.id);
 
     toast('Banco de dados redefinido.', 'success');
   } catch (err) {
