@@ -3533,7 +3533,7 @@ body.light-theme .painel-limites.limite-atingido {
 }
 
 #page-trading-journal .kpi-card {
-  padding: 14px 18px;
+  padding: 10px 18px;
 }
 
 #page-trading-journal .kpi-title {
@@ -3541,8 +3541,8 @@ body.light-theme .painel-limites.limite-atingido {
 }
 
 #page-trading-journal .card-chart-container {
-  padding: 14px 20px;
-  margin-bottom: 18px;
+  padding: 12px 20px;
+  margin-bottom: 14px;
 }
 
 #page-trading-journal .chart-header {
@@ -3552,6 +3552,16 @@ body.light-theme .painel-limites.limite-atingido {
 #page-trading-journal .chart-header h3 {
   margin: 0;
   font-size: 0.92rem;
+}
+
+/* No PC, o que o gráfico ganhou de altura saiu daqui, para a primeira fileira
+   continuar cabendo inteira: o card é um pouco mais baixo que o 216:259 da regra
+   base. A faixa do print desce na mesma medida, e o texto fica igual. Mais baixo
+   que isto, o print volta a virar tira; por isso, até 1320px, onde o card já é
+   estreito e baixo, a proporção não muda. */
+@media (min-width: 1321px) {
+  .grid-slot { aspect-ratio: 216 / 236; }
+  .grid-slot.slot-has-image .slot-thumb { aspect-ratio: 216 / 122; }
 }
 
 /* Formulário da operação: a linha sob Valor e Risco e a caixa de limite atingido */
@@ -3786,7 +3796,7 @@ body.light-theme .painel-limites.limite-atingido {
     right: 0;
   }
   #page-trading-journal {
-    --altura-grafico: 180px;
+    --altura-grafico: 170px;
     padding-bottom: 92px;
     /* Só opacidade: o translateY do fadeIn faria o botão fixo do pé da tela
        se posicionar pela seção, e ele sumiria até a animação acabar */
@@ -3842,11 +3852,11 @@ body.light-theme .painel-limites.limite-atingido {
     padding: 18px 16px;
   }
   #page-trading-journal .kpi-grid {
-    gap: 10px;
-    margin-bottom: 12px;
+    gap: 9px;
+    margin-bottom: 10px;
   }
   #page-trading-journal .kpi-card {
-    padding: 11px 14px;
+    padding: 8px 14px;
   }
   #page-trading-journal .card-chart-container {
     padding: 12px 14px;
