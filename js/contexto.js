@@ -1,8 +1,9 @@
 /**
  * Contexto da operação — vocabulário e normalização
  * --------------------------------------------------------------
- * Os quatro campos opcionais que dizem em que situação o trade
- * aconteceu (horário, setup, emoção, se seguiu o plano). As listas
+ * Os campos que dizem em que situação o trade aconteceu: direção,
+ * emoção, se seguiu o plano e, só nas operações antigas, horário e
+ * setup (saíram do formulário em dez/2026, os dados ficam). As listas
  * aqui espelham as constraints `trades_emotion_valida` e
  * `trades_followed_plan_valido` do schema: valor fora delas vira
  * null antes de chegar ao banco, para não derrubar o insert.
@@ -27,11 +28,15 @@ export const SEGUIU_PLANO = [
   { valor: 'nao',     rotulo: 'Não' }
 ];
 
-/** Opção fixa do seletor de setup, além dos setups do Plano Operacional. */
-export const SETUP_FORA_DO_PLANO = 'Fora do plano';
+/** Espelha a constraint `trades_direction_valida`. */
+export const DIRECOES = [
+  { valor: 'compra', rotulo: 'Compra' },
+  { valor: 'venda',  rotulo: 'Venda' }
+];
 
 const EMOCOES_VALIDAS = new Set(EMOCOES.map((e) => e.valor));
 const PLANO_VALIDOS   = new Set(SEGUIU_PLANO.map((p) => p.valor));
+const DIRECOES_VALIDAS = new Set(DIRECOES.map((d) => d.valor));
 
 /** 'HH:MM' (ou 'HH:MM:SS' do Postgres) → 'HH:MM'; qualquer outra coisa → null. */
 export function normalizaHorario(valor) {
@@ -57,6 +62,10 @@ export function normalizaEmocao(valor) {
 
 export function normalizaSeguiuPlano(valor) {
   return PLANO_VALIDOS.has(valor) ? valor : null;
+}
+
+export function normalizaDirecao(valor) {
+  return DIRECOES_VALIDAS.has(valor) ? valor : null;
 }
 
 export function rotuloEmocao(valor) {

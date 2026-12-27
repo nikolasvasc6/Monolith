@@ -12,7 +12,8 @@ import {
   normalizaHorario,
   normalizaSetup,
   normalizaEmocao,
-  normalizaSeguiuPlano
+  normalizaSeguiuPlano,
+  normalizaDirecao
 } from '../contexto.js';
 
 const TABLE = 'trades';
@@ -69,7 +70,7 @@ async function buscarTodasAsLinhas(userId) {
   return [...linhas.values()];
 }
 
-export async function insertTrade(userId, { blockIndex, position, asset, type, pnl, date, notes, images, riskReward, entryTime, setup, emotion, followedPlan }) {
+export async function insertTrade(userId, { blockIndex, position, asset, type, pnl, date, notes, images, riskReward, entryTime, setup, emotion, followedPlan, direction, riskUsd }) {
   const payload = {
     user_id:     userId,
     block_index: blockIndex,
@@ -88,7 +89,9 @@ export async function insertTrade(userId, { blockIndex, position, asset, type, p
     entry_time:    normalizaHorario(entryTime),
     setup:         normalizaSetup(setup),
     emotion:       normalizaEmocao(emotion),
-    followed_plan: normalizaSeguiuPlano(followedPlan)
+    followed_plan: normalizaSeguiuPlano(followedPlan),
+    direction:     normalizaDirecao(direction),
+    risk_usd:      normalizaRisco(riskUsd)
   };
   const { data, error } = await supabase
     .from(TABLE)
@@ -99,7 +102,7 @@ export async function insertTrade(userId, { blockIndex, position, asset, type, p
   return rowToTrade(data);
 }
 
-export async function updateTrade(tradeId, { asset, type, pnl, date, notes, blockIndex, position, images, riskReward, entryTime, setup, emotion, followedPlan }) {
+export async function updateTrade(tradeId, { asset, type, pnl, date, notes, blockIndex, position, images, riskReward, entryTime, setup, emotion, followedPlan, direction, riskUsd }) {
   const payload = {
     asset,
     type,
@@ -113,16 +116,16 @@ export async function updateTrade(tradeId, { asset, type, pnl, date, notes, bloc
   if (blockIndex !== undefined) payload.block_index = blockIndex;
   if (position   !== undefined) payload.position    = position;
   // Mesmo guard do images: quem não fala de R:R não pode apagar o que está
-  // gravado. Hoje o único chamador é editTrade, que sempre passa o campo (a
-  // renumeração e a autocura usam updateTradePlacements, não esta função) —
-  // o guard é defesa para o próximo chamador, não para um caso atual.
-  // `null` aqui é valor legítimo: é como o usuário limpa o campo.
+  // gravado. É o caso de editTrade: o R:R digitado saiu do formulário, e
+  // editar uma operação antiga precisa manter o dela.
   if (riskReward !== undefined) payload.risk_reward = normalizaRiskReward(riskReward);
   // Mesmo guard para o contexto: só grava o que veio na chamada
   if (entryTime    !== undefined) payload.entry_time    = normalizaHorario(entryTime);
   if (setup        !== undefined) payload.setup         = normalizaSetup(setup);
   if (emotion      !== undefined) payload.emotion       = normalizaEmocao(emotion);
   if (followedPlan !== undefined) payload.followed_plan = normalizaSeguiuPlano(followedPlan);
+  if (direction    !== undefined) payload.direction     = normalizaDirecao(direction);
+  if (riskUsd      !== undefined) payload.risk_usd      = normalizaRisco(riskUsd);
 
   const { data, error } = await supabase
     .from(TABLE)
@@ -200,7 +203,9 @@ export async function bulkImportTrades(userId, blocks, blockOffset = 0) {
         entry_time:    normalizaHorario(t.entryTime),
         setup:         normalizaSetup(t.setup),
         emotion:       normalizaEmocao(t.emotion),
-        followed_plan: normalizaSeguiuPlano(t.followedPlan)
+        followed_plan: normalizaSeguiuPlano(t.followedPlan),
+        direction:     normalizaDirecao(t.direction),
+        risk_usd:      normalizaRisco(t.riskUsd)
       });
     });
   }
@@ -260,6 +265,13 @@ function normalizaRiskReward(valor) {
   return Math.round(n * 100) / 100;
 }
 
+/** Risco em US$: número positivo com 2 casas; o resto (vazio, zero, texto) vira null. */
+function normalizaRisco(valor) {
+  if (valor === null || valor === undefined || valor === '') return null;
+  const n = Math.round(Number(valor) * 100) / 100;
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
 function rowToTrade(row) {
   return {
     id:    row.id,
@@ -281,6 +293,9 @@ function rowToTrade(row) {
     setup:        row.setup ?? null,
     emotion:      row.emotion ?? null,
     followedPlan: row.followed_plan ?? null,
+    direction:    row.direction ?? null,
+    // `== null` cobre também a coluna ausente (banco sem a seção 12 do schema)
+    riskUsd:      row.risk_usd == null ? null : Number(row.risk_usd),
     blockIndex: row.block_index,
     position:   row.position
   };

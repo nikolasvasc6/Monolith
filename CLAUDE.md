@@ -23,8 +23,9 @@ são nomes velhos do mesmo app.
   (`take`/`stop`/`zero`), `pnl numeric(18,2)`, `trade_date`, `notes`, `images` (jsonb, até 10),
   `risk_reward numeric(6,2)` **nullable** (só o lado do retorno para risco 1: `3` = 3:1; nulo =
   não informado, nunca zero). Índice único `(user_id, block_index, position)` garante 35 por bloco.
-  **Contexto** (dez/2026, todos nullable): `entry_time time`, `setup text` (nome do setup do
-  Plano na hora do registro, ou `Fora do plano`), `emotion` (`calmo`/`confiante`/`ansioso`/
+  `direction` (`compra`/`venda`) e `risk_usd numeric(18,2)` (> 0), nullable: as antigas não têm.
+  **Contexto** (dez/2026, todos nullable): `entry_time time` e `setup text` (só em operações antigas,
+  o formulário não os grava mais), `emotion` (`calmo`/`confiante`/`ansioso`/
   `impaciente`/`medo`/`recuperar`/`cansado`), `followed_plan` (`sim`/`parcial`/`nao`). Listas e
   normalização em `js/contexto.js`, espelhando as constraints do schema.
 - **`user_preferences`:** `user_id`, `active_block_index`, `theme`. Linha criada por trigger
@@ -63,18 +64,27 @@ são nomes velhos do mesmo app.
   Dashboard tem linha de indicador: "Faltam $X do limite de $Y", com limite = tamanho da conta ×
   % do Plano Operacional (`account_size`, `max_drawdown_pct` em `trading_plans`). Com 5 colunas o ícone do KPI fica
   **em cima** do texto (`.kpi-grid .kpi-card`): lado a lado o rótulo e o valor quebravam.
+- **Formulário de operação** (enxuto, dez/2026; spec em `docs/superpowers/specs/`): ativo, data, direção,
+  resultado, valor, risco, print; plano, emoção e observações opcionais. O Nikolas pediu poucos campos:
+  **não reintroduzir** setup, horário, preços nem R:R digitado. Operação nova traz ativo e risco da
+  última e nasce **sem** direção nem resultado (o "Take" já marcado gravava perda como lucro); os dois
+  e o risco são obrigatórios nela, e opcionais ao editar, porque as antigas não os têm. Editar nunca
+  manda `setup`, `entryTime` e `riskReward` ao `updateTrade`: os dados antigos ficam.
+- **Risco/retorno (R):** com `risk_usd`, é `pnl ÷ risco` (stop pode passar de −1R); sem ele, a regra
+  antiga (take = +R:R anotado, stop = −1R, 0x0 = 0R). Tudo passa por `resultadoEmR()`. No card, o R
+  calculado entra na máscara de valores.
+- **Print:** Ctrl+V e arrastar valem no formulário inteiro; texto que traz imagem junto (Word, Excel)
+  colado num campo continua texto.
+- **Rascunho** (`js/services/rascunho.js`): só de operação nova, no `localStorage`, um por usuário,
+  gravado a cada mudança. Some ao salvar, descartar ou sair pelo botão; sessão que expira não o apaga.
+  Os prints dele vivem só na memória. Fechar pelo usuário é `fecharPeloUsuario()` (a edição pergunta
+  antes de perder mudanças); `closeTradeModal()` fecha sem perguntar.
 - **Análise por contexto** (aba própria, dez/2026): resultado da conta por segmento, com filtro
-  de período, ativo, setup e emoção. Abas: ativo, dia da semana, horário (hora cheia de entrada),
-  setup, emoção, seguiu o plano; operações sem o dado viram o grupo "Sem …" no fim. Cartões
-  "contexto que mais rende/custa": melhor e pior combinação de DOIS fatores (setup, ativo, hora,
-  emoção, dia) com 5+ trades, pelo resultado somado. Mapa de calor dia × hora de entrada (soma do
-  resultado; operações sem horário ficam de fora e a legenda diz quantas). Setups no modal: os do
-  Plano + os já usados em operações + "Fora do plano" + "Novo setup…" (digitar; mesma grafia em
-  outra caixa reaproveita o existente). Mesmas regras dos KPIs (0x0 fora do
-  win rate). Grupo com menos de 5 trades fica esmaecido. Expectativa em R só com trades que têm
-  R:R (take = +R:R, stop = −1R, 0x0 = 0R). No modal, horário nasce com a hora atual só ao
-  registrar; editar operação antiga não inventa contexto. Emoção e "seguiu o plano?" são botões
-  que desmarcam ao clicar de novo (campos opcionais).
+  de período, ativo e emoção. Abas: ativo, dia da semana, direção, emoção, seguiu o plano; operações
+  sem o dado viram o grupo "Sem …" no fim. Cartões "contexto que mais rende/custa": melhor e pior
+  combinação de DOIS fatores (ativo, direção, emoção, dia) com 5+ trades, pelo resultado somado.
+  Mesmas regras dos KPIs (0x0 fora do win rate). Grupo com menos de 5 trades fica esmaecido.
+  Expectativa em R só com trades que têm risco. Setup, horário e o mapa dia × hora saíram com os campos.
 - **Calculadoras** (Forex, Futuros CME, B3, BTC CFD) não persistem e **arredondam para baixo**,
   sempre por `arredondarPosicao()` (`Math.floor` direto perde um passo por ruído de ponto flutuante).
   Forex: XAU/USD (1 lote = 100 oz, 1 pip = US$ 0,01 → $1/lote; stop de US$ 5 = 500 pips) e

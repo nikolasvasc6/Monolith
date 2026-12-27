@@ -1581,7 +1581,7 @@ body:has(.modal-overlay.active) .badge-dot {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 32px;
+  padding: 20px;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease;
@@ -1594,10 +1594,9 @@ body:has(.modal-overlay.active) .badge-dot {
 
 .modal-card {
   width: 100%;
-  max-width: 1180px;
-  /* Ocupa a altura da tela descontando o respiro do overlay */
-  height: calc(100vh - 64px);
-  max-height: 920px;
+  max-width: 1010px;
+  /* Altura do conteúdo, até o limite da tela; faltando espaço, rola o .modal-body */
+  max-height: 100%;
   background-color: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
@@ -1605,7 +1604,7 @@ body:has(.modal-overlay.active) .badge-dot {
   overflow: hidden;
   transform: translateY(20px);
   transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-  padding: 32px 36px;
+  padding: 16px 32px 18px;
   /* Coluna: cabeçalho fixo, corpo rolável, ações fixas no rodapé */
   display: flex;
   flex-direction: column;
@@ -1619,9 +1618,9 @@ body:has(.modal-overlay.active) .badge-dot {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
+  margin-bottom: 18px;
   border-bottom: 1px solid var(--border-color);
-  padding-bottom: 16px;
+  padding-bottom: 10px;
   flex-shrink: 0;
 }
 
@@ -1633,115 +1632,109 @@ body:has(.modal-overlay.active) .badge-dot {
   min-height: 0;
 }
 
-/* Corpo rolável: só os campos rolam, as ações ficam ancoradas no rodapé */
+/* Corpo rolável: só os campos rolam, as ações ficam ancoradas no rodapé.
+   Duas colunas: o que se digita à esquerda, print e observações à direita. */
 .modal-body {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(300px, 370px) minmax(0, 1fr);
+  gap: 14px 28px;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  /* Folga para o scrollbar não encostar nos inputs */
-  padding-right: 6px;
 }
 
-.modal-fields {
-  flex-shrink: 0;
-}
-
-/* Em tela larga os 5 campos ficam numa linha só, sobrando altura para as notas.
-   As colunas não são iguais de propósito: o ativo é texto livre e precisa de
-   folga; o R:R é um número de 1 a 3 dígitos e não justifica a mesma largura. */
-@media (min-width: 1000px) {
-  .modal-fields {
-    display: grid;
-    grid-template-columns: 1.4fr 1fr 1fr 1fr 0.9fr;
-    gap: 0 16px;
-  }
-  /* As linhas somem como caixa e seus campos entram direto no grid acima */
-  .modal-fields .form-row {
-    display: contents;
-  }
-  /* Cada campo é um item independente do grid, então uma label que quebra em
-     duas linhas (P&L, Risco/Retorno) empurraria só o input dela para baixo e
-     desalinharia a fileira. O grid já estica todos os campos à mesma altura;
-     empurrar o conteúdo para o fim faz os inputs pousarem na mesma linha
-     de base, sem depender de quantas linhas cada label ocupa — por isso
-     aqui, e não um min-height chutado na label. */
-  .modal-fields .form-group {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-  }
-}
-
-/* Sufixo fixo ": 1" do campo de R:R — o usuário digita só o lado do retorno.
-   É decoração: fica fora do fluxo e some para leitor de tela (aria-hidden),
-   já que a label do campo sozinha não deixa dúvida do que preencher. */
-/* Escondido na tela, disponível para leitor de tela */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.input-with-sufixo .input-sufixo {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-secondary);
-  font-size: 0.85rem;
-  font-weight: 600;
-  pointer-events: none;
-}
-
-/* Abre espaço para o sufixo e esconde as setinhas do input number, que
-   roubariam justamente esse canto */
-.input-with-sufixo input[type="number"] {
-  padding-right: 32px;
-  -moz-appearance: textfield;
-  appearance: textfield;
-}
-
-.input-with-sufixo input[type="number"]::-webkit-outer-spin-button,
-.input-with-sufixo input[type="number"]::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-/* Observações esticam para preencher a altura sobrando */
-.form-group-notes {
-  /* Cresce, mas nunca encolhe abaixo do conteúdo: com `flex: 1` e altura mínima
-     zero, quando os campos não cabiam na tela o bloco de imagens subia por cima
-     do texto. Faltando altura, quem rola é o .modal-body. */
-  flex: 1 0 auto;
+.modal-body .form-group {
   margin-bottom: 0;
 }
 
-.form-group-notes textarea {
-  flex: 1;
-  min-height: 140px;
+.modal-body .input-with-icon input {
+  padding: 0 12px;
+}
+
+.modal-campos,
+.modal-lado {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modal-dupla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* Risco/retorno calculado: só leitura, por isso afundado em vez de com borda de campo */
+.rr-calculado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.28);
+}
+
+body.light-theme .rr-calculado {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.rr-rotulo,
+.rr-detalhe {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.rr-rotulo { font-weight: 600; }
+
+.rr-conta {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.rr-valor {
+  font-size: 1.6rem;
+  line-height: 32px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: var(--text-secondary);
+}
+
+.modal-notas textarea {
+  height: 84px;
   resize: vertical;
 }
 
 /* Imagens da operação — faixa de miniaturas no modal */
-.form-group-imagens {
-  flex-shrink: 0;
-  margin-top: 20px;
-  margin-bottom: 0;
+.area-print {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 200px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+/* Vazia, a área inteira é o botão de escolher */
+.area-print:not(.com-imagens) {
+  border: 2px dashed var(--text-muted);
+}
+
+.area-print.arrastando {
+  border-color: var(--color-primary);
+  background: var(--color-primary-glow);
 }
 
 .imagens-faixa {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 10px;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-auto-rows: minmax(100px, 1fr);
+  gap: 2px;
 }
 
 .imagens-faixa:empty {
@@ -1757,11 +1750,8 @@ body:has(.modal-overlay.active) .badge-dot {
 
 .imagem-miniatura {
   position: relative;
-  width: 96px;
-  height: 64px;
-  border-radius: var(--radius-sm);
+  min-height: 0;
   overflow: hidden;
-  border: 1px solid var(--border-color);
   background-color: var(--surface-3);
   cursor: zoom-in;
 }
@@ -1771,6 +1761,9 @@ body:has(.modal-overlay.active) .badge-dot {
 }
 
 .imagem-miniatura img {
+  /* Fora do fluxo: um print alto não pode esticar o formulário */
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1797,10 +1790,10 @@ body:has(.modal-overlay.active) .badge-dot {
 
 .btn-remover-imagem {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 20px;
-  height: 20px;
+  top: 6px;
+  right: 6px;
+  width: 32px;
+  height: 32px;
   border: none;
   border-radius: 50%;
   background-color: rgba(3, 4, 7, 0.75);
@@ -1818,14 +1811,16 @@ body:has(.modal-overlay.active) .badge-dot {
 }
 
 .btn-remover-imagem :is(i, svg) {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
 }
 
 .btn-add-imagem {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
   background: none;
   border: none;
   color: var(--texto-link);
@@ -1833,16 +1828,35 @@ body:has(.modal-overlay.active) .badge-dot {
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
-  padding: 4px 0;
-  transition: var(--transition-fast);
 }
 
-.btn-add-imagem:hover { color: var(--color-primary); }
+.btn-add-imagem:hover { background: var(--surface-4); }
 .btn-add-imagem:disabled { opacity: 0.4; cursor: not-allowed; }
 
+.area-print:not(.com-imagens) .btn-add-imagem {
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.btn-add-imagem strong {
+  font-size: 0.95rem;
+  color: var(--text-active);
+}
+
 .btn-add-imagem :is(i, svg) {
-  width: 16px;
-  height: 16px;
+  width: 26px;
+  height: 26px;
+  color: var(--texto-link);
+}
+
+.so-celular { display: none; }
+
+@media (max-width: 760px), (hover: none) {
+  .so-celular { display: inline; }
+  .so-computador { display: none; }
 }
 
 .modal-header h3 {
@@ -2081,47 +2095,6 @@ body:has(.modal-overlay.active) .badge-dot {
    seletor antigo pedia um irmão depois do input, que não existe. */
 .input-with-icon:has(:is(input, select):focus) > :is(i, svg):not(.risk-icon) {
   color: var(--color-primary);
-}
-
-/* ==========================================================================
-   SELETOR DE TIPO DA OPERAÇÃO (take / stop / 0x0)
-   ==========================================================================
-   A cor diz o que a escolha significa, com o mesmo código do resto do app:
-   verde no take, vermelho no stop, neutro no 0x0 — empate não é acerto nem
-   erro, então ele não ganha cor de resultado.
-
-   Vale nos dois estados do campo: fechado (pelo `data-tipo`, escrito por
-   `aplicarModoResultado` no app.js) e com a lista aberta (pelas `option`).
-
-   Duas exigências deste bloco, ambas por causa de como o select funciona:
-   - o **ID** é necessário para vencer o `color: var(--text-active)` de
-     `.input-with-icon select:focus` — que é exatamente o estado em que o campo
-     fica enquanto o usuário escolhe, quando a cor mais importa;
-   - o `color-scheme` faz a lista suspensa, desenhada pelo sistema e não pelo
-     CSS da página, seguir o tema do app. Sem ele a lista sai clara dentro de um
-     app escuro e o verde fica sem contraste sobre o branco. */
-#trade-type {
-  color-scheme: dark;
-  font-weight: 600;
-}
-
-body.light-theme #trade-type {
-  color-scheme: light;
-}
-
-#trade-type[data-tipo="take"],
-#trade-type option[value="take"] {
-  color: var(--texto-success);
-}
-
-#trade-type[data-tipo="stop"],
-#trade-type option[value="stop"] {
-  color: var(--texto-danger);
-}
-
-#trade-type[data-tipo="zero"],
-#trade-type option[value="zero"] {
-  color: var(--text-secondary);
 }
 
 /* Ajustes obrigatórios para os inputs não ficarem escuros no Tema Claro */
@@ -2405,9 +2378,35 @@ textarea:focus {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 12px;
+  gap: 16px;
+  margin-top: 18px;
   border-top: 1px solid var(--border-color);
-  padding-top: 20px;
+  padding-top: 14px;
+}
+
+.modal-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+#btn-descartar-rascunho {
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--texto-danger);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#btn-descartar-rascunho[hidden],
+#btn-cancel-modal[hidden] {
+  display: none;
 }
 
 .modal-actions-right {
@@ -2524,13 +2523,8 @@ textarea:focus {
     grid-template-columns: 1fr;
     gap: 0;
   }
-  /* Em telas pequenas o modal usa a tela inteira, com respiro mínimo */
   .modal-overlay {
     padding: 12px;
-  }
-  .modal-card {
-    height: calc(100vh - 24px);
-    padding: 20px;
   }
 }
 
@@ -3102,19 +3096,25 @@ body.carga-falhou .main-content:has(
 .sem-icones i[data-lucide="trash-2"]::before       { content: '✕'; }
 
 /* ==========================================================================
-   CONTEXTO DA OPERAÇÃO (modal)
-   Horário, setup, "seguiu o plano?" e emoção: todos opcionais. Ficam abaixo
-   da fileira principal, em grid próprio, para não mexer nas colunas dela.
+   PLANO E EMOÇÃO (modal)
+   Opcionais, na largura inteira abaixo das duas colunas.
    ========================================================================== */
 .modal-contexto {
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 1fr 1.4fr 1fr;
-  gap: 0 16px;
-  flex-shrink: 0;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 28px;
 }
 
-.modal-contexto-emocao {
-  grid-column: 1 / -1;
+/* As sete emoções numa linha só no computador */
+.modal-contexto .chip-emocao {
+  padding: 8px 12px;
+  font-size: 0.81rem;
+}
+
+/* Recolhe plano, emoção e observações; só existe no celular */
+.btn-leitura {
+  display: none;
 }
 
 /* Rótulo de grupo que não é <label> (os botões não são um campo único) */
@@ -3188,14 +3188,14 @@ body.carga-falhou .main-content:has(
 
 .chip-emocao:focus-visible,
 .segmento-opcao:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-primary-hover);
   outline-offset: 2px;
 }
 
-@media (max-width: 700px) {
-  .modal-contexto {
-    grid-template-columns: 1fr;
-  }
+/* Dentro do seletor o contorno de fora é cortado pelo overflow */
+.segmento-opcao:focus-visible {
+  outline-color: var(--text-active);
+  outline-offset: -4px;
 }
 
 body.light-theme .chip-emocao,
@@ -3214,6 +3214,12 @@ body.light-theme .segmento-opcao[aria-checked="true"] {
   border-color: var(--color-primary);
   color: #fff;
 }
+
+/* Resultado marcado: verde no take, vermelho no stop, neutro no 0x0. Tons
+   escuros, porque o texto é branco nos dois temas (5:1 ou mais). */
+#trade-type-opcoes [aria-checked="true"][data-valor="take"] { background: #047857; }
+#trade-type-opcoes [aria-checked="true"][data-valor="stop"] { background: #be123c; }
+#trade-type-opcoes [aria-checked="true"][data-valor="zero"] { background: #475569; }
 
 /* ==========================================================================
    ANÁLISE POR CONTEXTO
@@ -3341,15 +3347,6 @@ body.light-theme .analise-filtro select {
 .analise-barra.negativa { background: var(--color-danger); }
 .analise-barra.neutra   { background: var(--text-muted); }
 
-/* Campo do "Novo setup…": aparece logo abaixo do seletor */
-.setup-novo-wrap {
-  margin-top: 8px;
-}
-
-.setup-novo-wrap[hidden] {
-  display: none;
-}
-
 /* Grupo das operações sem o dado (histórico antigo): rótulo em itálico */
 .analise-sem-dado td:first-child {
   font-style: italic;
@@ -3383,7 +3380,7 @@ body.valores-ocultos .analise-barra {
 }
 
 /* ==========================================================================
-   ANÁLISE POR CONTEXTO — destaques e mapa de calor (fase 3)
+   ANÁLISE POR CONTEXTO — destaques (fase 3)
    ========================================================================== */
 .analise-destaques {
   display: grid;
@@ -3429,93 +3426,7 @@ body.valores-ocultos .analise-barra {
   .analise-destaques { grid-template-columns: 1fr; }
 }
 
-.mapa-calor-cabecalho {
-  padding: 18px 20px 4px;
-}
-
-.mapa-calor-cabecalho h3 {
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--text-active);
-  margin-bottom: 3px;
-}
-
-.mapa-calor-cabecalho p {
-  font-size: 0.76rem;
-  color: var(--text-muted);
-}
-
-.mapa-calor-wrap {
-  overflow-x: auto;
-  padding: 14px 20px 20px;
-}
-
-.mapa-calor {
-  /* Colunas montadas no app.js (renderMapaCalor) com estas medidas */
-  --mc-col-hora: 56px;
-  --mc-col-min: 64px;
-  display: grid;
-  gap: 4px;
-  min-width: 420px;
-}
-
-.mc-cabecalho,
-.mc-hora {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.mc-cabecalho { height: 22px; }
-
-.mc-celula {
-  min-height: 44px;
-  border-radius: 6px;
-  background: var(--mc-cor);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  cursor: default;
-}
-
-.mc-valor {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--text-active);
-  font-variant-numeric: tabular-nums;
-}
-
-.mc-n {
-  font-size: 0.7rem;
-  color: var(--text-secondary);
-}
-
-.mc-vazia {
-  background: var(--surface-2);
-  color: var(--text-muted);
-  font-size: 0.75rem;
-}
-
-.mc-pouca { opacity: 0.75; }
-
-.mapa-calor-vazio {
-  grid-column: 1 / -1;
-  padding: 24px;
-  text-align: center;
-  color: var(--text-muted);
-  font-size: 0.85rem;
-}
-
-/* Cor é valor: no modo oculto o mapa e os destaques ficam neutros */
-body.valores-ocultos .mc-celula:not(.mc-vazia) {
-  background: var(--surface-2);
-}
-
+/* Cor é valor: no modo oculto os destaques ficam neutros */
 body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative) {
   color: var(--text-secondary) !important;
 }
@@ -3734,34 +3645,6 @@ body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative)
   .analise-filtro select {
     width: 100%;
   }
-  .mapa-calor-wrap {
-    padding: 14px 12px 16px;
-  }
-  .mapa-calor {
-    --mc-col-hora: 32px;
-    --mc-col-min: 50px;
-    min-width: 0;
-    gap: 3px;
-  }
-  .mc-valor {
-    font-size: 0.74rem;
-  }
-
-  .modal-card {
-    height: calc(100dvh - 24px);
-  }
-  .modal-actions {
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .modal-actions-right {
-    flex-grow: 1;
-  }
-  .modal-actions-right > button {
-    flex-grow: 1;
-    justify-content: center;
-  }
-
   /* 16px: abaixo disso o Safari do iPhone dá zoom sozinho ao focar o campo */
   input,
   select,
@@ -3778,5 +3661,132 @@ body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative)
   #trades-table-el th:first-child,
   #trades-table-el .table-index {
     display: none;
+  }
+}
+
+/* Formulário da operação no celular: tela inteira, uma coluna, Salvar sempre
+   à vista. O essencial cabe sem rolar; o opcional fica em "Leitura e emoção". */
+@media (max-width: 760px) {
+  .modal-overlay {
+    padding: 0;
+  }
+  .modal-card {
+    height: 100dvh;
+    max-width: none;
+    padding: 8px 18px 14px;
+    border: none;
+    border-radius: 0;
+  }
+  .modal-header {
+    margin: 0 -18px 12px;
+    padding: 0 10px 8px 18px;
+  }
+  .modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .modal-lado {
+    display: contents;
+  }
+  .modal-body :is(.modal-campos, .area-print, .btn-leitura, .modal-notas, .modal-contexto) {
+    flex: none;
+  }
+  .modal-body .seletor-segmentado {
+    height: 46px;
+  }
+  .modal-campos {
+    gap: 12px;
+  }
+  .modal-body :is(label, .form-label) {
+    margin-bottom: 6px;
+  }
+  .rr-calculado {
+    padding: 6px 14px;
+  }
+  .area-print {
+    min-height: 0;
+    height: 150px;
+  }
+  .area-print.com-imagens {
+    height: auto;
+  }
+  .area-print .imagens-faixa {
+    grid-auto-rows: 130px;
+  }
+  .btn-remover-imagem {
+    width: 44px;
+    height: 44px;
+  }
+  .btn-leitura {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0;
+    border: none;
+    border-top: 1px solid var(--border-color);
+    background: none;
+    color: var(--text-secondary);
+    font-family: var(--font-primary);
+    font-size: 0.86rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .btn-leitura strong {
+    flex: 1 0 auto;
+    font-size: 0.95rem;
+    color: var(--text-active);
+  }
+  .btn-leitura span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .btn-leitura :is(i, svg) {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    transition: transform var(--transition-fast);
+  }
+  .leitura-aberta .btn-leitura :is(i, svg) {
+    transform: rotate(180deg);
+  }
+  .modal-body:not(.leitura-aberta) :is(.modal-notas, .modal-contexto) {
+    display: none;
+  }
+  .modal-contexto {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .modal-notas {
+    order: 1;
+  }
+  .modal-actions {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin: 0 -18px;
+    padding: 8px 18px 0;
+  }
+  .modal-aviso {
+    flex: 1 1 100%;
+    order: -1;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    min-height: 32px;
+  }
+  .modal-aviso:has(> span:empty) {
+    display: none;
+  }
+  .modal-actions-right {
+    flex: 1;
+  }
+  .modal-actions button {
+    padding-inline: 12px;
+    white-space: nowrap;
+  }
+  .modal-actions-right > button {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 }

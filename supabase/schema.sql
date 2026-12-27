@@ -353,3 +353,21 @@ alter table public.trades add constraint trades_emotion_valida
 alter table public.trades drop constraint if exists trades_followed_plan_valido;
 alter table public.trades add constraint trades_followed_plan_valido
   check (followed_plan is null or followed_plan in ('sim','parcial','nao'));
+
+-- ----------------------------------------------------------------------------
+-- 12. Direção e risco da operação (registro enxuto, dez/2026)
+--     Com o risco em US$, o risco/retorno deixa de ser digitado: é pnl ÷ risco.
+--     Nullable: as operações antigas não têm esses dados. Rodar ANTES de
+--     publicar o app que os grava; sem as colunas, salvar falha.
+-- ----------------------------------------------------------------------------
+alter table public.trades
+  add column if not exists direction text,
+  add column if not exists risk_usd  numeric(18,2);
+
+alter table public.trades drop constraint if exists trades_direction_valida;
+alter table public.trades add constraint trades_direction_valida
+  check (direction is null or direction in ('compra','venda'));
+
+alter table public.trades drop constraint if exists trades_risk_usd_valido;
+alter table public.trades add constraint trades_risk_usd_valido
+  check (risk_usd is null or risk_usd > 0);

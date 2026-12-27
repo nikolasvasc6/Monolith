@@ -58,8 +58,13 @@ import {
 import {
   EMOCOES,
   SEGUIU_PLANO,
-  SETUP_FORA_DO_PLANO
+  DIRECOES
 } from './js/contexto.js';
+import {
+  lerRascunho,
+  guardarRascunho,
+  apagarRascunho
+} from './js/services/rascunho.js';
 
 // ==========================================================================
 // CONSTANTES & ESTADO
@@ -107,15 +112,12 @@ function cacheDOM() {
   DOM.analiseSubtitulo  = document.getElementById('analise-subtitulo');
   DOM.analisePeriodo    = document.getElementById('analise-periodo');
   DOM.analiseAtivo      = document.getElementById('analise-ativo');
-  DOM.analiseSetup      = document.getElementById('analise-setup');
   DOM.analiseEmocao     = document.getElementById('analise-emocao');
   DOM.analiseAbas       = document.querySelectorAll('.analise-aba');
   DOM.analiseColSegmento= document.getElementById('analise-col-segmento');
   DOM.analiseCorpo      = document.getElementById('analise-corpo');
   DOM.analiseMelhor     = document.getElementById('analise-destaque-melhor');
   DOM.analisePior       = document.getElementById('analise-destaque-pior');
-  DOM.mapaCalor         = document.getElementById('mapa-calor');
-  DOM.mapaCalorLegenda  = document.getElementById('mapa-calor-legenda');
 
   DOM.userEmailEl       = document.getElementById('header-user-email');
 
@@ -176,11 +178,18 @@ function cacheDOM() {
   DOM.tradePnL          = document.getElementById('trade-pnl');
   DOM.tradeDate         = document.getElementById('trade-date');
   DOM.tradeNotes        = document.getElementById('trade-notes');
-  DOM.tradeRR           = document.getElementById('trade-rr');
-  DOM.tradeEntryTime    = document.getElementById('trade-entry-time');
-  DOM.tradeSetup        = document.getElementById('trade-setup');
-  DOM.tradeSetupNovo    = document.getElementById('trade-setup-novo');
-  DOM.tradeSetupNovoWrap= document.getElementById('trade-setup-novo-wrap');
+  DOM.tradeTypeOpcoes   = document.getElementById('trade-type-opcoes');
+  DOM.tradeDirection    = document.getElementById('trade-direction');
+  DOM.tradeDirectionOpcoes = document.getElementById('trade-direction-opcoes');
+  DOM.tradeRisk         = document.getElementById('trade-risk');
+  DOM.tradeR            = document.getElementById('trade-r');
+  DOM.tradeRDetalhe     = document.getElementById('trade-r-detalhe');
+  DOM.modalBody         = document.getElementById('modal-body');
+  DOM.areaPrint         = document.getElementById('area-print');
+  DOM.btnLeitura        = document.getElementById('btn-leitura');
+  DOM.resumoLeitura     = document.getElementById('resumo-leitura');
+  DOM.avisoRascunho     = document.getElementById('aviso-rascunho');
+  DOM.btnDescartarRascunho = document.getElementById('btn-descartar-rascunho');
   DOM.tradeEmotion      = document.getElementById('trade-emotion');
   DOM.tradeFollowedPlan = document.getElementById('trade-followed-plan');
   DOM.tradeImagesStrip  = document.getElementById('trade-images-strip');
@@ -348,6 +357,8 @@ function teardownAuthenticatedApp() {
   // um Salvar ali dispararia erro, porque currentUser já é null.
   fecharLightbox();
   closeTradeModal();
+  // Os prints do rascunho são de quem saiu; o texto fica guardado por usuário
+  soltarImagensDoRascunho();
   // URLs assinadas do usuário que saiu não servem para o próximo
   clearSignedUrlCache();
   unsubscribeRealtime(realtimeChan);
@@ -862,7 +873,7 @@ function renderGridView(trades) {
           <span class="slot-asset" title="${escapeHTML(trade.asset)}">${escapeHTML(trade.asset)}</span>
         </div>
         <div class="slot-body">
-          ${trade.riskReward ? `<div class="slot-rr">RR: ${formatRR(trade.riskReward)}:1</div>` : ''}
+          ${riscoRetornoDoCard(trade)}
           <!-- No 0x0 o card mostra o rótulo, não o valor: "$0.00" se lê como
                um resultado medido, e o empate é ausência de resultado. Na
                tabela o valor continua, porque lá a coluna Tipo já diz 0x0. -->
@@ -876,14 +887,8 @@ function renderGridView(trades) {
       tornarAcionavelPeloTeclado(slotEl, i, trade.id);
     } else if (i === trades.length) {
       slotEl.className = 'grid-slot slot-active-empty';
-      slotEl.innerHTML = `
-        <div class="slot-placeholder-inner">
-          <div class="slot-plus-icon"><i data-lucide="plus"></i></div>
-          <span>Trade</span>
-        </div>
-      `;
+      preencherCardNovo(slotEl);
       slotEl.addEventListener('click', () => openTradeModal(null, i));
-      slotEl.setAttribute('aria-label', 'Registrar nova operação');
       tornarAcionavelPeloTeclado(slotEl, i);
     } else {
       slotEl.className = 'grid-slot slot-empty';
@@ -897,6 +902,32 @@ function renderGridView(trades) {
   // Os cards nascem de template string, sem passar por escreverValor
   aplicarOcultacao(DOM.gridContainer);
   hidratarMiniaturasDoGrid(trades);
+}
+
+/** O "+ Trade" vira "Continuar rascunho" quando há uma operação começada. */
+function preencherCardNovo(slotEl) {
+  const temRascunho = rascunhoAtual() !== null;
+  slotEl.innerHTML = `
+        <div class="slot-placeholder-inner">
+          <div class="slot-plus-icon"><i data-lucide="${temRascunho ? 'pencil' : 'plus'}"></i></div>
+          <span>${temRascunho ? 'Continuar rascunho' : 'Trade'}</span>
+        </div>
+      `;
+  slotEl.setAttribute('aria-label', temRascunho ? 'Continuar o rascunho da operação' : 'Registrar nova operação');
+}
+
+/**
+ * Risco/retorno no card. Com o risco em US$ é o que de fato aconteceu: take em
+ * X:1, stop em R negativo; entra na máscara porque revela o resultado. Nas
+ * operações antigas é o planejado, como sempre foi.
+ */
+function riscoRetornoDoCard(trade) {
+  if (trade.type === 'zero' && trade.riskUsd) return '';
+  if (trade.riskUsd) {
+    const texto = trade.type === 'stop' ? formatR(resultadoEmR(trade)) : `RR: ${formatRR(resultadoEmR(trade))}:1`;
+    return `<div class="slot-rr" data-valor-real="${texto}">${texto}</div>`;
+  }
+  return trade.riskReward ? `<div class="slot-rr">RR: ${formatRR(trade.riskReward)}:1</div>` : '';
 }
 
 /**
@@ -1347,10 +1378,12 @@ function dataLocalMenosDias(dias) {
 
 /**
  * Resultado de um trade em múltiplos do risco, ou null quando não dá para
- * saber: sem R:R informado o take não tem tamanho em R. Take = +R:R,
- * stop = −1R (perdeu o risco), 0x0 = 0R.
+ * saber. Com o risco em US$, é o dinheiro que manda (um stop pode passar de
+ * 1R). Sem ele, a regra das operações antigas: take = +R:R anotado, stop =
+ * −1R, 0x0 = 0R.
  */
 function resultadoEmR(trade) {
+  if (trade.riskUsd) return trade.pnl / trade.riskUsd;
   if (trade.riskReward === null || trade.riskReward === undefined) return null;
   if (trade.type === 'zero') return 0;
   if (trade.type === 'stop') return -1;
@@ -1380,8 +1413,6 @@ function tradesDoFiltroDeAnalise() {
   }
   const ativo = DOM.analiseAtivo.value;
   if (ativo) trades = trades.filter((t) => normalizaAtivo(t.asset) === ativo);
-  const setup = DOM.analiseSetup.value;
-  if (setup) trades = trades.filter((t) => t.setup === setup);
   const emocao = DOM.analiseEmocao.value;
   if (emocao) trades = trades.filter((t) => t.emotion === emocao);
   return trades;
@@ -1404,25 +1435,18 @@ function atualizarOpcoesDosFiltros() {
   const todas = getAllTrades();
   const ativos = [...new Set(todas.map((t) => normalizaAtivo(t.asset)))].sort();
   preencherFiltro(DOM.analiseAtivo, 'Todos', ativos.map((a) => ({ valor: a, rotulo: a })));
-  preencherFiltro(DOM.analiseSetup, 'Todos', setupsUsados().map((n) => ({ valor: n, rotulo: n })));
   const emocoes = new Set(todas.map((t) => t.emotion).filter(Boolean));
   preencherFiltro(DOM.analiseEmocao, 'Todas', EMOCOES.filter((e) => emocoes.has(e.valor)));
 }
 
-/** Setups já gravados em alguma operação, em ordem alfabética. */
-function setupsUsados() {
-  return [...new Set(getAllTrades().map((t) => t.setup).filter(Boolean))]
-    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
-}
-
 const ROTULO_SEGMENTO = {
-  ativo: 'Ativo', dia: 'Dia da semana', horario: 'Horário',
-  setup: 'Setup', emocao: 'Emoção', plano: 'Seguiu o plano'
+  ativo: 'Ativo', dia: 'Dia da semana', direcao: 'Direção',
+  emocao: 'Emoção', plano: 'Seguiu o plano'
 };
 
 /** Grupo das operações sem o dado (antigas ou deixadas em branco): sempre por último. */
 const ROTULO_SEM_DADO = {
-  horario: 'Sem horário', setup: 'Sem setup', emocao: 'Sem emoção', plano: 'Não informado'
+  direcao: 'Sem direção', emocao: 'Sem emoção', plano: 'Não informado'
 };
 
 function somaPnl(trades) {
@@ -1454,42 +1478,20 @@ function agruparParaAnalise(trades, segmento) {
 }
 
 /**
- * Horário (por hora cheia de entrada), setup, emoção e seguiu o plano. As
- * operações sem o dado viram um grupo próprio, no fim e marcado: elas são a
- * maior parte do histórico antigo e não podem sumir da conta nem se misturar.
+ * Direção, emoção e seguiu o plano, na ordem das listas. As operações sem o
+ * dado viram um grupo próprio, no fim e marcado: elas são a maior parte do
+ * histórico antigo e não podem sumir da conta nem se misturar.
  */
 function agruparPorContexto(trades, segmento) {
-  const chaveDe = {
-    horario: (t) => (t.entryTime ? Number(t.entryTime.slice(0, 2)) : null),
-    setup:   (t) => t.setup || null,
-    emocao:  (t) => t.emotion || null,
-    plano:   (t) => t.followedPlan || null
+  const [campo, opcoes] = {
+    direcao: ['direction', DIRECOES],
+    emocao:  ['emotion', EMOCOES],
+    plano:   ['followedPlan', SEGUIU_PLANO]
   }[segmento];
-  const grupos = new Map();
-  const semDado = [];
-  for (const t of trades) {
-    const k = chaveDe(t);
-    if (k === null) { semDado.push(t); continue; }
-    if (!grupos.has(k)) grupos.set(k, []);
-    grupos.get(k).push(t);
-  }
-
-  let linhas;
-  if (segmento === 'horario') {
-    linhas = [...grupos.keys()].sort((a, b) => a - b).map((h) => ({
-      rotulo: `${String(h).padStart(2, '0')}h–${String((h + 1) % 24).padStart(2, '0')}h`,
-      trades: grupos.get(h)
-    }));
-  } else if (segmento === 'emocao') {
-    linhas = EMOCOES.filter((e) => grupos.has(e.valor))
-      .map((e) => ({ rotulo: e.rotulo, trades: grupos.get(e.valor) }));
-  } else if (segmento === 'plano') {
-    linhas = SEGUIU_PLANO.filter((p) => grupos.has(p.valor))
-      .map((p) => ({ rotulo: p.rotulo, trades: grupos.get(p.valor) }));
-  } else {
-    linhas = [...grupos.entries()].map(([nome, ts]) => ({ rotulo: nome, trades: ts }))
-      .sort((x, y) => somaPnl(y.trades) - somaPnl(x.trades));
-  }
+  const linhas = opcoes
+    .map((o) => ({ rotulo: o.rotulo, trades: trades.filter((t) => t[campo] === o.valor) }))
+    .filter((l) => l.trades.length > 0);
+  const semDado = trades.filter((t) => !t[campo]);
   if (semDado.length) linhas.push({ rotulo: ROTULO_SEM_DADO[segmento], trades: semDado, semDado: true });
   return linhas;
 }
@@ -1510,7 +1512,6 @@ function renderAnaliseContexto() {
     : `${trades.length} operações no filtro atual`;
 
   renderDestaquesDeContexto(trades);
-  renderMapaDeCalor(trades);
 
   if (trades.length === 0) {
     DOM.analiseCorpo.innerHTML =
@@ -1532,7 +1533,7 @@ function renderAnaliseContexto() {
     const res = l.accumulated === 0 ? formatCurrency(0) : formatCurrencySigned(l.accumulated);
     const med = l.average === 0 ? formatCurrency(0) : formatCurrencySigned(l.average);
     const wr  = l.winRate === null ? '—' : `${l.winRate}%`;
-    const tituloR = l.comR === l.count ? '' : ` title="Calculada com ${l.comR} de ${l.count} trades (os que têm Risco/Retorno)"`;
+    const tituloR = l.comR === l.count ? '' : ` title="Calculada com ${l.comR} de ${l.count} trades (os que têm risco informado)"`;
     const classes = [pouca && 'analise-amostra-pequena', l.semDado && 'analise-sem-dado'].filter(Boolean).join(' ');
     return `<tr class="${classes}">
       <td>${escapeHTML(l.rotulo)}</td>
@@ -1548,21 +1549,14 @@ function renderAnaliseContexto() {
 }
 
 // ---------- Destaques: contexto que mais rende / mais custa ----------
-// Um "contexto" é a combinação de DOIS fatores (ex.: Pullback · XAUUSD), que
+// Um "contexto" é a combinação de DOIS fatores (ex.: XAUUSD · Venda), que
 // é o que dá para agir em cima; um fator sozinho já aparece nas abas. Só
 // entram combinações com amostra mínima, e a régua é o resultado somado:
 // a pergunta é onde o dinheiro foi ganho ou perdido, não a taxa de acerto.
 
-function faixaHoraria(t) {
-  if (!t.entryTime) return null;
-  const h = Number(t.entryTime.slice(0, 2));
-  return `${String(h).padStart(2, '0')}h–${String((h + 1) % 24).padStart(2, '0')}h`;
-}
-
 const FATORES_DE_CONTEXTO = [
-  (t) => t.setup || null,
   (t) => normalizaAtivo(t.asset),
-  faixaHoraria,
+  (t) => DIRECOES.find((d) => d.valor === t.direction)?.rotulo ?? null,
   (t) => (t.emotion ? `Estado “${EMOCOES.find((e) => e.valor === t.emotion)?.rotulo ?? t.emotion}”` : null),
   (t) => { const d = diaDaSemana(t.date); return d === null ? null : DIAS_DA_SEMANA[d]; }
 ];
@@ -1625,87 +1619,30 @@ function renderDestaquesDeContexto(trades) {
     `Nenhuma combinação com ${AMOSTRA_MINIMA}+ trades no prejuízo neste filtro.`);
 }
 
-// ---------- Mapa de calor: dia da semana × hora de entrada ----------
-function renderMapaDeCalor(trades) {
-  const comHora = trades.filter((t) => t.entryTime && diaDaSemana(t.date) !== null);
-  const semHora = trades.length - comHora.length;
-  DOM.mapaCalorLegenda.textContent = semHora > 0
-    ? `Resultado somado por dia e hora de entrada · ${semHora} ${semHora === 1 ? 'operação sem horário fica' : 'operações sem horário ficam'} de fora`
-    : 'Resultado somado por dia e hora de entrada';
-
-  if (comHora.length === 0) {
-    DOM.mapaCalor.style.gridTemplateColumns = '';
-    DOM.mapaCalor.innerHTML = '<div class="mapa-calor-vazio">Registre o horário de entrada nas operações para ver o mapa.</div>';
-    return;
-  }
-
-  const celulas = new Map(); // "dia|hora" → trades
-  const horas = new Set();
-  const dias = new Set([1, 2, 3, 4, 5]);
-  for (const t of comHora) {
-    const d = diaDaSemana(t.date);
-    const h = Number(t.entryTime.slice(0, 2));
-    horas.add(h);
-    dias.add(d);
-    const k = `${d}|${h}`;
-    if (!celulas.has(k)) celulas.set(k, []);
-    celulas.get(k).push(t);
-  }
-  const colunas = ORDEM_DIAS.filter((d) => dias.has(d));
-  const linhas = [...horas].sort((a, b) => a - b);
-  const maiorAbs = Math.max(...[...celulas.values()].map((ts) => Math.abs(somaPnl(ts))), 0);
-  const ABREV = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-
-  let html = '<div class="mc-canto"></div>' +
-    colunas.map((d) => `<div class="mc-cabecalho">${ABREV[d]}</div>`).join('');
-  for (const h of linhas) {
-    html += `<div class="mc-hora">${String(h).padStart(2, '0')}h</div>`;
-    for (const d of colunas) {
-      const ts = celulas.get(`${d}|${h}`);
-      if (!ts) { html += '<div class="mc-celula mc-vazia">—</div>'; continue; }
-      const total = somaPnl(ts);
-      const st = computeStats(ts);
-      // Intensidade de 12% a 55%: a célula mais extrema satura, as outras
-      // ficam proporcionais; zero exato fica neutro
-      const alfa = maiorAbs > 0 ? (0.12 + 0.43 * Math.abs(total) / maiorAbs).toFixed(2) : 0;
-      const cor = total > 0 ? `rgba(16, 185, 129, ${alfa})` : total < 0 ? `rgba(244, 63, 94, ${alfa})` : 'var(--surface-2)';
-      const valor = total === 0 ? '0' : `${total > 0 ? '+' : '-'}${Math.round(Math.abs(total)).toLocaleString('en-US')}`;
-      const wr = st.winRate === null ? '—' : `${st.winRate}%`;
-      const dica = `${DIAS_DA_SEMANA[d]}, ${String(h).padStart(2, '0')}h: ${ts.length} ${ts.length === 1 ? 'trade' : 'trades'}`;
-      html += `<div class="mc-celula${ts.length < AMOSTRA_MINIMA ? ' mc-pouca' : ''}" style="--mc-cor:${cor}" ` +
-        `title="${escapeHTML(dica)}">` +
-        `<span class="mc-valor" data-valor-real="${escapeHTML(valor)}">${escapeHTML(valor)}</span>` +
-        `<span class="mc-n">${ts.length}t · <span data-valor-real="${wr}">${wr}</span></span></div>`;
-    }
-  }
-  DOM.mapaCalor.style.gridTemplateColumns = `var(--mc-col-hora) repeat(${colunas.length}, minmax(var(--mc-col-min), 1fr))`;
-  DOM.mapaCalor.innerHTML = html;
-  aplicarOcultacao(DOM.mapaCalor);
-}
-
 // ==========================================================================
 // CONTEXTO DA OPERAÇÃO (campos do modal)
 // ==========================================================================
-/** Hora local atual em 'HH:MM' — padrão do horário de entrada ao registrar. */
-function horaLocalHHMM() {
-  const d = new Date();
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
+const RESULTADOS = [
+  { valor: 'take', rotulo: 'Take' },
+  { valor: 'stop', rotulo: 'Stop' },
+  { valor: 'zero', rotulo: '0x0' }
+];
 
 /**
- * Botões de escolha única que podem ser desmarcados (clicar de novo no
- * marcado limpa): os campos são opcionais, e um radio nativo não volta a
- * "nenhum". Montados uma vez; o estado fica em aria-checked.
+ * Botões de escolha única. Clicar de novo no marcado limpa, porque um radio
+ * nativo não volta a "nenhum"; `fixo` tira isso de onde sempre há resposta.
+ * Montados uma vez; o estado fica em aria-checked.
  */
-function montarGrupoDeEscolha(container, opcoes, classeBotao) {
+function montarGrupoDeEscolha(container, opcoes, aoEscolher, { classe = 'segmento-opcao', fixo = false } = {}) {
   container.innerHTML = opcoes.map((o) =>
-    `<button type="button" class="${classeBotao}" role="radio" aria-checked="false" data-valor="${o.valor}">${escapeHTML(o.rotulo)}</button>`
+    `<button type="button" class="${classe}" role="radio" aria-checked="false" data-valor="${o.valor}">${escapeHTML(o.rotulo)}</button>`
   ).join('');
   container.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-valor]');
     if (!btn) return;
     const jaMarcado = btn.getAttribute('aria-checked') === 'true';
-    marcarEscolha(container, jaMarcado ? null : btn.dataset.valor);
+    marcarEscolha(container, jaMarcado && !fixo ? null : btn.dataset.valor);
+    aoEscolher();
   });
 }
 
@@ -1719,72 +1656,153 @@ function escolhaMarcada(container) {
   return container.querySelector('button[aria-checked="true"]')?.dataset.valor ?? null;
 }
 
-function montarCamposDeContexto() {
-  montarGrupoDeEscolha(DOM.tradeEmotion, EMOCOES, 'chip-emocao');
-  montarGrupoDeEscolha(DOM.tradeFollowedPlan, SEGUIU_PLANO, 'segmento-opcao');
-  DOM.tradeSetup.addEventListener('change', () => {
-    const novo = DOM.tradeSetup.value === SETUP_NOVO;
-    mostrarCampoSetupNovo(novo);
-    if (novo) DOM.tradeSetupNovo.focus();
+function montarCamposDeEscolha() {
+  montarGrupoDeEscolha(DOM.tradeDirectionOpcoes, DIRECOES, () => {
+    DOM.tradeDirection.value = escolhaMarcada(DOM.tradeDirectionOpcoes) ?? '';
+    aoMudarFormulario();
   });
+  montarGrupoDeEscolha(DOM.tradeTypeOpcoes, RESULTADOS, () => {
+    escolherResultado(escolhaMarcada(DOM.tradeTypeOpcoes));
+    aoMudarFormulario();
+  }, { fixo: true });
+  montarGrupoDeEscolha(DOM.tradeFollowedPlan, SEGUIU_PLANO, aoMudarFormulario);
+  montarGrupoDeEscolha(DOM.tradeEmotion, EMOCOES, aoMudarFormulario, { classe: 'chip-emocao' });
+}
+
+// ==========================================================================
+// RASCUNHO E CÁLCULO DO FORMULÁRIO
+// ==========================================================================
+// O texto do rascunho vive em js/services/rascunho.js; os prints, só aqui na
+// memória: um File não cabe no localStorage.
+let imagensDoRascunho = [];
+let formularioAoAbrir = '';     // retrato para saber se houve mudança
+let rrAnotadoDoModal  = null;   // R:R digitado nas operações antigas
+
+function rascunhoAtual() {
+  return currentUser ? lerRascunho(currentUser.id) : null;
+}
+
+function soltarImagensDoRascunho() {
+  imagensDoRascunho.forEach((i) => { if (i.previewUrl) URL.revokeObjectURL(i.previewUrl); });
+  imagensDoRascunho = [];
+}
+
+function editandoOperacao() {
+  return DOM.tradeIdInput.value !== '';
+}
+
+function lerFormulario() {
+  return {
+    asset:        DOM.tradeAsset.value,
+    date:         DOM.tradeDate.value,
+    direction:    DOM.tradeDirection.value,
+    type:         DOM.tradeType.value,
+    // Travado pelo 0x0, o que vale é o número digitado antes de travar
+    pnl:          DOM.tradePnL.disabled ? (DOM.tradePnL.dataset.valorAntesDoZero ?? '') : DOM.tradePnL.value,
+    risk:         DOM.tradeRisk.value,
+    followedPlan: escolhaMarcada(DOM.tradeFollowedPlan),
+    emotion:      escolhaMarcada(DOM.tradeEmotion),
+    notes:        DOM.tradeNotes.value
+  };
+}
+
+function preencherFormulario(d) {
+  DOM.tradeAsset.value = d.asset;
+  DOM.tradeDate.value = d.date;
+  DOM.tradeDirection.value = d.direction;
+  marcarEscolha(DOM.tradeDirectionOpcoes, d.direction);
+  // `form.reset()` não desfaz `disabled` nem limpa dataset: sem este
+  // destravamento, fechar o modal num 0x0 deixaria o campo travado na próxima
+  // operação, e o valor guardado vazaria de uma operação para a outra.
+  DOM.tradePnL.disabled = false;
+  delete DOM.tradePnL.dataset.valorAntesDoZero;
+  DOM.tradePnL.value = d.pnl;
+  escolherResultado(d.type);
+  DOM.tradeRisk.value = d.risk;
+  marcarEscolha(DOM.tradeFollowedPlan, d.followedPlan);
+  marcarEscolha(DOM.tradeEmotion, d.emotion);
+  DOM.tradeNotes.value = d.notes;
+}
+
+/** Formulário e prints num texto só, para comparar com o de quando abriu. */
+function retratoDoFormulario() {
+  return JSON.stringify([lerFormulario(), modalImagens.map((i) => i.item?.full ?? i.previewUrl)]);
+}
+
+/** Uma mudança qualquer: refaz a conta e guarda o rascunho (só de operação nova). */
+function aoMudarFormulario() {
+  atualizarRiscoRetorno();
+  atualizarResumoDaLeitura();
+  if (editandoOperacao() || !currentUser) return;
+  if (retratoDoFormulario() === formularioAoAbrir) {
+    apagarRascunho(currentUser.id);
+    mostrarAvisoDoRascunho('');
+    return;
+  }
+  const gravou = guardarRascunho(currentUser.id, { ...lerFormulario(), prints: modalImagens.length });
+  mostrarAvisoDoRascunho(gravou ? 'Rascunho guardado neste aparelho' : 'Rascunho guardado até recarregar a página', true);
+}
+
+function mostrarAvisoDoRascunho(texto, podeDescartar = false) {
+  DOM.avisoRascunho.textContent = texto;
+  DOM.btnDescartarRascunho.hidden = !podeDescartar;
+}
+
+function descartarRascunho() {
+  if (!currentUser || salvandoOperacao) return;
+  apagarRascunho(currentUser.id);
+  const slot = Number(DOM.tradeSlotInput.value);
+  resetModalImagens([]);
+  const card = cardDoTeclado;
+  openTradeModal(null, slot);
+  cardDoTeclado = card;
 }
 
 /**
- * Opções do setup: os setups com nome do Plano Operacional + "Fora do plano".
- * Se a operação editada tem um setup que não está mais no plano (renomeado ou
- * apagado), ele entra como opção extra — senão o select o perderia ao salvar.
+ * Risco/retorno a partir do que está digitado. Sai em texto comum, sem a
+ * máscara de valores: ele só repete os dois campos ao lado, que estão visíveis.
  */
-/** Valor da opção "Novo setup…" do seletor; nunca é gravado. */
-const SETUP_NOVO = '__novo__';
-
-function preencherOpcoesDeSetup(setupAtual) {
-  const plano = state.plan || {};
-  const doPlano = [plano.setup1Name, plano.setup2Name, plano.setup3Name]
-    .map((n) => (n || '').trim())
-    .filter(Boolean);
-  // Plano primeiro; depois os já usados em operações (é assim que um setup
-  // digitado em "Novo setup…" passa a aparecer na lista); "Fora do plano" no fim
-  const usados = setupsUsados().filter((n) => n !== SETUP_FORA_DO_PLANO);
-  const opcoes = [...new Set([...doPlano, ...usados, SETUP_FORA_DO_PLANO])];
-  if (setupAtual && !opcoes.includes(setupAtual)) opcoes.unshift(setupAtual);
-  DOM.tradeSetup.innerHTML = '<option value="">Não informado</option>' +
-    opcoes.map((n) => `<option value="${escapeHTML(n)}">${escapeHTML(n)}</option>`).join('') +
-    `<option value="${SETUP_NOVO}">Novo setup…</option>`;
-  DOM.tradeSetup.value = setupAtual || '';
-  mostrarCampoSetupNovo(false);
+function atualizarRiscoRetorno() {
+  const tipo  = DOM.tradeType.value;
+  const risco = parseFloat(DOM.tradeRisk.value);
+  const valor = parseFloat(DOM.tradePnL.value);
+  let r = null;
+  let detalhe = 'valor ÷ risco';
+  if (risco > 0) {
+    if (tipo === 'zero') {
+      r = 0;
+      detalhe = 'sem ganho nem perda';
+    } else if (tipo && valor > 0) {
+      const vezes = valor / risco;
+      const texto = vezes.toFixed(2).replace('.', ',');
+      r = tipo === 'stop' ? -vezes : vezes;
+      detalhe = tipo === 'take' ? `${texto} para 1` : `${texto} ${vezes >= 2 ? 'vezes' : 'vez'} o risco`;
+    }
+  } else if (tipo && rrAnotadoDoModal !== null) {
+    r = resultadoEmR({ type: tipo, riskReward: rrAnotadoDoModal });
+    detalhe = 'anotado antes';
+  }
+  DOM.tradeR.textContent = formatR(r);
+  DOM.tradeR.className = `rr-valor ${classeDeValor(r ?? 0)}`;
+  DOM.tradeRDetalhe.textContent = detalhe;
 }
 
-function mostrarCampoSetupNovo(mostrar) {
-  DOM.tradeSetupNovoWrap.hidden = !mostrar;
-  if (!mostrar) DOM.tradeSetupNovo.value = '';
+/** No celular, plano, emoção e observações ficam recolhidos atrás de um resumo. */
+function atualizarResumoDaLeitura() {
+  const { followedPlan, emotion, notes } = lerFormulario();
+  const partes = [];
+  const plano = SEGUIU_PLANO.find((p) => p.valor === followedPlan);
+  if (plano) partes.push(`Plano: ${plano.rotulo.toLowerCase()}`);
+  const emocao = EMOCOES.find((e) => e.valor === emotion);
+  if (emocao) partes.push(emocao.rotulo);
+  if (notes.trim()) partes.push('Com observações');
+  DOM.resumoLeitura.textContent = partes.join(' · ') || 'Opcional';
+  return partes.length > 0;
 }
 
-function preencherContextoDoModal({ entryTime, setup, emotion, followedPlan }) {
-  DOM.tradeEntryTime.value = entryTime || '';
-  preencherOpcoesDeSetup(setup || null);
-  marcarEscolha(DOM.tradeEmotion, emotion || null);
-  marcarEscolha(DOM.tradeFollowedPlan, followedPlan || null);
-}
-
-function setupDigitado(texto) {
-  const nome = String(texto || '').trim().slice(0, 80);
-  if (!nome) return null;
-  const existentes = [...DOM.tradeSetup.options].map((o) => o.value).filter((v) => v && v !== SETUP_NOVO);
-  return existentes.find((v) => v.toLocaleLowerCase('pt-BR') === nome.toLocaleLowerCase('pt-BR')) ?? nome;
-}
-
-function lerContextoDoModal() {
-  return {
-    entryTime:    DOM.tradeEntryTime.value || null,
-    // "Novo setup…" grava o que foi digitado; em branco vale como não informado.
-    // Se o nome digitado já existe com outra caixa (ifvg × IFVG), usa o existente
-    // para não partir o mesmo setup em dois grupos na análise.
-    setup:        DOM.tradeSetup.value === SETUP_NOVO
-                    ? setupDigitado(DOM.tradeSetupNovo.value)
-                    : (DOM.tradeSetup.value || null),
-    emotion:      escolhaMarcada(DOM.tradeEmotion),
-    followedPlan: escolhaMarcada(DOM.tradeFollowedPlan)
-  };
+function abrirLeitura(aberta) {
+  DOM.modalBody.classList.toggle('leitura-aberta', aberta);
+  DOM.btnLeitura.setAttribute('aria-expanded', String(aberta));
 }
 
 // ==========================================================================
@@ -1814,13 +1832,14 @@ function resetModalImagens(imagensExistentes = []) {
 function renderModalImagens() {
   if (!DOM.tradeImagesStrip) return;
   DOM.tradeImagesStrip.innerHTML = '';
+  DOM.areaPrint.classList.toggle('com-imagens', modalImagens.length > 0);
 
   modalImagens.forEach((entrada, indice) => {
     const fig = document.createElement('div');
     fig.className = 'imagem-miniatura';
     fig.innerHTML = `
       <img alt="Imagem ${indice + 1} da operação">
-      <button type="button" class="btn-remover-imagem" title="Remover imagem">
+      <button type="button" class="btn-remover-imagem" title="Remover print" aria-label="Remover print ${indice + 1}">
         <i data-lucide="x"></i>
       </button>`;
 
@@ -1859,6 +1878,7 @@ function renderModalImagens() {
       const [removida] = modalImagens.splice(indice, 1);
       if (removida.tipo === 'nova') URL.revokeObjectURL(removida.previewUrl);
       renderModalImagens();
+      aoMudarFormulario();
     });
 
     fig.addEventListener('click', async () => {
@@ -1917,20 +1937,26 @@ function renderModalImagens() {
     // salvandoOperacao entra aqui, e não só em setSubmitLoading: esta função
     // roda a partir do X de remover miniatura, alcançável por teclado mesmo
     // com pointer-events:none. Sem a flag, remover uma miniatura durante o
-    // envio reabriria "Adicionar imagens", e o arquivo escolhido nessa janela
+    // envio reabriria o botão de adicionar, e o arquivo escolhido nessa janela
     // ficaria fora do snapshot — descartado em silêncio.
     DOM.btnAddImage.disabled = salvandoOperacao || modalImagens.length >= MAX_IMAGENS_POR_TRADE;
-    DOM.btnAddImage.textContent = '';
-    DOM.btnAddImage.innerHTML = modalImagens.length >= MAX_IMAGENS_POR_TRADE
-      ? '<i data-lucide="image-off"></i> Limite de 10 imagens atingido'
-      : '<i data-lucide="image-plus"></i> Adicionar imagens';
+    DOM.btnAddImage.innerHTML = modalImagens.length === 0
+      ? '<i data-lucide="image"></i>' +
+        '<strong><span class="so-computador">Cole o print com Ctrl+V</span><span class="so-celular">Adicionar print</span></strong>' +
+        '<span><span class="so-computador">ou arraste para cá, ou clique para escolher</span><span class="so-celular">Escolha da galeria</span></span>'
+      : modalImagens.length >= MAX_IMAGENS_POR_TRADE ? 'Limite de 10 imagens atingido' : 'Adicionar outro';
   }
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
 function adicionarImagensEscolhidas(fileList) {
+  if (salvandoOperacao) return;
   const vagas = MAX_IMAGENS_POR_TRADE - modalImagens.length;
-  const escolhidas = Array.from(fileList || []);
+  const arquivos = Array.from(fileList || []);
+  const escolhidas = arquivos.filter((f) => f.type.startsWith('image/'));
+  if (escolhidas.length < arquivos.length) {
+    toast('Só dá para anexar imagem PNG, JPG ou WebP.', 'error');
+  }
   if (escolhidas.length > vagas) {
     toast(`Cabem só mais ${vagas} imagem(ns) nesta operação.`, 'info');
   }
@@ -1938,6 +1964,39 @@ function adicionarImagensEscolhidas(fileList) {
     modalImagens.push({ tipo: 'nova', file, previewUrl: URL.createObjectURL(file) });
   });
   renderModalImagens();
+  aoMudarFormulario();
+}
+
+/** Ctrl+V e arrastar valem no formulário inteiro, não só na área do print. */
+function configurarPrintNoModal() {
+  document.addEventListener('paste', (e) => {
+    if (!DOM.tradeModal.classList.contains('active') || lightboxEstaAberto()) return;
+    const { files, types } = e.clipboardData;
+    // Word e Excel copiam o texto junto com uma imagem dele: num campo, vale o texto
+    const noCampo = ['input', 'textarea'].includes(e.target.localName);
+    if (noCampo && Array.from(types).includes('text/plain')) return;
+    const imagens = Array.from(files).filter((f) => f.type.startsWith('image/'));
+    if (imagens.length === 0) return;
+    e.preventDefault();
+    adicionarImagensEscolhidas(imagens);
+  });
+
+  // Arquivo solto fora da área faria o navegador sair do app para abri-lo
+  const arrastando = (liga) => DOM.areaPrint.classList.toggle('arrastando', liga);
+  DOM.tradeModal.addEventListener('dragover', (e) => {
+    if (!Array.from(e.dataTransfer.types).includes('Files')) return;
+    e.preventDefault();
+    arrastando(!salvandoOperacao);
+  });
+  DOM.tradeModal.addEventListener('dragleave', (e) => {
+    if (!DOM.tradeModal.contains(e.relatedTarget)) arrastando(false);
+  });
+  DOM.tradeModal.addEventListener('drop', (e) => {
+    arrastando(false);
+    if (e.dataTransfer.files.length === 0) return; // texto arrastado segue normal
+    e.preventDefault();
+    adicionarImagensEscolhidas(e.dataTransfer.files);
+  });
 }
 
 /**
@@ -2032,12 +2091,6 @@ async function resolverImagensDoModal() {
  * número real e o usuário nunca mais o veria.
  */
 function aplicarModoResultado(tipo) {
-  // Cor do seletor (o CSS lê este atributo): verde no take, vermelho no stop,
-  // neutro no 0x0. Fica aqui, e não num listener próprio, porque esta função já
-  // é o ponto por onde passam os três caminhos que mudam o tipo — abrir para
-  // registrar, abrir para editar e trocar no seletor.
-  DOM.tradeType.dataset.tipo = tipo;
-
   if (tipo === 'zero') {
     if (!DOM.tradePnL.disabled) DOM.tradePnL.dataset.valorAntesDoZero = DOM.tradePnL.value;
     DOM.tradePnL.value = '0';
@@ -2048,61 +2101,100 @@ function aplicarModoResultado(tipo) {
   }
 }
 
+/** Único caminho que muda o resultado: campo, botão marcado e trava do 0x0 juntos. */
+function escolherResultado(tipo) {
+  DOM.tradeType.value = tipo ?? '';
+  marcarEscolha(DOM.tradeTypeOpcoes, tipo);
+  aplicarModoResultado(tipo);
+}
+
 function openTradeModal(trade = null, slotIndex = null) {
   // Aberto por clique ou pelo botão do topo: nada a devolver ao fechar. O
   // atalho de teclado do card preenche cardDoTeclado logo depois desta chamada.
   cardDoTeclado = null;
+  // Sem trava de foco, dá para abrir outra operação com uma nova pela metade
+  guardarImagensDoRascunho();
+
+  const numero = String(slotIndex + 1).padStart(2, '0');
+  DOM.tradeSlotInput.value = slotIndex !== null ? slotIndex : '';
+  DOM.tradeIdInput.value = trade ? trade.id : '';
+  DOM.btnDeleteTrade.style.display = trade ? 'inline-flex' : 'none';
+  DOM.btnCancelModal.hidden = !trade;
+  rrAnotadoDoModal = trade?.riskReward ?? null;
+
   if (trade === null) {
-    DOM.modalTitle.textContent = `Registrar Operação #${String(slotIndex + 1).padStart(2, '0')}`;
-    DOM.tradeIdInput.value = '';
-    DOM.tradeSlotInput.value = slotIndex !== null ? slotIndex : '';
-    DOM.tradeDate.value = dataLocalISO();
-    DOM.tradeAsset.value = '';
-    DOM.tradeType.value = 'take';
-    DOM.tradePnL.value = '';
-    DOM.tradeNotes.value = '';
-    DOM.tradeRR.value = '';
-    preencherContextoDoModal({ entryTime: horaLocalHHMM(), setup: null, emotion: null, followedPlan: null });
+    DOM.modalTitle.textContent = `Registrar operação #${numero}`;
+    // Quase sempre é o mesmo ativo com o mesmo risco. Direção e resultado
+    // nascem vazios: o "Take" que já vinha marcado gravava perda como lucro.
+    const ultima = getAllTrades().at(-1);
+    preencherFormulario({
+      asset: ultima?.asset ?? '', date: dataLocalISO(), direction: '', type: '',
+      pnl: '', risk: ultima?.riskUsd ?? '', followedPlan: null, emotion: null, notes: ''
+    });
     resetModalImagens([]);
+    formularioAoAbrir = retratoDoFormulario();
+    const rascunho = rascunhoAtual();
+    if (rascunho) {
+      preencherFormulario({ ...lerFormulario(), ...rascunho });
+      modalImagens = imagensDoRascunho;
+      imagensDoRascunho = [];
+      renderModalImagens();
+      mostrarAvisoDoRascunho(rascunho.prints > modalImagens.length
+        ? 'Rascunho recuperado, sem os prints: anexe de novo'
+        : 'Continuando o rascunho', true);
+    } else {
+      soltarImagensDoRascunho();
+      mostrarAvisoDoRascunho(!ultima ? ''
+        : ultima.riskUsd ? 'Ativo e risco vieram da última operação' : 'O ativo veio da última operação');
+    }
     imagensOriginaisDoModal = [];
-    DOM.btnDeleteTrade.style.display = 'none';
   } else {
-    DOM.modalTitle.textContent = `Editar Operação #${String(slotIndex + 1).padStart(2, '0')}`;
-    DOM.tradeIdInput.value = trade.id;
-    DOM.tradeSlotInput.value = slotIndex !== null ? slotIndex : '';
-    DOM.tradeAsset.value = trade.asset;
-    DOM.tradeType.value = trade.type;
-    // No 0x0 o pnl gravado é sempre 0 — abrir com "0" no campo vira o
-    // "0" salvo em dataset.valorAntesDoZero na primeira troca de tipo, e
-    // salvar sem digitar nada criaria um take de R$ 0,00 (o próprio estado
-    // ambíguo que a feature existe para eliminar). Vazio é o correto aqui.
-    DOM.tradePnL.value = trade.type === 'zero' ? '' : Math.abs(trade.pnl);
-    DOM.tradeDate.value = trade.date;
-    DOM.tradeNotes.value = trade.notes || '';
-    // Operação sem R:R (antiga ou deixada em branco) abre com o campo vazio,
-    // não com 0 — vazio é o que o usuário digitaria para dizer "não sei"
-    DOM.tradeRR.value = trade.riskReward ?? '';
-    // Operação antiga, sem contexto, abre com tudo vazio — inclusive o
-    // horário: preencher com a hora de agora inventaria um dado na edição
-    preencherContextoDoModal(trade);
+    DOM.modalTitle.textContent = `Editar operação #${numero}`;
+    // Operação antiga, sem direção ou risco, abre com os campos vazios:
+    // preencher inventaria um dado na edição
+    preencherFormulario({
+      asset: trade.asset, date: trade.date, direction: trade.direction ?? '', type: trade.type,
+      // No 0x0 o pnl gravado é sempre 0; abrir com "0" faria a troca de tipo
+      // devolver "0" ao campo. Vazio é o correto aqui.
+      pnl: trade.type === 'zero' ? '' : Math.abs(trade.pnl), risk: trade.riskUsd ?? '',
+      followedPlan: trade.followedPlan ?? null, emotion: trade.emotion ?? null, notes: trade.notes || ''
+    });
     resetModalImagens(trade.images || []);
+    formularioAoAbrir = retratoDoFormulario();
+    mostrarAvisoDoRascunho('');
     imagensOriginaisDoModal = (trade.images || []).slice();
-    DOM.btnDeleteTrade.style.display = 'inline-flex';
   }
-  // `form.reset()` não desfaz `disabled` nem limpa dataset: sem este
-  // destravamento, fechar o modal num 0x0 deixaria o campo travado na próxima
-  // operação, e o valor guardado vazaria de uma operação para a outra.
-  DOM.tradePnL.disabled = false;
-  delete DOM.tradePnL.dataset.valorAntesDoZero;
-  aplicarModoResultado(DOM.tradeType.value);
+  atualizarRiscoRetorno();
+  const temLeitura = atualizarResumoDaLeitura();
+  // Quem edita veio ver o que anotou; quem registra vê primeiro o essencial
+  abrirLeitura(trade !== null && temLeitura);
+  DOM.modalBody.scrollTop = 0;
   DOM.tradeModal.classList.add('active');
-  DOM.tradeAsset.focus();
+  // Ativo já preenchido: o próximo passo é a direção (e no celular o teclado
+  // não sobe por cima do formulário)
+  const primeiro = trade === null && DOM.tradeAsset.value
+    ? DOM.tradeDirectionOpcoes.querySelector('button[data-valor]')
+    : null;
+  (primeiro ?? DOM.tradeAsset).focus();
+}
+
+/** Tira do formulário os prints de uma operação nova ainda não salva. */
+function guardarImagensDoRascunho() {
+  if (!DOM.tradeModal.classList.contains?.('active') || editandoOperacao()) return;
+  imagensDoRascunho = modalImagens.filter((i) => i.tipo === 'nova');
+  modalImagens = [];
 }
 
 function closeTradeModal() {
+  guardarImagensDoRascunho();
   DOM.tradeModal.classList.remove('active');
   resetModalImagens([]);
   DOM.tradeForm.reset();
+  const cardNovo = Array.from(DOM.gridContainer.children).find((c) => c.classList.contains('slot-active-empty'));
+  if (cardNovo) {
+    preencherCardNovo(cardNovo);
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+  }
   // Só devolve se o foco ainda está no modal ou caiu no <body> (o botão
   // Salvar fica desabilitado no envio e o solta): quem foi para outro lugar
   // durante o envio não é puxado de volta
@@ -2110,6 +2202,17 @@ function closeTradeModal() {
   const focoLivre = !ativo || ativo === document.body || DOM.tradeModal.contains(ativo);
   if (cardDoTeclado && focoLivre) focarCardDaGrade(cardDoTeclado);
   cardDoTeclado = null;
+}
+
+/**
+ * Fechar por X, Esc, fundo ou Cancelar. A operação nova já está no rascunho;
+ * a edição não tem rascunho, então pergunta antes de perder o que mudou.
+ */
+function fecharPeloUsuario() {
+  if (salvandoOperacao) return;
+  if (editandoOperacao() && retratoDoFormulario() !== formularioAoAbrir
+      && !confirm('Descartar as mudanças desta operação?')) return;
+  closeTradeModal();
 }
 
 /**
@@ -2130,35 +2233,39 @@ async function handleSaveTrade() {
   const id = DOM.tradeIdInput.value;
   const asset = DOM.tradeAsset.value.trim().toUpperCase();
   const type  = DOM.tradeType.value;
-  const rawPnl = parseFloat(DOM.tradePnL.value);
+  const direction = DOM.tradeDirection.value;
+  const rawPnl  = parseFloat(DOM.tradePnL.value);
+  const rawRisk = parseFloat(DOM.tradeRisk.value);
   const date = DOM.tradeDate.value;
   const notes = DOM.tradeNotes.value.trim();
-  // Campo opcional: em branco vira null. O serviço normaliza de novo, mas
-  // avisar aqui é o que dá mensagem de campo em vez de erro do Postgres.
-  // Atenção: input[type=number] devolve '' também para conteúdo que ele não
-  // consegue interpretar ("2.", "3e"), e aí o vazio seria confundido com
-  // "não quis informar" — por isso o aviso separado logo abaixo.
-  const rrBruto = DOM.tradeRR.value.trim();
-  const rrDigitado = DOM.tradeRR.validity?.badInput === true;
-  const riskReward = rrBruto === '' ? null : parseFloat(rrBruto);
-  const contexto = lerContextoDoModal();
 
-  // No 0x0 o valor não é digitado — vem travado em 0 —, então não é obrigatório
-  if (!asset || !date || (type !== 'zero' && isNaN(rawPnl))) {
-    toast('Preencha todos os campos obrigatórios.', 'error');
+  // Editar não cobra direção e risco: as operações antigas não os têm. No 0x0
+  // o valor não é digitado, vem travado em 0.
+  const nova = id === '';
+  const falta = [
+    [!asset, 'ativo', DOM.tradeAsset],
+    [!date, 'data', DOM.tradeDate],
+    [nova && !direction, 'direção', DOM.tradeDirectionOpcoes.querySelector('button[data-valor]')],
+    [!type, 'resultado', DOM.tradeTypeOpcoes.querySelector('button[data-valor]')],
+    [type !== 'zero' && isNaN(rawPnl), 'valor', DOM.tradePnL],
+    [nova && isNaN(rawRisk), 'risco', DOM.tradeRisk]
+  ].filter(([vazio]) => vazio);
+  if (falta.length) {
+    toast(`Falta preencher: ${falta.map(([, nome]) => nome).join(', ')}.`, 'error');
+    falta[0][2]?.focus();
+    return;
+  }
+  if (type !== 'zero' && rawPnl < 0) {
+    toast('Digite o valor sem o sinal de menos: Take ou Stop já diz se foi ganho ou perda.', 'error');
     return;
   }
   // Abaixo de meio centavo o banco gravaria 0,00, e operação sem resultado é 0x0
   if (type !== 'zero' && emCentavos(rawPnl) === 0) {
-    toast('O valor precisa ser maior que zero. Se a operação fechou sem lucro nem prejuízo, escolha o tipo 0x0.', 'error');
+    toast('O valor precisa ser maior que zero. Se a operação fechou sem lucro nem prejuízo, escolha 0x0.', 'error');
     return;
   }
-  if (rrDigitado) {
-    toast('O risco/retorno não parece um número. Use só o lado do retorno, como 3 ou 2,5.', 'error');
-    return;
-  }
-  if (riskReward !== null && (!Number.isFinite(riskReward) || riskReward <= 0 || riskReward > 999)) {
-    toast('O risco/retorno deve ser um número entre 0,1 e 999. Deixe em branco se não quiser informar.', 'error');
+  if (!isNaN(rawRisk) && emCentavos(rawRisk) <= 0) {
+    toast('O risco precisa ser maior que zero.', 'error');
     return;
   }
   // 0x0 é sempre 0; nos outros, o tipo é que dá o sinal do valor absoluto digitado
@@ -2174,18 +2281,28 @@ async function handleSaveTrade() {
   // Storage (o mesmo problema que o snapshot de modalImagens já resolve
   // para a lista de imagens — aqui é a variável irmã).
   const originais = imagensOriginaisDoModal.slice();
+  const userId = currentUser?.id;
+  // Setup, horário e risco/retorno digitado saíram do formulário. Eles não
+  // entram aqui, e o updateTrade só grava o que recebe: os antigos ficam.
+  const campos = {
+    asset, type, pnl, date, notes, direction: direction || null,
+    riskUsd: isNaN(rawRisk) ? null : rawRisk,
+    emotion: escolhaMarcada(DOM.tradeEmotion),
+    followedPlan: escolhaMarcada(DOM.tradeFollowedPlan)
+  };
 
   setSubmitLoading(true);
   bloquearFechamentoModal(true);
   try {
     const images = await resolverImagensDoModal();
 
-    if (id === '') {
-      const nova = await createTrade({ asset, type, pnl, date, notes, images, riskReward, ...contexto });
+    if (nova) {
+      const criada = await createTrade({ ...campos, images });
+      apagarRascunho(userId);
       // O "+ Trade" que abriu o modal virou o card desta operação
-      if (cardDoTeclado) cardDoTeclado.id = nova.id;
+      if (cardDoTeclado) cardDoTeclado.id = criada.id;
     } else {
-      await editTrade(id, { asset, type, pnl, date, notes, images, riskReward, ...contexto });
+      await editTrade(id, { ...campos, images });
       // Arquivos que saíram da faixa nesta edição não têm mais dono
       const mantidos = new Set(images.map((i) => i.full));
       const orfas = originais.filter((i) => !mantidos.has(i.full));
@@ -2345,7 +2462,7 @@ async function handleDeleteTrade(id) {
 // EVENT LISTENERS
 // ==========================================================================
 function setupEventListeners() {
-  montarCamposDeContexto();
+  montarCamposDeEscolha();
 
   document.getElementById('btn-tentar-carga').addEventListener('click', () => {
     if (currentUser) bootAuthenticatedApp(currentUser);
@@ -2360,7 +2477,6 @@ function setupEventListeners() {
   // Análise por contexto: filtros e abas re-renderizam só a tabela
   DOM.analisePeriodo.addEventListener('change', renderAnaliseContexto);
   DOM.analiseAtivo.addEventListener('change', renderAnaliseContexto);
-  DOM.analiseSetup.addEventListener('change', renderAnaliseContexto);
   DOM.analiseEmocao.addEventListener('change', renderAnaliseContexto);
   DOM.analiseAbas.forEach((aba) => {
     aba.addEventListener('click', () => {
@@ -2416,8 +2532,8 @@ function setupEventListeners() {
     const trades = state.blocks[String(idx)] || [];
     openTradeModal(null, Math.min(trades.length, TRADES_PER_BLOCK - 1));
   });
-  DOM.btnCloseModalX.addEventListener('click', closeTradeModal);
-  DOM.btnCancelModal.addEventListener('click', closeTradeModal);
+  DOM.btnCloseModalX.addEventListener('click', fecharPeloUsuario);
+  DOM.btnCancelModal.addEventListener('click', fecharPeloUsuario);
   // Fechar pelo fundo exige que o gesto tenha COMEÇADO e TERMINADO no fundo.
   // O `e.target` do click sozinho não responde isso: quando o mousedown e o
   // mouseup caem em elementos diferentes, o click é disparado no ancestral
@@ -2451,9 +2567,10 @@ function setupEventListeners() {
     gestoTerminouNoFundo = false;
     // Clique no fundo não fecha durante o envio — mesmo motivo do botão
     // Cancelar/X desabilitado: fechar no meio do upload zeraria modalImagens.
-    // Usa a flag dedicada, não DOM.btnSubmitModal.disabled (que também liga
-    // durante um handleDeleteTrade disparado por fora do modal).
-    if (fechaPeloFundo && !salvandoOperacao) closeTradeModal();
+    // Quem barra é fecharPeloUsuario, pela flag dedicada, não por
+    // DOM.btnSubmitModal.disabled (que também liga durante um
+    // handleDeleteTrade disparado por fora do modal).
+    if (fechaPeloFundo) fecharPeloUsuario();
   });
   document.addEventListener('keydown', (e) => {
     // Por que o modal consulta o lightbox: os dois handlers de Esc estão
@@ -2472,12 +2589,15 @@ function setupEventListeners() {
     // initLightbox()/setupEventListeners() no boot não pode reabrir o bug —
     // provado com o teste rodando nas duas ordens.
     if (e.key === 'Escape' && DOM.tradeModal.classList.contains('active')
-        && !salvandoOperacao && !lightboxEstaAberto() && !lightboxTratouEsc(e)) {
-      closeTradeModal();
+        && !lightboxEstaAberto() && !lightboxTratouEsc(e)) {
+      fecharPeloUsuario();
     }
   });
   DOM.tradeForm.addEventListener('submit', (e) => { e.preventDefault(); handleSaveTrade(); });
-  DOM.tradeType.addEventListener('change', () => aplicarModoResultado(DOM.tradeType.value));
+  DOM.tradeForm.addEventListener('input', aoMudarFormulario);
+  DOM.btnDescartarRascunho.addEventListener('click', descartarRascunho);
+  DOM.btnLeitura.addEventListener('click', () => abrirLeitura(!DOM.modalBody.classList.contains('leitura-aberta')));
+  configurarPrintNoModal();
   if (DOM.btnAddImage) {
     DOM.btnAddImage.addEventListener('click', () => DOM.tradeImageInput.click());
   }
@@ -2559,7 +2679,11 @@ function setupEventListeners() {
   if (DOM.btnLogout) {
     DOM.btnLogout.addEventListener('click', async () => {
       if (!confirm('Tem certeza que deseja sair?')) return;
-      try { await signOut(); } catch (err) { toast(err.message, 'error'); }
+      const userId = currentUser?.id;
+      try {
+        await signOut();
+        apagarRascunho(userId); // saiu de propósito: nada fica no aparelho
+      } catch (err) { toast(err.message, 'error'); }
     });
   }
 
@@ -2992,7 +3116,7 @@ function formatDateBR(s) {
  * de ponto porque o resto da interface é pt-BR.
  */
 function formatRR(valor) {
-  const n = Number(valor);
+  const n = Math.round(Number(valor) * 100) / 100;
   if (!Number.isFinite(n)) return '';
   // /0+$/ e não /0$/: um único replace deixaria "3,0" se o toFixed terminasse
   // em dois zeros. Hoje é inalcançável (tudo passa pelo arredondamento de 2
@@ -3029,7 +3153,7 @@ function setSubmitLoading(loading, rotulo = 'Salvando…') {
     // passou por perto.
     if (podeSoltar) {
       DOM.btnSubmitModal.disabled = loading;
-      DOM.btnSubmitModal.textContent = loading ? rotulo : 'Salvar Operação';
+      DOM.btnSubmitModal.textContent = loading ? rotulo : 'Salvar operação';
     }
   }
   // Os outros dois obedecem à MESMA guarda, e não por simetria: reabilitar

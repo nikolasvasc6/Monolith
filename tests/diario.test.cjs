@@ -66,6 +66,8 @@ async function salvar(x, tipo, valor) {
   x.app.openTradeModal(null, 0);
   x.app.DOM.tradeAsset.value = 'EURUSD';
   x.app.DOM.tradeType.value = tipo;
+  x.app.DOM.tradeDirection.value = 'compra';
+  x.app.DOM.tradeRisk.value = '10';
   x.app.DOM.tradePnL.value = valor;
   await x.app.handleSaveTrade();
   await x.assentar();

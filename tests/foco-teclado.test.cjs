@@ -40,6 +40,9 @@ test('registrar pelo "+ Trade" leva o foco ao card da operação nova', async ()
   const x = await abrirApp({ trades: operacoes(2) });
   await abrirPeloTeclado(x, 2);
   x.app.DOM.tradeAsset.value = 'EURUSD';
+  x.app.DOM.tradeDirection.value = 'compra';
+  x.app.DOM.tradeType.value = 'take';
+  x.app.DOM.tradeRisk.value = '10';
   x.app.DOM.tradePnL.value = '10';
   await x.app.handleSaveTrade();
   await ecoDoRealtime(x);
@@ -73,6 +76,9 @@ test('completar o bloco pelo teclado leva o foco ao "+ Trade" do bloco novo', as
   const x = await abrirApp({ trades: operacoes(34) });
   await abrirPeloTeclado(x, 34);
   x.app.DOM.tradeAsset.value = 'EURUSD';
+  x.app.DOM.tradeDirection.value = 'compra';
+  x.app.DOM.tradeType.value = 'take';
+  x.app.DOM.tradeRisk.value = '10';
   x.app.DOM.tradePnL.value = '10';
   await x.app.handleSaveTrade();
   await ecoDoRealtime(x);

@@ -56,20 +56,16 @@ async function ambiente(instante) {
   await app.link((nome, origem) => carregar(path.resolve(path.dirname(origem.identifier), nome)));
   await app.evaluate();
   const campos = ['modalTitle', 'tradeIdInput', 'tradeSlotInput', 'tradeDate',
-    'tradeAsset', 'tradeType', 'tradePnL', 'tradeNotes', 'tradeRR', 'btnDeleteTrade', 'tradeModal'];
+    'tradeAsset', 'tradeType', 'tradePnL', 'tradeNotes', 'tradeRisk', 'tradeDirection', 'btnDeleteTrade', 'tradeModal',
+    'btnCancelModal', 'btnDescartarRascunho', 'avisoRascunho', 'tradeR', 'tradeRDetalhe', 'resumoLeitura', 'btnLeitura', 'modalBody'];
   for (const nome of campos) {
     app.namespace.DOM[nome] = {
       value: '', dataset: {}, style: {}, disabled: false,
-      classList: { add() {} }, focus() {}
+      classList: { add() {}, toggle() {} }, setAttribute() {}, focus() {}
     };
   }
-  // Contexto da operação: horário e setup são campos; emoção e "seguiu o
-  // plano?" são grupos de botões, aqui sem botões (só o estado importa)
-  app.namespace.DOM.tradeEntryTime = { value: '' };
-  app.namespace.DOM.tradeSetup = { value: '', innerHTML: '', options: [] };
-  app.namespace.DOM.tradeSetupNovo = { value: '' };
-  app.namespace.DOM.tradeSetupNovoWrap = { hidden: true };
-  for (const nome of ['tradeEmotion', 'tradeFollowedPlan']) {
+  // Grupos de botões, aqui sem botões (só o estado importa)
+  for (const nome of ['tradeEmotion', 'tradeFollowedPlan', 'tradeTypeOpcoes', 'tradeDirectionOpcoes']) {
     app.namespace.DOM[nome] = { querySelectorAll: () => [], querySelector: () => null };
   }
   return {
@@ -112,17 +108,23 @@ test('importação usa data local só quando o arquivo não informa data', async
   assert.equal(gravadas[1].pnl, -50);
 });
 
-test('novo registro preenche o horário de entrada com a hora local', async () => {
-  const { app } = await ambiente('2026-09-05T22:07:00-03:00');
-  app.openTradeModal(null, 0);
-  assert.equal(app.DOM.tradeEntryTime.value, '22:07');
-});
-
-test('editar operação antiga sem contexto não inventa horário nem setup', async () => {
+test('editar operação antiga não inventa direção nem risco', async () => {
   const { app } = await ambiente('2026-09-09T22:00:00-03:00');
   app.openTradeModal({ id: 'antigo', asset: 'EURUSD', type: 'take', pnl: 100, date: '2026-08-01' }, 0);
-  assert.equal(app.DOM.tradeEntryTime.value, '');
-  assert.equal(app.DOM.tradeSetup.value, '');
+  assert.equal(app.DOM.tradeDirection.value, '');
+  assert.equal(app.DOM.tradeRisk.value, '');
+});
+
+test('importação leva direção e risco e descarta valores inválidos', async () => {
+  const { trades, gravadas } = await ambiente('2026-09-05T22:00:00-03:00');
+  const op = { asset: 'USTEC', type: 'take', pnl: 375, date: '2026-08-01' };
+  await trades.bulkImportTrades('usuario-sintetico', { '1': [
+    { ...op, direction: 'venda', riskUsd: 125 },
+    { ...op, direction: 'long', riskUsd: -5 },
+    { ...op, riskUsd: 0.004 },
+    op
+  ] });
+  assert.deepEqual(gravadas.map((g) => [g.direction, g.risk_usd]), [['venda', 125], [null, null], [null, null], [null, null]]);
 });
 
 test('importação leva o contexto e descarta valores fora da lista', async () => {

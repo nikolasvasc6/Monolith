@@ -21,7 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=imagem-erros-1">
+  <link rel="stylesheet" href="style.css?v=registro-enxuto-1">
   <link rel="stylesheet" href="auth.css?v=imagem-erros-1">
 </head>
 <body>
@@ -381,12 +381,6 @@
             </select>
           </label>
           <label class="analise-filtro">
-            <span>Setup</span>
-            <select id="analise-setup">
-              <option value="">Todos</option>
-            </select>
-          </label>
-          <label class="analise-filtro">
             <span>Emoção</span>
             <select id="analise-emocao">
               <option value="">Todas</option>
@@ -412,8 +406,7 @@
           <div class="analise-abas" role="tablist">
             <button type="button" class="analise-aba active" role="tab" aria-selected="true" data-segmento="ativo">Ativo</button>
             <button type="button" class="analise-aba" role="tab" aria-selected="false" data-segmento="dia">Dia da semana</button>
-            <button type="button" class="analise-aba" role="tab" aria-selected="false" data-segmento="horario">Horário</button>
-            <button type="button" class="analise-aba" role="tab" aria-selected="false" data-segmento="setup">Setup</button>
+            <button type="button" class="analise-aba" role="tab" aria-selected="false" data-segmento="direcao">Direção</button>
             <button type="button" class="analise-aba" role="tab" aria-selected="false" data-segmento="emocao">Emoção</button>
             <button type="button" class="analise-aba" role="tab" aria-selected="false" data-segmento="plano">Seguiu o plano</button>
           </div>
@@ -426,25 +419,16 @@
                   <th class="num">Win rate</th>
                   <th class="num">Resultado</th>
                   <th class="num">Média</th>
-                  <th class="num" title="Média em múltiplos do risco, só com trades que têm Risco/Retorno informado">Expect.</th>
+                  <th class="num" title="Média em múltiplos do risco, só com trades que têm risco informado">Expect.</th>
                   <th class="analise-col-barra" aria-hidden="true"></th>
                 </tr>
               </thead>
               <tbody id="analise-corpo"></tbody>
             </table>
           </div>
-          <p class="analise-nota">Grupos com menos de 5 trades aparecem esmaecidos: amostra pequena demais para conclusão. Expectativa em R usa só os trades com Risco/Retorno informado (take = +R:R, stop = −1R, 0x0 = 0R).</p>
+          <p class="analise-nota">Grupos com menos de 5 trades aparecem esmaecidos: amostra pequena demais para conclusão. Expectativa em R é o resultado dividido pelo risco de cada trade. Nos antigos, sem risco em US$, vale o Risco/Retorno anotado (take = +R:R, stop = −1R, 0x0 = 0R).</p>
         </div>
 
-        <div class="card-analise card-mapa-calor">
-          <div class="mapa-calor-cabecalho">
-            <h3>Dia × horário</h3>
-            <p id="mapa-calor-legenda">Resultado somado por dia da semana e hora de entrada</p>
-          </div>
-          <div class="mapa-calor-wrap">
-            <div class="mapa-calor" id="mapa-calor"></div>
-          </div>
-        </div>
       </section>
 
       <section class="page-section active" id="page-trading-journal">
@@ -1088,141 +1072,116 @@
 
   <!-- Modal de Operação (Adicionar / Editar) -->
   <div class="modal-overlay" id="trade-modal">
-    <div class="modal-card">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-header">
-        <h3 id="modal-title">Nova Operação</h3>
-        <button class="btn-close-modal" id="btn-close-modal-x">
+        <h3 id="modal-title">Registrar operação</h3>
+        <button type="button" class="btn-close-modal" id="btn-close-modal-x" aria-label="Fechar">
           <i data-lucide="x"></i>
         </button>
       </div>
-      <form id="trade-form">
-        <!-- Input oculto para armazenar o ID do trade (quando editando) -->
+      <!-- novalidate: quem confere é o handleSaveTrade, que diz tudo o que falta de uma vez -->
+      <form id="trade-form" novalidate>
+        <!-- Ocultos: id da operação (ao editar), posição no bloco e as escolhas dos botões -->
         <input type="hidden" id="trade-id-input">
-        <!-- Input oculto para armazenar o slot do grid correspondente -->
         <input type="hidden" id="trade-slot-input">
+        <input type="hidden" id="trade-direction">
+        <input type="hidden" id="trade-type">
 
-        <!-- Corpo rolável: campos em cima, observações ocupando a altura restante -->
-        <div class="modal-body">
-          <div class="modal-fields">
-            <div class="form-row">
+        <div class="modal-body" id="modal-body">
+          <div class="modal-campos">
+            <div class="modal-dupla">
               <div class="form-group">
-                <label for="trade-asset">Ativo / Par de Moedas</label>
+                <label for="trade-asset">Ativo</label>
                 <div class="input-with-icon">
-                  <i data-lucide="trending-up"></i>
-                  <input type="text" id="trade-asset" placeholder="Ex: XAUUSD, EURUSD, Mini-Índice" required>
+                  <input type="text" id="trade-asset" placeholder="Ex.: USTEC" autocomplete="off" autocapitalize="characters">
                 </div>
               </div>
-
               <div class="form-group">
-                <label for="trade-type">Tipo de Operação</label>
+                <label for="trade-date">Data</label>
                 <div class="input-with-icon">
-                  <i data-lucide="arrow-left-right"></i>
-                  <select id="trade-type" required>
-                    <option value="take">Take (Lucro)</option>
-                    <option value="stop">Stop (Prejuízo)</option>
-                    <option value="zero">0x0 (Zero a zero)</option>
-                  </select>
+                  <input type="date" id="trade-date">
                 </div>
               </div>
             </div>
 
-            <div class="form-row">
-              <div class="form-group">
-                <label for="trade-pnl">Resultado financeiro (USD)</label>
-                <div class="input-with-icon">
-                  <i data-lucide="dollar-sign"></i>
-                  <input type="number" step="0.01" min="0" id="trade-pnl" placeholder="Ex: 25.68" required>
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label for="trade-date">Data da Operação</label>
-                <div class="input-with-icon">
-                  <i data-lucide="calendar"></i>
-                  <input type="date" id="trade-date" required>
-                </div>
-              </div>
-
+            <div class="form-group">
+              <span class="form-label" id="trade-direcao-rotulo">Direção</span>
+              <div class="seletor-segmentado" id="trade-direction-opcoes" role="radiogroup" aria-labelledby="trade-direcao-rotulo"></div>
             </div>
 
-            <!-- Fora dos .form-row de propósito: acima de 1000px eles viram
-                 display:contents e este campo entra na mesma fileira dos
-                 outros quatro; abaixo disso, como filho direto, ocupa a
-                 largura inteira em vez de sobrar meia coluna vazia ao lado. -->
-            <div class="form-group form-group-rr">
-              <label for="trade-rr">Risco / Retorno (opcional)</label>
-              <div class="input-with-icon input-with-sufixo">
-                <i data-lucide="target"></i>
-                <!-- step de 0.01 porque a coluna é numeric(6,2) e R:R de
-                     1,75:1 ou 2,25:1 são comuns; com step de 0.1 o navegador
-                     recusaria esses valores antes de o app ver o formulário -->
-                <input type="number" step="0.01" min="0.1" max="999" id="trade-rr"
-                       placeholder="Ex: 3" aria-describedby="trade-rr-ajuda">
-                <span class="input-sufixo" aria-hidden="true">: 1</span>
+            <div class="form-group">
+              <span class="form-label" id="trade-resultado-rotulo">Resultado</span>
+              <div class="seletor-segmentado seletor-resultado" id="trade-type-opcoes" role="radiogroup" aria-labelledby="trade-resultado-rotulo"></div>
+            </div>
+
+            <div class="modal-dupla">
+              <div class="form-group">
+                <label for="trade-pnl">Valor (US$)</label>
+                <div class="input-with-icon">
+                  <input type="number" inputmode="decimal" step="0.01" min="0" id="trade-pnl" placeholder="Ex.: 125">
+                </div>
               </div>
-              <span id="trade-rr-ajuda" class="sr-only">
-                Informe apenas o lado do retorno; o risco é sempre 1. Por exemplo, 3 significa 3 para 1.
+              <div class="form-group">
+                <label for="trade-risk">Risco (US$)</label>
+                <div class="input-with-icon">
+                  <input type="number" inputmode="decimal" step="0.01" min="0" id="trade-risk" placeholder="Ex.: 125">
+                </div>
+              </div>
+            </div>
+
+            <div class="rr-calculado" aria-live="polite">
+              <span class="rr-rotulo">Risco/retorno</span>
+              <span class="rr-conta">
+                <span class="rr-detalhe" id="trade-r-detalhe">valor ÷ risco</span>
+                <strong class="rr-valor" id="trade-r">—</strong>
               </span>
             </div>
           </div>
 
-          <!-- Contexto da operação: tudo opcional, alimenta a Análise por contexto -->
+          <div class="modal-lado">
+          <!-- Print: colar e soltar valem no formulário inteiro (configurarPrintNoModal) -->
+          <div class="area-print" id="area-print">
+            <div class="imagens-faixa" id="trade-images-strip"></div>
+            <button type="button" class="btn-add-imagem" id="btn-add-image"></button>
+            <input type="file" id="trade-image-input" accept="image/png,image/jpeg,image/webp" multiple hidden>
+          </div>
+
+          <!-- Só no celular: recolhe plano, emoção e observações -->
+          <button type="button" class="btn-leitura" id="btn-leitura" aria-expanded="false">
+            <strong>Leitura e emoção</strong>
+            <span id="resumo-leitura">Opcional</span>
+            <i data-lucide="chevron-down"></i>
+          </button>
+
+          <div class="form-group modal-notas">
+            <label for="trade-notes">Observações</label>
+            <textarea id="trade-notes" placeholder="O que você viu, o que faria diferente"></textarea>
+          </div>
+          </div>
+
           <div class="modal-contexto">
-            <div class="form-group">
-              <label for="trade-entry-time">Horário de entrada</label>
-              <div class="input-with-icon">
-                <i data-lucide="clock"></i>
-                <input type="time" id="trade-entry-time">
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="trade-setup">Setup</label>
-              <div class="input-with-icon">
-                <i data-lucide="crosshair"></i>
-                <select id="trade-setup">
-                  <option value="">Não informado</option>
-                </select>
-              </div>
-              <div class="input-with-icon setup-novo-wrap" id="trade-setup-novo-wrap" hidden>
-                <i data-lucide="plus"></i>
-                <input type="text" id="trade-setup-novo" maxlength="80" placeholder="Nome do setup, ex.: IFVG" aria-label="Nome do novo setup">
-              </div>
-            </div>
-
             <div class="form-group">
               <span class="form-label" id="trade-plano-rotulo">Seguiu o plano?</span>
               <div class="seletor-segmentado" id="trade-followed-plan" role="radiogroup" aria-labelledby="trade-plano-rotulo"></div>
             </div>
-
-            <div class="form-group modal-contexto-emocao">
+            <div class="form-group">
               <span class="form-label" id="trade-emocao-rotulo">Como você estava ao entrar?</span>
               <div class="chips-emocao" id="trade-emotion" role="radiogroup" aria-labelledby="trade-emocao-rotulo"></div>
             </div>
-          </div>
-
-          <div class="form-group form-group-notes">
-            <label for="trade-notes">Observações / Anotações (Opcional)</label>
-            <textarea id="trade-notes" rows="3" placeholder="Descreva seu racional, contexto do trade, emoções, erros ou acertos..."></textarea>
-          </div>
-
-          <div class="form-group form-group-imagens">
-            <label>Imagens da operação (até 10)</label>
-            <div class="imagens-faixa" id="trade-images-strip"></div>
-            <button type="button" class="btn-add-imagem" id="btn-add-image">
-              <i data-lucide="image-plus"></i> Adicionar imagens
-            </button>
-            <input type="file" id="trade-image-input" accept="image/png,image/jpeg,image/webp" multiple hidden>
           </div>
         </div>
 
         <div class="modal-actions">
           <button type="button" class="btn-danger-action" id="btn-delete-trade" style="display: none;">
-            <i data-lucide="trash-2"></i> Excluir Trade
+            <i data-lucide="trash-2"></i> Excluir
           </button>
+          <div class="modal-aviso">
+            <span id="aviso-rascunho" role="status"></span>
+            <button type="button" id="btn-descartar-rascunho" aria-label="Descartar rascunho" hidden>Descartar</button>
+          </div>
           <div class="modal-actions-right">
             <button type="button" class="btn-secondary" id="btn-cancel-modal">Cancelar</button>
-            <button type="submit" class="btn-primary" id="btn-submit-modal">Salvar Operação</button>
+            <button type="submit" class="btn-primary" id="btn-submit-modal">Salvar operação</button>
           </div>
         </div>
       </form>
@@ -1247,6 +1206,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=foco-salvar-2"></script>
+  <script type="module" src="./app.js?v=registro-enxuto-1"></script>
 </body>
 </html>

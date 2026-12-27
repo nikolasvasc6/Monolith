@@ -42,13 +42,13 @@ class Elemento {
   get innerHTML() { return this.html || ''; }
   set innerHTML(v) { this.html = v; this.children = []; }
   addEventListener(tipo, fn) { (this.ouvintes[tipo] ??= []).push(fn); }
-  async disparar(tipo) {
-    for (const fn of this.ouvintes[tipo] || []) await fn({ target: this, preventDefault() {}, stopPropagation() {} });
+  async disparar(tipo, extra = {}) {
+    for (const fn of this.ouvintes[tipo] || []) await fn({ target: this, preventDefault() {}, stopPropagation() {}, ...extra });
   }
   appendChild(x) { this.children.push(x); return x; }
   setAttribute(k, v) { this.atributos[k] = String(v); }
   getAttribute(k) { return this.atributos[k] ?? null; }
-  querySelector(s) { return (this.filhosPorSeletor[s] ??= new Elemento(s)); }
+  querySelector(s) { return (this.filhosPorSeletor[s] ??= Object.assign(new Elemento(s), { pai: this })); }
   querySelectorAll() { return []; }
   getContext() { return { createLinearGradient: () => ({ addColorStop() {} }) }; }
   closest() { return null; }
@@ -61,12 +61,12 @@ class Elemento {
     if (!preventScroll) Elemento.documento.rolagens = (Elemento.documento.rolagens ?? 0) + 1;
   }
   click() { this.disparar('click'); }
-  contains(x) { return x === this || (this.dentro?.has(x) ?? false); }
+  contains(x) { return x === this || (this.dentro?.has(x) ?? false) || (x?.pai ? this.contains(x.pai) : false); }
   remove() {} reset() {}
 }
 
 // Campos e botões que ficam DENTRO do modal da operação (o resto do DOM não tem hierarquia aqui)
-const DENTRO_DO_MODAL = ['trade-asset', 'trade-type', 'trade-pnl', 'trade-date', 'trade-notes', 'trade-rr',
+const DENTRO_DO_MODAL = ['trade-asset', 'trade-type', 'trade-pnl', 'trade-date', 'trade-notes', 'trade-risk', 'trade-direction-opcoes', 'trade-type-opcoes',
   'btn-submit-modal', 'btn-cancel-modal', 'btn-close-modal-x', 'btn-delete-trade'];
 
 /** n operações em blocos de 35, posições contíguas. */
@@ -75,7 +75,7 @@ function operacoes(n) {
 }
 
 async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlano = false, teto = 1000,
-  agora = null, endereco = '', semSessao = false } = {}) {
+  agora = null, endereco = '', semSessao = false, semStorage = false } = {}) {
   const linha = (t, i) => ({
     id: `x${i}`, user_id: USUARIO, block_index: 1, position: i, asset: 'EURUSD', type: 'take', pnl: 1,
     trade_date: '2026-12-10', notes: null, images: [], created_at: String(i).padStart(6, '0'), ...t
@@ -87,7 +87,7 @@ async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlan
   };
   const ctl = { banco, falhaNoPlano, falhaNaLeitura: false, sessaoMorta: false, realtimeVivo: true,
     emVoo: 0, leituras: 0, confirmacoes: [], responder: () => true, avisos: [],
-    semRede: false, senhasTrocadas: [] };
+    semRede: false, senhasTrocadas: [], guardado: new Map() };
   let seq = 0;
   let ouvinteRealtime = null;
   let statusRealtime = null;
@@ -169,6 +169,7 @@ async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlan
       signInWithPassword: async () => (ctl.semRede
         ? { data: { session: null, user: null }, error: { message: 'Failed to fetch' } }
         : { data: { session: sessao, user: sessao.user }, error: null }),
+      signOut: async () => ({ error: null }),
       updateUser: async ({ password }) => { ctl.senhasTrocadas.push(password); return { data: { user: sessao.user }, error: null }; },
       // Projeto com confirmação de e-mail ligada: cadastra sem abrir sessão
       signUp: async () => ({ data: { user: sessao.user, session: null }, error: null }),
@@ -208,7 +209,13 @@ async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlan
   const contexto = vm.createContext({
     Date: Relogio, location: local, URLSearchParams,
     console: { log() {}, warn() {}, error() {} }, document: documento, window: janela,
-    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    // Um Map por app; com semStorage, falha como no navegador que bloqueia o armazenamento
+    localStorage: Object.fromEntries(Object.entries({
+      getItem: (k) => ctl.guardado.get(k) ?? null,
+      setItem: (k, v) => { ctl.guardado.set(k, String(v)); },
+      removeItem: (k) => { ctl.guardado.delete(k); }
+    }).map(([nome, fn]) => [nome, (...a) => { if (semStorage) throw new Error('SecurityError'); return fn(...a); }])),
+    URL: { createObjectURL: (f) => `blob:${f.name}`, revokeObjectURL() {} },
     lucide: { createIcons() {} }, Chart: class { destroy() {} },
     getComputedStyle: () => ({ getPropertyValue: () => '' }),
     confirm: (m) => { ctl.confirmacoes.push(m); return ctl.responder(m); },
@@ -257,6 +264,9 @@ async function abrirApp({ trades = [], blocoAtivo = 1, plano = null, falhaNoPlan
     async registrar(pnl = 10) {
       app.openTradeModal(null, 0);
       app.DOM.tradeAsset.value = 'XAUUSD';
+      app.DOM.tradeDirection.value = 'compra';
+      app.DOM.tradeType.value = 'take';
+      app.DOM.tradeRisk.value = '10';
       app.DOM.tradePnL.value = String(pnl);
       await app.handleSaveTrade();
     },
