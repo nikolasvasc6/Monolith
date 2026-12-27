@@ -1,8 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Monolith — M esculpido</title>
-  <rect width="64" height="64" rx="14" fill="#0b1018"/>
-  <!-- O recorte central forma o M; a face lateral dá espessura ao monólito. -->
-  <path d="M12 50V16L22 12L32 28L42 12V46L32 50V34L22 26V46Z" fill="#f8fafc"/>
-  <path d="M42 12L52 16V50L42 46Z" fill="#2563eb"/>
-  <path d="M22 12L32 28L32 34L22 26Z" fill="#94a3b8"/>
+  <title>Monolith</title>
+  <defs><linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3f7bf7"/><stop offset="1" stop-color="#1a46c8"/></linearGradient></defs>
+  <rect width="64" height="64" rx="15" fill="url(#fundo)"/>
+  <path d="M12 12L30 28V52H12Z" fill="#fff"/>
+  <path d="M52 12L34 28V52H52Z" fill="#fff" fill-opacity=".7"/>
 </svg>
