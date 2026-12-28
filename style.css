@@ -125,13 +125,13 @@
      sobre o quase-preto da página o card ficava a 1.05 do fundo e sumia. Os
      valores são os tons claros da mesma família, porque o vermelho vivo sobre
      fundo avermelhado perde força. */
-  --slot-win-bg: #0e2d27;
-  --slot-win-border: rgba(16, 185, 129, 0.42);
+  --slot-win-bg: #0d2823;
+  --slot-win-border: rgba(16, 185, 129, 0.31);
   --slot-win-texto: #34d399;
-  --slot-loss-bg: #371621;
-  --slot-loss-border: rgba(244, 63, 94, 0.46);
+  --slot-loss-bg: #30141e;
+  --slot-loss-border: rgba(244, 63, 94, 0.34);
   --slot-loss-texto: #fb7d90;
-  --slot-zero-border: rgba(255, 255, 255, 0.22);
+  --slot-zero-border: rgba(255, 255, 255, 0.18);
   --slot-texto-menor: #b8c4d4;
 
   /* Largura do card do diário: é ela que define quantas colunas cabem no grid
@@ -2604,13 +2604,13 @@ body.light-theme {
   --slot-empty-border: rgba(0, 0, 0, 0.18);
   --slot-empty-text: #5f6673;
   /* Aqui o fundo é claro, e a borda ajuda a separar o card da página */
-  --slot-win-bg: #e8f9f1;
-  --slot-win-border: rgba(4, 120, 87, 0.42);
+  --slot-win-bg: #eefbf5;
+  --slot-win-border: rgba(4, 120, 87, 0.33);
   --slot-win-texto: var(--texto-success);
-  --slot-loss-bg: #ffebef;
-  --slot-loss-border: rgba(190, 18, 60, 0.38);
+  --slot-loss-bg: #fff0f3;
+  --slot-loss-border: rgba(190, 18, 60, 0.29);
   --slot-loss-texto: var(--texto-danger);
-  --slot-zero-border: rgba(0, 0, 0, 0.24);
+  --slot-zero-border: rgba(0, 0, 0, 0.20);
   --slot-texto-menor: #374151;
 
   /* Accents — opacidades ajustadas para tema claro */
