@@ -2906,8 +2906,7 @@ function setupEventListeners() {
   DOM.btnToggleCalendario.addEventListener('click', () => {
     trocarVisao('calendario');
     // O mês não cabe embaixo do gráfico: sobe até o alternador ficar no topo
-    const calmo = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    DOM.btnToggleCalendario.scrollIntoView?.({ block: 'start', behavior: calmo ? 'auto' : 'smooth' });
+    DOM.btnToggleCalendario.scrollIntoView?.({ block: 'start' });
   });
 
   // Troca de bloco: a tela primeiro, o servidor depois. Esperar gravar deixava

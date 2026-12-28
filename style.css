@@ -25,7 +25,7 @@
      porque as duas se encontram no canto superior esquerdo e um degrau
      diferente ali apareceria como emenda. */
   --bg-sidebar: #0a0a0a;
-  --bg-topbar: rgba(10, 10, 10, 0.85);
+  --bg-topbar: #0a0a0a;
 
   /* 12%, contra os 6% de antes: como a separação passou a vir do contorno, é
      esta linha que carrega o recorte de todo card, input e linha de tabela. */
@@ -191,7 +191,6 @@
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.2);
   --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.3);
   --shadow-primary: 0 4px 14px rgba(37, 99, 235, 0.25);
-  --glass-filter: blur(12px);
   
   /* Radii */
   --radius-sm: 6px;
@@ -451,8 +450,9 @@ button {
    ========================================================================== */
 .topbar {
   height: 70px;
+  /* Opaca, sem desfoque: fixa no topo, ela obrigava a refazer o borrão do que
+     passa por baixo a cada quadro da rolagem. */
   background-color: var(--bg-topbar);
-  backdrop-filter: var(--glass-filter);
   border-bottom: 1px solid var(--border-color);
   padding: 0 32px;
   display: flex;
@@ -495,28 +495,12 @@ button {
   border-radius: var(--radius-xl);
 }
 
+/* Parada de propósito: pulsando, fazia a página recalcular estilo a cada quadro, o dia todo */
 .badge-dot {
   width: 6px;
   height: 6px;
   background-color: var(--color-success);
   border-radius: 50%;
-  animation: pulse 1.8s infinite;
-}
-
-@keyframes pulse {
-  0% { transform: scale(0.9); opacity: 0.6; }
-  50% { transform: scale(1.2); opacity: 1; }
-  100% { transform: scale(0.9); opacity: 0.6; }
-}
-
-/* Com um modal aberto, pausa o pulse. Nasceu para o backdrop-filter que o
-   .modal-overlay tinha — um elemento animando sob o desfoque obrigava o
-   navegador a reprocessar a tela inteira a cada frame, e a digitação no modal
-   travava. Esse desfoque saiu (ver .modal-overlay), mas a regra fica: uma
-   animação infinita rodando atrás de um modal é trabalho sem ninguém para ver,
-   e o ponto está coberto pelo escurecimento de qualquer jeito. */
-body:has(.modal-overlay.active) .badge-dot {
-  animation-play-state: paused;
 }
 
 .user-profile {
@@ -2931,7 +2915,7 @@ body.light-theme {
   --bg-card: #ffffff;
   --bg-card-hover: #f9fafb;
   --bg-sidebar: #ffffff;
-  --bg-topbar: rgba(255, 255, 255, 0.85);
+  --bg-topbar: #ffffff;
 
   /* Borders */
   --border-color: rgba(0, 0, 0, 0.08);

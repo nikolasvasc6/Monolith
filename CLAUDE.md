@@ -187,6 +187,8 @@ são nomes velhos do mesmo app.
   resultado com pouco alpha (o card sumia na página, 1.05 de contraste). Texto do card fica em 5:1 ou mais. O tom é **suave** de
   propósito (o Nikolas pediu três vezes, dez/2026): não reforçar fundo nem borda. No tema claro o fundo subiu um
   degrau em 28/12/2026, porque estava quase branco.
+- **Rolagem leve** (28/12/2026): nada de `backdrop-filter` em barra fixa nem animação infinita à vista (o desfoque da topbar e a
+  bolinha pulsando de "Acesso Ativo" saíram por isso: somavam uns 40% do custo de desenhar cada quadro). A topbar é opaca.
 - **Uma coluna de conteúdo:** `--largura-secao` (1256px) centraliza toda `.page-section`
   (max-width soma o padding; `width: 100%`); a topbar fica de fora. Página nova herda, não cria
   centralização própria.
