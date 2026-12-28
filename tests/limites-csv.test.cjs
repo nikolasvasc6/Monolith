@@ -63,12 +63,12 @@ test('stop que passa do limite só avisa enquanto o limite não foi atingido', a
 test('a planilha sai com ponto e vírgula, vírgula decimal, BOM e texto protegido', async () => {
   const { planilhaDeOperacoes } = await importar('csv.js');
   const base = { blockIndex: 2, position: 4, date: '2026-12-30', asset: 'USTEC', direction: 'venda', type: 'stop', pnl: -130.5,
-    riskUsd: 125, followedPlan: 'nao', emotion: 'ansioso', notes: '- entrei cedo; "corri"\nde novo' };
-  const antiga = { ...base, position: 5, direction: null, type: 'zero', pnl: 0, riskUsd: null, followedPlan: null, emotion: null, notes: '' };
+    riskUsd: 125, followedPlan: 'nao', emotion: 'ansioso', liquidez: '1-2-3', fvgsRompidos: '3', notes: '- entrei cedo; "corri"\nde novo' };
+  const antiga = { ...base, position: 5, direction: null, type: 'zero', pnl: 0, riskUsd: null, followedPlan: null, emotion: null, liquidez: null, fvgsRompidos: null, notes: '' };
   const csv = planilhaDeOperacoes([base, antiga], (t) => (t.riskUsd ? t.pnl / t.riskUsd : null));
   const linhas = csv.split('\r\n');
   assert.equal(csv[0], '\ufeff');
   assert.match(linhas[0], /^\ufeffBloco;Nº;Data;Ativo;/);
-  assert.equal(linhas[1], `2;5;30/12/2026;USTEC;Venda;Stop;-130,50;125,00;-1,04;Não;Ansioso;"'- entrei cedo; ""corri""\nde novo"`);
-  assert.equal(linhas[2], '2;6;30/12/2026;USTEC;;0x0;0,00;;;;;');
+  assert.equal(linhas[1], `2;5;30/12/2026;USTEC;Venda;Stop;-130,50;125,00;-1,04;Não;Ansioso;Padrão 1-2-3;3+;"'- entrei cedo; ""corri""\nde novo"`);
+  assert.equal(linhas[2], '2;6;30/12/2026;USTEC;;0x0;0,00;;;;;;;');
 });

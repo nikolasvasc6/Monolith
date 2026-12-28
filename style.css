@@ -1658,6 +1658,17 @@ body.light-theme .rr-calculado {
   resize: vertical;
 }
 
+/* Liquidez e FVGs: lado a lado no computador, um embaixo do outro quando não cabe */
+.campos-ifvg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+}
+
+.campos-ifvg[hidden] {
+  display: none;
+}
+
 /* Imagens da operação — faixa de miniaturas no modal */
 .area-print {
   flex: 1;
@@ -4769,7 +4780,7 @@ body.light-theme .painel-limites.limite-atingido {
 }
 
 /* Formulário da operação no celular: tela inteira, uma coluna, Salvar sempre
-   à vista. O essencial cabe sem rolar; o opcional fica em "Leitura e emoção". */
+   à vista. O essencial cabe sem rolar; o opcional fica em "Contexto e emoção". */
 @media (max-width: 760px) {
   .modal-overlay {
     padding: 0;
@@ -4793,7 +4804,7 @@ body.light-theme .painel-limites.limite-atingido {
   .modal-lado {
     display: contents;
   }
-  .modal-body :is(.aviso-limite, .modal-campos, .area-print, .btn-leitura, .modal-notas, .modal-contexto) {
+  .modal-body :is(.aviso-limite, .modal-campos, .area-print, .btn-leitura, .campos-ifvg, .modal-notas, .modal-contexto) {
     flex: none;
   }
   .modal-body .seletor-segmentado {
@@ -4861,12 +4872,15 @@ body.light-theme .painel-limites.limite-atingido {
   .leitura-aberta .btn-leitura :is(i, svg) {
     transform: rotate(180deg);
   }
-  .modal-body:not(.leitura-aberta) :is(.modal-notas, .modal-contexto) {
+  .modal-body:not(.leitura-aberta) :is(.campos-ifvg, .modal-notas, .modal-contexto) {
     display: none;
   }
   .modal-contexto {
     grid-template-columns: 1fr;
     gap: 12px;
+  }
+  .campos-ifvg {
+    gap: 12px 24px;
   }
   .modal-notas {
     order: 1;
@@ -4900,7 +4914,7 @@ body.light-theme .painel-limites.limite-atingido {
   }
 }
 
-/* Recolhida, a linha "Leitura e emoção" fica presa acima do Salvar: solta, ela
+/* Recolhida, a linha "Contexto e emoção" fica presa acima do Salvar: solta, ela
    parava atrás do rodapé e ninguém via que havia mais campos. Em tela baixa
    (teclado aberto) ela volta ao lugar, para não tomar o espaço do campo. */
 @media (max-width: 760px) and (min-height: 560px) {

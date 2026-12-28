@@ -26,7 +26,8 @@ são nomes velhos do mesmo app.
   `direction` (`compra`/`venda`) e `risk_usd numeric(18,2)` (> 0), nullable: as antigas não têm.
   **Contexto** (dez/2026, todos nullable): `entry_time time` (só em operações antigas,
   o formulário não o grava mais), `setup text`, `emotion` (`calmo`/`confiante`/`ansioso`/
-  `impaciente`/`medo`/`recuperar`/`cansado`), `followed_plan` (`sim`/`parcial`/`nao`). Listas e
+  `impaciente`/`medo`/`recuperar`/`cansado`), `followed_plan` (`sim`/`parcial`/`nao`), `liquidez`
+  (`dia_anterior`/`madrugada`/`nivelados`/`1-2-3`), `fvgs_rompidos` (`1`/`2`/`3`, texto; `3` = três ou mais). Listas e
   normalização em `js/contexto.js`, espelhando as constraints do schema.
 - **`accounts`** (dez/2026): `name`, `account_size`, `max_drawdown_pct`, `daily_stop`, `weekly_stop`,
   `risk_per_trade` (%), `active_block_index`. `trades.account_id` é obrigatório e a posição é única por
@@ -87,11 +88,14 @@ são nomes velhos do mesmo app.
   última e nasce **sem** direção nem resultado (o "Take" já marcado gravava perda como lucro); os dois
   e o risco são obrigatórios nela, e opcionais ao editar, porque as antigas não os têm. Editar nunca
   manda `entryTime` e `riskReward` ao `updateTrade`: os dados antigos ficam.
-- **Formulário no celular** (28/12/2026): recolhida, a linha "Leitura e emoção" fica presa acima do Salvar (solta,
+- **Formulário no celular** (28/12/2026): recolhida, a linha "Contexto e emoção" fica presa acima do Salvar (solta,
   parava atrás do rodapé); o toque abre e rola até os campos. A área do print é uma faixa de 64px.
 - **Setup** (`js/ui/campo-setup.js`, voltou em 28/12/2026 a pedido do Nikolas): opcional, um botão por setup já
   usado em qualquer conta e "+ Novo". **Os do Plano Operacional não entram.** A nova herda o da última operação.
   Maiúsculas não criam outro (`mesmoSetup`). A Análise segue sem aba de setup.
+- **Liquidez varrida e FVGs rompidos** (28/12/2026; `liquidez`, `fvgs_rompidos`, listas em `js/contexto.js`): opcionais, só aparecem com um
+  setup que tenha "iFVG" no nome (`ehIfvg`); trocar o setup grava nulo. Não vêm da última operação. Cada um tem aba na Análise,
+  que só conta operações de iFVG, e a liquidez entra nos cartões de contexto. Tags de "motivo" foram recusadas: repetiam o setup.
 - **Risco/retorno (R):** com `risk_usd`, é `pnl ÷ risco` (stop pode passar de −1R); sem ele, a regra
   antiga (take = +R:R anotado, stop = −1R, 0x0 = 0R). Tudo passa por `resultadoEmR()`. No card, o R
   calculado entra na máscara de valores.
@@ -113,7 +117,7 @@ são nomes velhos do mesmo app.
 - **Análise por contexto** (aba própria, dez/2026): resultado da conta por segmento, com filtro
   de período, ativo e emoção. Abas: ativo, dia da semana, direção, emoção, seguiu o plano; operações
   sem o dado viram o grupo "Sem …" no fim. Cartões "contexto que mais rende/custa": melhor e pior
-  combinação de DOIS fatores (ativo, direção, emoção, dia) com 5+ trades, pelo resultado somado.
+  combinação de DOIS fatores (ativo, liquidez, direção, emoção, dia) com 5+ trades, pelo resultado somado.
   Mesmas regras dos KPIs (0x0 fora do win rate). Grupo com menos de 5 trades fica esmaecido.
   Expectativa em R só com trades que têm risco. Setup, horário e o mapa dia × hora saíram com os campos.
 - **Bloco ou Calendário** (28/12/2026; no código, modo `mes`): o seletor no topo do Diário escolhe o que a página inteira mostra (`trocarModo`), com os números

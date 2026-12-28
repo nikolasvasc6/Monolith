@@ -2,7 +2,8 @@
  * Contexto da operação — vocabulário e normalização
  * --------------------------------------------------------------
  * Os campos que dizem em que situação o trade aconteceu: direção,
- * emoção, setup, se seguiu o plano e, só nas operações antigas, horário
+ * emoção, setup, se seguiu o plano, liquidez varrida e FVGs rompidos (só no
+ * iFVG) e, só nas operações antigas, horário
  * (saiu do formulário em dez/2026, os dados ficam). As listas
  * aqui espelham as constraints `trades_emotion_valida` e
  * `trades_followed_plan_valido` do schema: valor fora delas vira
@@ -34,6 +35,26 @@ export const DIRECOES = [
   { valor: 'venda',  rotulo: 'Venda' }
 ];
 
+/** Liquidez varrida antes da entrada no iFVG. Espelha `trades_liquidez_valida`. */
+export const LIQUIDEZES = [
+  { valor: 'dia_anterior', rotulo: 'Dia anterior' },
+  { valor: 'madrugada',    rotulo: 'Madrugada' },
+  { valor: 'nivelados',    rotulo: 'Nivelados' },
+  { valor: '1-2-3',        rotulo: '1-2-3' }
+];
+
+/** Quantos FVGs a entrada rompeu; '3' é três ou mais. Espelha `trades_fvgs_validos`. */
+export const FVGS_ROMPIDOS = [
+  { valor: '1', rotulo: '1' },
+  { valor: '2', rotulo: '2' },
+  { valor: '3', rotulo: '3+' }
+];
+
+/** Liquidez e FVGs só fazem sentido no iFVG; o nome do setup é texto livre do usuário. */
+export const ehIfvg = (setup) => /ifvg/i.test(setup ?? '');
+
+const LIQUIDEZES_VALIDAS = new Set(LIQUIDEZES.map((l) => l.valor));
+const FVGS_VALIDOS = new Set(FVGS_ROMPIDOS.map((f) => f.valor));
 const EMOCOES_VALIDAS = new Set(EMOCOES.map((e) => e.valor));
 const PLANO_VALIDOS   = new Set(SEGUIU_PLANO.map((p) => p.valor));
 const DIRECOES_VALIDAS = new Set(DIRECOES.map((d) => d.valor));
@@ -62,6 +83,14 @@ export function normalizaEmocao(valor) {
 
 export function normalizaSeguiuPlano(valor) {
   return PLANO_VALIDOS.has(valor) ? valor : null;
+}
+
+export function normalizaLiquidez(valor) {
+  return LIQUIDEZES_VALIDAS.has(valor) ? valor : null;
+}
+
+export function normalizaFvgs(valor) {
+  return FVGS_VALIDOS.has(valor) ? valor : null;
 }
 
 export function normalizaDirecao(valor) {

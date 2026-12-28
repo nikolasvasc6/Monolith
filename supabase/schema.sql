@@ -369,6 +369,23 @@ alter table public.trades add constraint trades_risk_usd_valido
   check (risk_usd is null or risk_usd > 0);
 
 -- ----------------------------------------------------------------------------
+-- 12b. Liquidez varrida e FVGs rompidos (setup iFVG, dez/2026)
+--     Nullable: só as operações de iFVG têm. '3' em fvgs_rompidos é três ou
+--     mais. Rodar ANTES de publicar o app que os grava; sem as colunas, salvar falha.
+-- ----------------------------------------------------------------------------
+alter table public.trades
+  add column if not exists liquidez      text,
+  add column if not exists fvgs_rompidos text;
+
+alter table public.trades drop constraint if exists trades_liquidez_valida;
+alter table public.trades add constraint trades_liquidez_valida
+  check (liquidez is null or liquidez in ('dia_anterior','madrugada','nivelados','1-2-3'));
+
+alter table public.trades drop constraint if exists trades_fvgs_validos;
+alter table public.trades add constraint trades_fvgs_validos
+  check (fvgs_rompidos is null or fvgs_rompidos in ('1','2','3'));
+
+-- ----------------------------------------------------------------------------
 -- 13. Contas separadas e limites de perda (dez/2026)
 --     Cada conta tem operações, blocos e limites próprios. As operações e os
 --     limites que já existem vão para a primeira conta ("Conta principal"), sem

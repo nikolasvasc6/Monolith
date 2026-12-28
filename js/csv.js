@@ -2,7 +2,7 @@
  * Planilha das operações de uma conta. Ponto e vírgula, vírgula decimal e BOM:
  * é o que o Excel em português abre certo com dois cliques.
  */
-import { EMOCOES, SEGUIU_PLANO, DIRECOES } from './contexto.js';
+import { EMOCOES, SEGUIU_PLANO, DIRECOES, LIQUIDEZES, FVGS_ROMPIDOS } from './contexto.js';
 
 const RESULTADO = { take: 'Take', stop: 'Stop', zero: '0x0' };
 const rotulo = (lista, valor) => lista.find((o) => o.valor === valor)?.rotulo ?? '';
@@ -30,6 +30,9 @@ const COLUNAS = [
   ['Resultado em R', (t, emR) => numero(emR(t))],
   ['Seguiu o plano', (t) => rotulo(SEGUIU_PLANO, t.followedPlan)],
   ['Emoção', (t) => rotulo(EMOCOES, t.emotion)],
+  // "1-2-3" sozinho o Excel lê como data
+  ['Liquidez varrida', (t) => (t.liquidez === '1-2-3' ? 'Padrão 1-2-3' : rotulo(LIQUIDEZES, t.liquidez))],
+  ['FVGs rompidos', (t) => rotulo(FVGS_ROMPIDOS, t.fvgsRompidos)],
   ['Observações', (t) => texto(t.notes)]
 ];
 
