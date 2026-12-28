@@ -1,9 +1,9 @@
 /**
- * Página "Calendário": um mês, o resultado de cada dia e as operações do dia tocado.
+ * Visão "Calendário" do Diário: um mês, o resultado de cada dia e as operações do dia tocado.
  * --------------------------------------------------------------
  * A conta vem de js/calendario.js; aqui é só tela. O app.js passa em initCalendario:
  *   ler()            → operações da conta aberta
- *   estatisticas(ts) → { winRate, winTrades, decided }
+ *   estatisticas(ts) → { winRate }
  *   abrir(id)        → abre a leitura da operação
  *   dinheiro, comSinal, escapar
  *
@@ -80,17 +80,13 @@ function travar(id, sim) {
 }
 
 function desenharResumo(m) {
-  const { winRate, winTrades, decided } = api.estatisticas(m.trades);
+  const { winRate } = api.estatisticas(m.trades);
   escreverValor(el('cal-resultado'), comSinal(m.resultado));
-  el('cal-resultado').className = `kpi-value ${{ win: 'pnl-positive', loss: 'pnl-negative', zero: '' }[sinal(m.resultado)]}`;
-  el('cal-kpi-resultado').classList.toggle('win-trend', m.resultado > 0);
-  el('cal-kpi-resultado').classList.toggle('loss-trend', m.resultado < 0);
+  el('cal-resultado').className = `cal-${sinal(m.resultado)}`;
   el('cal-operacoes').textContent = quantas(m.trades.length);
   escreverValor(el('cal-win-rate'), winRate === null ? '—' : `${winRate}%`);
-  escreverValor(el('cal-win-rate-de'), decided ? `${winTrades} de ${decided} vitoriosos` : 'Taxa de acerto do mês');
-  escreverValor(el('cal-dias'), String(m.positivos));
-  escreverValor(el('cal-dias-contra'), `${m.negativos} ${m.negativos === 1 ? 'negativo' : 'negativos'}`
-    + (m.zerados ? ` e ${m.zerados} no zero` : ''));
+  escreverValor(el('cal-dias'), `${m.positivos} ${m.positivos === 1 ? 'dia positivo' : 'dias positivos'}, `
+    + `${m.negativos} ${m.negativos === 1 ? 'negativo' : 'negativos'}` + (m.zerados ? ` e ${m.zerados} no zero` : ''));
 }
 
 function desenharGrade(m, hoje) {

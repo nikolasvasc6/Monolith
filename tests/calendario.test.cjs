@@ -62,7 +62,11 @@ const OPS = [
   { id: 'b', position: 1, asset: 'EURUSD', type: 'stop', pnl: -100, trade_date: '2026-12-09' },
   { id: 'c', block_index: 2, position: 0, asset: 'XAUUSD', type: 'stop', pnl: -125, trade_date: '2026-11-18' }
 ];
-const abrir = () => abrirApp({ trades: OPS, agora: '2026-12-28T12:00:00' });
+const abrir = async (trades = OPS) => {
+  const x = await abrirApp({ trades, agora: '2026-12-28T12:00:00' });
+  await x.el('btn-toggle-calendario').disparar('click');
+  return x;
+};
 const clicar = (x, id, seletor, dataset) => x.el(id).disparar('click', { target: { closest: (s) => (s === seletor ? { dataset } : null) } });
 
 test('mostra o mês atual, abre o dia e, dele, a operação', async () => {
@@ -70,7 +74,7 @@ test('mostra o mês atual, abre o dia e, dele, a operação', async () => {
   assert.equal(x.el('calendario-mes').textContent, 'Dezembro de 2026');
   assert.equal(x.el('cal-resultado').textContent, '+ $150.00');
   assert.equal(x.el('cal-win-rate').textContent, '50%');
-  assert.equal(x.el('cal-dias').textContent, '1');
+  assert.equal(x.el('cal-dias').textContent, '1 dia positivo, 0 negativos');
   assert.doesNotMatch(x.el('calendario-grade').innerHTML, /cal-detalhe/);
 
   await clicar(x, 'calendario-grade', 'button[data-dia]', { dia: '2026-12-09' });
@@ -93,8 +97,20 @@ test('muda de mês, abre operação de outro bloco e volta ao mês atual', async
   assert.equal(x.el('calendario-mes').textContent, 'Dezembro de 2026');
 });
 
+test('é uma visão do Diário: troca com a grade e a lista, e os blocos saem de cena', async () => {
+  const x = await abrir();
+  const vendo = () => ['content-grid-view', 'content-list-view', 'content-calendario-view'].filter((id) => x.el(id).classList.contains('active'));
+  assert.deepEqual(vendo(), ['content-calendario-view']);
+  assert.equal(x.el('page-trading-journal').classList.contains('vendo-calendario'), true);
+  await x.el('btn-toggle-list').disparar('click');
+  assert.deepEqual(vendo(), ['content-list-view']);
+  await x.el('btn-toggle-grid').disparar('click');
+  assert.deepEqual(vendo(), ['content-grid-view']);
+  assert.equal(x.el('page-trading-journal').classList.contains('vendo-calendario'), false);
+});
+
 test('texto da operação sai escapado', async () => {
-  const x = await abrirApp({ trades: [{ ...OPS[0], asset: '<b>X</b>' }], agora: '2026-12-28T12:00:00' });
+  const x = await abrir([{ ...OPS[0], asset: '<b>X</b>' }]);
   await clicar(x, 'calendario-grade', 'button[data-dia]', { dia: '2026-12-09' });
   assert.match(x.el('calendario-grade').innerHTML, /&lt;b&gt;X&lt;\/b&gt;/);
 });

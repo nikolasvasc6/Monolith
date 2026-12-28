@@ -2562,15 +2562,23 @@ textarea:focus {
    As cores partem das do card de operação e sobem dois degraus, conforme o
    tamanho do resultado no mês. O texto fica em 4,5:1 ou mais no degrau mais forte.
    ========================================================================== */
-.cal-topo {
-  gap: 16px;
-}
-
 .cal-nav {
-  display: flex;
+  display: none;
   align-items: center;
   gap: 4px;
-  margin-right: auto;
+}
+
+.vendo-calendario .cal-nav {
+  display: flex;
+}
+
+.vendo-calendario .blocos {
+  display: none;
+}
+
+/* O alternador para logo abaixo da barra do topo quando o calendário abre */
+#btn-toggle-calendario {
+  scroll-margin-top: 94px;
 }
 
 .cal-nav h2 {
@@ -2582,7 +2590,7 @@ textarea:focus {
   outline: none;
 }
 
-.cal-nav button:not(.btn-vazio) {
+.cal-seta {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2595,12 +2603,12 @@ textarea:focus {
   cursor: pointer;
 }
 
-.cal-nav button:not(.btn-vazio):hover:enabled {
+.cal-seta:hover:enabled {
   background-color: var(--surface-6);
   color: var(--text-active);
 }
 
-.cal-nav button:disabled {
+.cal-seta:disabled {
   opacity: 0.35;
   cursor: default;
 }
@@ -2614,9 +2622,30 @@ textarea:focus {
   height: 18px;
 }
 
-.kpi-grid.cal-resumo {
-  grid-template-columns: repeat(3, 1fr);
+/* Uma linha só: os cards do topo da página já são o destaque */
+.cal-resumo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 24px;
+  margin-bottom: 16px;
+  font-size: var(--letra-apoio);
+  color: var(--text-secondary);
 }
+
+.cal-resumo strong {
+  margin-left: 4px;
+  font-weight: 700;
+  color: var(--text-active);
+}
+
+.cal-resumo #cal-resultado {
+  font-size: var(--letra-valor);
+}
+
+.cal-resumo .cal-win { color: var(--texto-success); }
+.cal-resumo .cal-loss { color: var(--texto-danger); }
+body.valores-ocultos .cal-resumo strong { color: var(--text-secondary); }
 
 .cal-grade {
   --vao-dias: 8px;
@@ -2799,25 +2828,25 @@ body.valores-ocultos .cal-grade [data-valor-real] {
 
 /* Celular: sete dias na largura e o total vira uma linha embaixo da semana */
 @media (max-width: 760px) {
-  .cal-topo {
-    flex-wrap: wrap;
-  }
-  .cal-topo .page-header-actions {
-    margin-left: auto;
-  }
   .cal-nav {
-    order: 1;
-    flex: 0 0 100%;
+    justify-content: space-between;
   }
-  .cal-nav button:not(.btn-vazio) {
+  .cal-nav .btn-vazio {
+    order: 1;
+    padding: 0 4px;
+    white-space: nowrap;
+  }
+  .cal-nav h2 {
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .cal-seta {
+    flex-shrink: 0;
     width: 44px;
     height: 44px;
   }
-  .cal-nav h2 {
-    min-width: 150px;
-  }
-  .kpi-grid.cal-resumo {
-    grid-template-columns: 1fr 1fr;
+  .cal-resumo {
+    gap: 4px 16px;
   }
   .cal-grade {
     --vao-dias: 4px;
@@ -3295,12 +3324,12 @@ body.lightbox-aberto {
 }
 
 /* Só as páginas que vivem das operações saem; as calculadoras continuam */
-body.carga-falhou :is(#page-dashboard, #page-analise-contexto, #page-trading-journal, #page-calendario, #page-trading-plan) {
+body.carga-falhou :is(#page-dashboard, #page-analise-contexto, #page-trading-journal, #page-trading-plan) {
   display: none;
 }
 
 body.carga-falhou .main-content:has(
-  :is(#page-dashboard, #page-analise-contexto, #page-trading-journal, #page-calendario, #page-trading-plan).active
+  :is(#page-dashboard, #page-analise-contexto, #page-trading-journal, #page-trading-plan).active
 ) .falha-carga {
   display: flex;
   flex: 1;

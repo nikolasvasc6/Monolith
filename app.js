@@ -120,7 +120,7 @@ function contaPorId(id, contas = state.contas) {
 let state          = criarEstado();
 let journalChartInstance = null; // gráfico do Diário (bloco ativo)
 let dashChartInstance    = null; // gráfico do Dashboard (conta inteira)
-let currentView    = 'grid'; // 'grid' ou 'list'
+let currentView    = 'grid'; // 'grid', 'list' ou 'calendario'
 let currentUser    = null;   // { id, email }
 let realtimeChan   = null;   // canal supabase
 let recarregando   = false;  // recarga das operações em andamento?
@@ -138,7 +138,6 @@ const DOM = {};
 function cacheDOM() {
   DOM.navItems          = document.querySelectorAll('.nav-item');
   DOM.pageSections      = document.querySelectorAll('.page-section');
-  DOM.pageCalendario    = document.getElementById('page-calendario');
   DOM.pageTradingJournal= document.getElementById('page-trading-journal');
   DOM.pagePlaceholder   = document.getElementById('page-placeholder');
   DOM.pageCalculadora   = document.getElementById('page-calculadora');
@@ -193,8 +192,10 @@ function cacheDOM() {
 
   DOM.btnToggleGrid     = document.getElementById('btn-toggle-grid');
   DOM.btnToggleList     = document.getElementById('btn-toggle-list');
+  DOM.btnToggleCalendario = document.getElementById('btn-toggle-calendario');
   DOM.contentGridView   = document.getElementById('content-grid-view');
   DOM.contentListView   = document.getElementById('content-list-view');
+  DOM.contentCalendarioView = document.getElementById('content-calendario-view');
 
   DOM.gridContainer     = document.getElementById('grid-container');
   DOM.tableBodyContainer= document.getElementById('table-body-container');
@@ -245,7 +246,6 @@ function cacheDOM() {
   DOM.btnOcultarValores     = document.getElementById('btn-ocultar-valores');
   DOM.btnOcultarValoresDash = document.getElementById('btn-ocultar-valores-dash');
   DOM.btnOcultarValoresAnalise = document.getElementById('btn-ocultar-valores-analise');
-  DOM.btnOcultarValoresCalendario = document.getElementById('btn-ocultar-valores-calendario');
   DOM.btnLogout         = document.getElementById('btn-logout');
   DOM.planForm          = document.getElementById('plan-form');
   DOM.btnSavePlan       = document.getElementById('btn-save-plan');
@@ -774,10 +774,10 @@ function renderApp() {
   desenharGraficoDoDiario();
   renderDashboard();
   renderAnaliseContexto();
-  renderCalendario();
 
-  if (currentView === 'grid') renderGridView(blockTrades);
-  else                        renderListView(blockTrades);
+  if (currentView === 'grid')      renderGridView(blockTrades);
+  else if (currentView === 'list') renderListView(blockTrades);
+  else                             desenharCalendario();
   atualizarOperacao();
 
   lucide.createIcons();
@@ -1150,6 +1150,21 @@ function descreverOperacao(trade) {
     ].filter(([, valor]) => valor),
     notas: escapeHTML(trade.notes || '')
   };
+}
+
+/** Troca o que aparece embaixo do gráfico. O calendário é da conta inteira: o mês toma o lugar dos blocos. */
+function trocarVisao(visao) {
+  currentView = visao;
+  for (const [nome, botao, conteudo] of [
+    ['grid', DOM.btnToggleGrid, DOM.contentGridView],
+    ['list', DOM.btnToggleList, DOM.contentListView],
+    ['calendario', DOM.btnToggleCalendario, DOM.contentCalendarioView]
+  ]) {
+    botao.classList.toggle('active', nome === visao);
+    conteudo.classList.toggle('active', nome === visao);
+  }
+  DOM.pageTradingJournal.classList.toggle('vendo-calendario', visao === 'calendario');
+  renderApp();
 }
 
 function renderListView(trades) {
@@ -1632,11 +1647,6 @@ function agruparPorContexto(trades, segmento) {
 
 function classeDeValor(v) {
   return v > 0 ? 'pnl-positive' : v < 0 ? 'pnl-negative' : '';
-}
-
-function renderCalendario() {
-  document.getElementById('calendario-subtitulo').textContent = state.contas.length > 1 ? `Conta aberta: ${state.conta.name}` : 'Resultado de cada dia';
-  desenharCalendario();
 }
 
 function renderAnaliseContexto() {
@@ -2724,7 +2734,7 @@ function setupEventListeners() {
     ampliar: ampliarImagens,
     aoEditar: openTradeModal,
     aoFechar: ({ id, posicao, mudou }) => {
-      if (DOM.pageCalendario.classList.contains('active')) { focarNoCalendario(id); return; }
+      if (currentView === 'calendario') { focarNoCalendario(id); return; }
       // Sem rolar, porque o card clicado está à vista; quem andou pelas setas cai no último lido
       focarCardDaGrade({ id, posicao }, { preventScroll: true });
       if (mudou && currentView === 'grid') document.activeElement?.scrollIntoView?.({ block: 'center' });
@@ -2760,7 +2770,6 @@ function setupEventListeners() {
     'dashboard':       DOM.pageDashboard,
     'analise-contexto':DOM.pageAnalise,
     'trading-journal': DOM.pageTradingJournal,
-    'calendario':      DOM.pageCalendario,
     'calculadora':     DOM.pageCalculadora,
     'trading-plan':    DOM.pageTradingPlan
   };
@@ -2778,7 +2787,6 @@ function setupEventListeners() {
         if (tabName === 'trading-journal') renderApp();
         else if (tabName === 'dashboard') renderDashboard();
         else if (tabName === 'analise-contexto') renderAnaliseContexto();
-        else if (tabName === 'calendario') renderCalendario();
         else if (tabName === 'trading-plan' && !state.plan && currentUser) {
           carregarPlanoQueFaltou().catch((err) => console.error('[Plan] nova tentativa falhou', err));
         }
@@ -2893,21 +2901,13 @@ function setupEventListeners() {
   });
 
   // Views
-  DOM.btnToggleGrid.addEventListener('click', () => {
-    currentView = 'grid';
-    DOM.btnToggleGrid.classList.add('active');
-    DOM.btnToggleList.classList.remove('active');
-    DOM.contentGridView.classList.add('active');
-    DOM.contentListView.classList.remove('active');
-    renderApp();
-  });
-  DOM.btnToggleList.addEventListener('click', () => {
-    currentView = 'list';
-    DOM.btnToggleList.classList.add('active');
-    DOM.btnToggleGrid.classList.remove('active');
-    DOM.contentListView.classList.add('active');
-    DOM.contentGridView.classList.remove('active');
-    renderApp();
+  DOM.btnToggleGrid.addEventListener('click', () => trocarVisao('grid'));
+  DOM.btnToggleList.addEventListener('click', () => trocarVisao('list'));
+  DOM.btnToggleCalendario.addEventListener('click', () => {
+    trocarVisao('calendario');
+    // O mês não cabe embaixo do gráfico: sobe até o alternador ficar no topo
+    const calmo = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    DOM.btnToggleCalendario.scrollIntoView?.({ block: 'start', behavior: calmo ? 'auto' : 'smooth' });
   });
 
   // Troca de bloco: a tela primeiro, o servidor depois. Esperar gravar deixava
@@ -2945,7 +2945,6 @@ function setupEventListeners() {
   DOM.btnOcultarValores.addEventListener('click', alternarValoresOcultos);
   DOM.btnOcultarValoresDash.addEventListener('click', alternarValoresOcultos);
   DOM.btnOcultarValoresAnalise.addEventListener('click', alternarValoresOcultos);
-  DOM.btnOcultarValoresCalendario.addEventListener('click', alternarValoresOcultos);
 
   // Logout
   if (DOM.btnLogout) {
@@ -3184,7 +3183,7 @@ function atualizarBotoesOcultar() {
   const oculto = estaOculto();
   const icone  = oculto ? 'eye' : 'eye-off';
   const rotulo = oculto ? 'Mostrar valores' : 'Ocultar valores';
-  [DOM.btnOcultarValores, DOM.btnOcultarValoresDash, DOM.btnOcultarValoresAnalise, DOM.btnOcultarValoresCalendario].forEach((btn) => {
+  [DOM.btnOcultarValores, DOM.btnOcultarValoresDash, DOM.btnOcultarValoresAnalise].forEach((btn) => {
     if (!btn) return;
     btn.innerHTML = `<i data-lucide="${icone}"></i>`;
     btn.title = rotulo;
