@@ -2,6 +2,8 @@
 // Contas separadas, painel de limites, avisos do formulário, backup e CSV.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { abrirApp, operacoes } = require('./apoio/app-simulado.cjs');
 
 const HOJE = '2026-12-30T10:00:00'; // quarta-feira
@@ -262,4 +264,13 @@ test('virar de sábado para domingo com o app aberto zera a semana', async () =>
   x.ctl.agora = '2026-12-27T00:01:00';
   x.ctl.intervalos.forEach((fn) => fn());
   assert.equal(painel(x), 'Hoje $0.00 de $250.00 Cabem mais 2 stops de $125.00 Semana $0.00 de $500.00 Cabem mais 4 stops de $125.00');
+});
+
+// O diálogo da conta fechado fica com visibility: hidden. Campo com "transition: all" anima também
+// a visibilidade, segue invisível no instante do focus() e o navegador recusa o foco
+test('os campos não animam a visibilidade, para o diálogo da conta abrir com o foco no nome', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const regra = css.match(/\.campo-entrada input,\s*\.campo-entrada select \{([^}]*)\}/)[1];
+  const transicao = regra.match(/transition: *([^;]+)/)[1];
+  assert.doesNotMatch(transicao, /\ball\b|visibility/);
 });
