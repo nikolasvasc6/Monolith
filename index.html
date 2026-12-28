@@ -21,8 +21,8 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=form-celular-2">
-  <link rel="stylesheet" href="auth.css?v=letras-1">
+  <link rel="stylesheet" href="style.css?v=acabamento-1">
+  <link rel="stylesheet" href="auth.css?v=acabamento-1">
 </head>
 <body>
   <!-- Antes de tudo: tema da última visita e rede de segurança do carregamento.
@@ -86,8 +86,10 @@
 
   <!-- ====== Overlay de Loading Global ====== -->
   <div id="app-loading" class="active" role="status">
-    <div class="spinner"></div>
-    <span>Sincronizando…</span>
+    <img src="favicon.svg?v=lajes-azul-1" alt="" width="48" height="48">
+    <div class="carga-barra"></div>
+    <span>Carregando…</span>
+    <span class="carga-lenta">Está demorando mais que o normal. Confira sua conexão.</span>
   </div>
 
   <!-- ====== O app não carregou (rede ou serviço externo fora do ar) ====== -->
@@ -300,6 +302,7 @@
           <div class="chart-wrapper">
             <canvas id="dashboardChart"></canvas>
             <p class="grafico-falhou">O gráfico não carregou. Recarregue a página para tentar de novo.</p>
+            <p class="grafico-vazio">A curva da conta começa na primeira operação do Diário.</p>
           </div>
         </div>
 
@@ -485,6 +488,7 @@
           <div class="chart-wrapper">
             <canvas id="performanceChart"></canvas>
             <p class="grafico-falhou">O gráfico não carregou. Recarregue a página para tentar de novo.</p>
+            <p class="grafico-vazio">A curva do bloco começa na primeira operação.</p>
           </div>
         </div>
 
@@ -972,6 +976,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=form-celular-1"></script>
+  <script type="module" src="./app.js?v=acabamento-1"></script>
 </body>
 </html>

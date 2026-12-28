@@ -127,7 +127,7 @@
      (216:141) saem do mesmo print. O teto é 224 para as 5 colunas fecharem
      a faixa em 1440px de janela, alinhadas ao gráfico. */
   --largura-card-trade: 224px;
-  --gap-card-trade: 12px;
+  --gap-card-trade: var(--vao-cards);
   /* Teto de colunas do bloco. 5 é escolha de layout, não consequência da tela:
      o bloco tem 35 operações, então 5 colunas fecham 7 linhas exatas, sem
      sobra na última. Vira um max-width no .trades-grid — o card NÃO estica
@@ -152,6 +152,12 @@
   /* Menu lateral fixo (acima de 900px). O item mais comprido é "Análise por contexto". */
   --largura-menu: 212px;
   --padding-pagina: 32px;
+
+  /* Espaçamento da página, em múltiplos de 8. O Diário é compacto e só troca
+     estes valores (ver DIÁRIO COMPACTO); painel novo usa os três, sem medida solta. */
+  --vao-secoes: 24px;   /* entre um bloco da página e o seguinte */
+  --vao-cards: 16px;    /* entre cards lado a lado: indicadores e operações alinham em coluna */
+  --respiro: 24px;      /* dentro do painel grande */
 
   /* Tamanhos de letra: o degrau é escolhido pela importância do texto na hora de
      ler o diário, não pelo lugar dele na página. Número que decide é grande;
@@ -214,6 +220,9 @@ body {
   min-height: 100vh;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+  /* Algarismos de mesma largura no app inteiro: as casas se alinham nas colunas e
+     o número não balança ao mudar (na fonte, o "1" é quase metade do "0"). */
+  font-variant-numeric: tabular-nums;
   transition: background-color var(--transition-normal), color var(--transition-normal);
 }
 
@@ -569,7 +578,7 @@ body:has(.modal-overlay.active) .badge-dot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 28px;
+  margin-bottom: var(--vao-secoes);
 }
 
 .page-title-area h1 {
@@ -643,8 +652,8 @@ body:has(.modal-overlay.active) .badge-dot {
      colunas na faixa de 1128px o card fica com ~210px: qualquer coisa ao lado
      do texto faz o rótulo quebrar e o valor ("- $520.00") partir no meio. */
   grid-template-columns: repeat(5, 1fr);
-  gap: 16px;
-  margin-bottom: 24px;
+  gap: var(--vao-cards);
+  margin-bottom: var(--vao-secoes);
 }
 
 /* Sem `background-color`: o fundo vem da seção "PAINEL EM DEGRADÊ" — mesma
@@ -653,7 +662,7 @@ body:has(.modal-overlay.active) .badge-dot {
 .kpi-card {
   border: 1px solid var(--border-card);
   border-radius: var(--radius-lg);
-  padding: 20px;
+  padding: 16px;
   transition: var(--transition-normal);
   position: relative;
 }
@@ -668,11 +677,8 @@ body:has(.modal-overlay.active) .badge-dot {
   font-size: clamp(0.95rem, 13.8cqi, var(--letra-numero));
 }
 @media (min-width: 1101px) and (max-width: 1320px) {
-  .kpi-grid {
-    gap: 12px;
-  }
-  .kpi-grid .kpi-card {
-    padding: 16px;
+  :root {
+    --vao-cards: 12px;
   }
 }
 
@@ -764,8 +770,8 @@ body:has(.modal-overlay.active) .badge-dot {
 .card-chart-container {
   border: 1px solid var(--border-card);
   border-radius: var(--radius-lg);
-  padding: 24px;
-  margin-bottom: 24px;
+  padding: var(--respiro);
+  margin-bottom: var(--vao-secoes);
   box-shadow: var(--shadow-sm);
 }
 
@@ -776,7 +782,7 @@ body:has(.modal-overlay.active) .badge-dot {
   gap: 12px;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
 .summary-item {
@@ -840,11 +846,17 @@ body:has(.modal-overlay.active) .badge-dot {
   display: none;
 }
 
-.chart-wrapper.sem-grafico canvas {
+/* Sem operação não há curva: a régua de -$1 a $1 que o Chart.js inventa sai */
+.grafico-vazio {
   display: none;
 }
 
-.chart-wrapper.sem-grafico .grafico-falhou {
+.chart-wrapper:is(.sem-grafico, .sem-dados) canvas {
+  display: none;
+}
+
+.chart-wrapper.sem-grafico .grafico-falhou,
+.chart-wrapper.sem-dados:not(.sem-grafico) .grafico-vazio {
   position: absolute;
   inset: 0;
   display: flex;
@@ -1041,7 +1053,7 @@ body:has(.modal-overlay.active) .badge-dot {
   )), 1fr));
   gap: var(--gap-card-trade);
   max-width: var(--largura-bloco);
-  margin: 0 auto 40px;
+  margin: 0 auto 32px;
 }
 
 /* Individual grid slots */
@@ -1355,7 +1367,7 @@ body:has(.modal-overlay.active) .badge-dot {
   overflow: hidden;
   overflow-x: auto; /* tabela larga rola dentro do card, não a página inteira */
   box-shadow: var(--shadow-sm);
-  margin-bottom: 40px;
+  margin-bottom: 32px;
 }
 
 .trades-table {
@@ -1366,7 +1378,7 @@ body:has(.modal-overlay.active) .badge-dot {
 
 .trades-table th {
   background-color: var(--surface-2);
-  padding: 16px 20px;
+  padding: 16px;
   font-size: var(--letra-legenda);
   font-weight: 600;
   text-transform: uppercase;
@@ -1376,7 +1388,7 @@ body:has(.modal-overlay.active) .badge-dot {
 }
 
 .trades-table td {
-  padding: 16px 20px;
+  padding: 16px;
   font-size: var(--letra-corpo);
   color: var(--text-secondary);
   border-bottom: 1px solid var(--border-light);
@@ -1440,6 +1452,14 @@ body:has(.modal-overlay.active) .badge-dot {
   text-align: right;
 }
 
+/* Resultado à direita: é o que põe centavo embaixo de centavo */
+#trades-table-el :is(th, td):nth-child(5) {
+  text-align: right;
+}
+#trades-table-el :is(th, td):nth-child(6) {
+  padding-left: 40px;
+}
+
 .table-actions {
   display: flex;
   justify-content: flex-end;
@@ -1482,12 +1502,20 @@ body:has(.modal-overlay.active) .badge-dot {
   color: var(--text-muted);
 }
 
-.empty-table-state :is(i, svg) {
-  width: 36px;
-  height: 36px;
-  margin-bottom: 12px;
-  color: var(--surface-8);
+/* Vazio diz o que falta e oferece o próximo passo */
+.btn-vazio {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 16px;
+  border: none;
+  background: none;
+  color: var(--texto-link);
+  font-size: var(--letra-corpo);
+  font-weight: 600;
+  cursor: pointer;
 }
+
+.btn-vazio:hover { text-decoration: underline; }
 
 /* ==========================================================================
    MODAL DIALOG (MODAL DE CADASTRO/EDIÇÃO)
@@ -1840,19 +1868,17 @@ body.light-theme .rr-calculado {
    CALCULADORAS (Forex, Futuros EUA, B3, BTC CFD) - DESIGN MELHORADO
    ========================================================================== */
 
-/* Container Principal - Aumentado o gap para respirar melhor */
 .calc-grid {
   display: grid;
   grid-template-columns: 1.1fr 0.9fr;
-  gap: 32px;
+  gap: var(--vao-secoes);
   align-items: start;
-  margin-bottom: 40px;
+  margin-bottom: 32px;
 }
 
 @media (max-width: 1100px) {
   .calc-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
   }
 }
 
@@ -1861,7 +1887,7 @@ body.light-theme .rr-calculado {
   background-color: var(--bg-card);
   border: 1px solid var(--border-card);
   border-radius: var(--radius-lg); /* Cantos mais arredondados */
-  padding: 30px;
+  padding: var(--respiro);
   transition: box-shadow var(--transition-normal), border-color var(--transition-normal);
   box-shadow: var(--shadow-sm);
 }
@@ -2156,7 +2182,7 @@ body.light-theme .campo-entrada select {
 
 /* Abas de mercado, com o mesmo desenho das abas da Análise */
 .calc-card-form .calc-abas {
-  margin: -14px -14px 24px;
+  margin: -8px -8px 24px;
 }
 
 /* No celular o cartão aperta para o resultado caber na primeira tela */
@@ -2164,12 +2190,8 @@ body.light-theme .campo-entrada select {
   .calc-grid {
     gap: 12px;
   }
-  .calc-card-form,
-  .calc-card-result {
-    padding: 18px 16px;
-  }
   .calc-card-form .calc-abas {
-    margin: -10px -16px 16px;
+    margin: -8px -16px 16px;
     padding: 0 6px;
   }
   .calc-card-form .calc-aba {
@@ -2650,9 +2672,6 @@ body.light-theme .modal-overlay {
   background-color: rgba(15, 23, 42, 0.6);
 }
 
-body.light-theme .empty-table-state :is(i, svg) {
-  color: rgba(0, 0, 0, 0.1);
-}
 /* ==========================================================================
    PLANO OPERACIONAL
    ========================================================================== */
@@ -3171,8 +3190,8 @@ body.light-theme .segmento-opcao[aria-checked="true"] {
 .analise-filtros {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: 16px;
+  margin-bottom: var(--vao-secoes);
 }
 
 .analise-filtro {
@@ -3222,7 +3241,7 @@ body.light-theme .analise-filtro select {
   border: 1px solid var(--border-card);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-  margin-bottom: 40px;
+  margin-bottom: 32px;
 }
 
 .analise-abas,
@@ -3309,12 +3328,22 @@ body.light-theme .analise-filtro select {
 
 .analise-vazio {
   text-align: center;
-  color: var(--text-muted);
-  padding: 32px 20px !important;
+  padding: 40px 16px !important;
+}
+
+/* `td:first-child` da tabela pinta de branco e negrito: aqui é recado, não dado */
+.analise-tabela td.analise-vazio {
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+/* Sem operação no filtro, o resto da página só repetiria que não há nada */
+.analise-sem-operacao :is(.analise-destaques, .analise-abas, .analise-tabela thead, .analise-nota) {
+  display: none;
 }
 
 .analise-nota {
-  padding: 14px 20px 18px;
+  padding: 16px;
   font-size: var(--letra-legenda);
   color: var(--text-muted);
   line-height: 1.5;
@@ -3332,15 +3361,15 @@ body.valores-ocultos .analise-barra {
 .analise-destaques {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-bottom: 20px;
+  gap: var(--vao-cards);
+  margin-bottom: var(--vao-secoes);
 }
 
 .analise-destaque {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 16px 20px;
+  padding: 16px;
   border: 1px solid var(--border-card);
   border-radius: var(--radius-lg);
   background: linear-gradient(165deg, var(--bg-card) 0%, var(--surface-1) 100%);
@@ -3494,15 +3523,15 @@ body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative)
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-bottom: 16px;
-  padding: 12px 20px;
+  margin-bottom: var(--vao-secoes);
+  padding: 12px 16px;
   border: 1px solid var(--border-card);
   border-radius: var(--radius-lg);
 }
 
 .limites-barras {
   display: flex;
-  gap: 36px;
+  gap: 32px;
 }
 
 /* Uma linha: nome, resultado e, à direita, quantos stops cabem; a barra embaixo */
@@ -3612,22 +3641,15 @@ body.light-theme .painel-limites.limite-atingido {
    ========================================================================== */
 #page-trading-journal {
   --altura-grafico: 200px;
-}
-
-#page-trading-journal .page-header {
-  margin-bottom: 14px;
+  --vao-secoes: 16px;
 }
 
 #page-trading-journal .page-title-area h1 {
   margin-bottom: 0;
 }
 
-#page-trading-journal .kpi-grid {
-  margin-bottom: 16px;
-}
-
 #page-trading-journal .kpi-card {
-  padding: 10px 18px;
+  padding: 8px 16px;
 }
 
 #page-trading-journal .kpi-title {
@@ -3635,8 +3657,7 @@ body.light-theme .painel-limites.limite-atingido {
 }
 
 #page-trading-journal .card-chart-container {
-  padding: 12px 20px;
-  margin-bottom: 14px;
+  padding: 12px 16px;
 }
 
 #page-trading-journal .chart-header {
@@ -3886,7 +3907,6 @@ body.light-theme .painel-limites.limite-atingido {
   #page-trading-journal .page-header {
     flex-wrap: nowrap;
     gap: 10px;
-    margin-bottom: 16px;
   }
   /* Quem cede é o nome da conta, nunca o título */
   #page-trading-journal .page-title-area {
@@ -3936,9 +3956,6 @@ body.light-theme .painel-limites.limite-atingido {
     flex-direction: column;
     gap: 16px;
   }
-  .painel-limites {
-    padding: 14px 16px;
-  }
   .page-header-actions .btn-primary {
     flex-grow: 1;
     justify-content: center;
@@ -3947,12 +3964,15 @@ body.light-theme .painel-limites.limite-atingido {
 
   /* KPIs em duas colunas, com o primeiro (que tem a barra) na linha inteira:
      empilhados, os cinco empurravam o gráfico para a segunda tela */
+  :root {
+    --vao-cards: 12px;
+    --respiro: 16px;
+  }
   .kpi-grid {
     grid-template-columns: 1fr 1fr;
-    gap: 12px;
   }
   .kpi-grid .kpi-card {
-    padding: 14px;
+    padding: 12px;
   }
   .kpi-grid .kpi-card:first-child {
     grid-column: 1 / -1;
@@ -3961,18 +3981,14 @@ body.light-theme .painel-limites.limite-atingido {
     font-size: clamp(0.95rem, 13.8cqi, var(--letra-titulo));
   }
 
-  .card-chart-container {
-    padding: 18px 16px;
+  #page-trading-journal {
+    --vao-secoes: 12px;
   }
   #page-trading-journal .kpi-grid {
-    gap: 9px;
-    margin-bottom: 10px;
+    gap: 8px;
   }
   #page-trading-journal .kpi-card {
-    padding: 8px 14px;
-  }
-  #page-trading-journal .card-chart-container {
-    padding: 12px 14px;
+    padding: 8px 12px;
   }
   .chart-header-right {
     flex-grow: 1;
@@ -3995,9 +4011,6 @@ body.light-theme .painel-limites.limite-atingido {
      porque tocar na linha abre a operação, com as notas e o botão Excluir. */
   #trades-table-el :is(th, td):nth-child(n + 6) {
     display: none;
-  }
-  #trades-table-el :is(th, td):nth-child(5) {
-    text-align: right;
   }
   .trades-table th,
   .trades-table td {

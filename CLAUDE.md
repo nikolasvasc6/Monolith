@@ -169,6 +169,14 @@ são nomes velhos do mesmo app.
   40 a 12px, escolhidos pela **importância** do texto. Resultado é grande; título de página, nome do app e
   ativo no card são discretos. Nada abaixo de 12px, fora o eixo do gráfico. Campo no celular fica em 16px (zoom do iPhone).
   `tests/letras.test.cjs` barra tamanho solto.
+- **Números tabulares** (28/12/2026): `font-variant-numeric: tabular-nums` no `body`, para todo algarismo ter a mesma
+  largura. Coluna de dinheiro em tabela fica à direita, para os centavos se alinharem.
+- **Espaçamento da página** (28/12/2026): `--vao-secoes` (entre blocos), `--vao-cards` (entre cards, inclusive os de
+  operação) e `--respiro` (dentro do painel grande), em múltiplos de 8 no PC (12 no celular). O Diário só troca os valores em
+  `#page-trading-journal`. Painel novo usa os três, sem medida solta.
+- **Telas vazias** (28/12/2026): uma frase dizendo o que falta e, se houver, um botão de texto com o próximo passo
+  (`.btn-vazio`), sem ícone. Gráfico sem operação mostra `.grafico-vazio` no lugar da régua inventada pelo Chart.js. A Análise
+  distingue conta sem operações de filtro sem resultado ("Limpar filtros"). O carregamento tem fundo cheio.
 - **Cores do card de operação** saem das variáveis `--slot-*`, nos dois temas: fundo cheio, nunca a cor do
   resultado com pouco alpha (o card sumia na página, 1.05 de contraste). Texto do card fica em 5:1 ou mais. O tom é **suave** de
   propósito (o Nikolas pediu três vezes, dez/2026): não reforçar fundo nem borda. No tema claro o fundo subiu um

@@ -199,7 +199,8 @@ body.light-theme #auth-info  { color: #047857; }
   display: none;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.88);
+  /* Fundo cheio: atrás está o diário ainda zerado, que se misturava ao texto */
+  background: #000;
   z-index: 9998;
   color: #ededed;
   font-family: 'Inter', sans-serif;
@@ -210,7 +211,7 @@ body.light-theme #auth-info  { color: #047857; }
 #app-loading.active { display: flex; }
 
 body.light-theme #app-loading {
-  background: rgba(255, 255, 255, 0.85);
+  background: #fff;
   color: #1f2937;
 }
 
@@ -224,6 +225,42 @@ body.light-theme #app-loading {
 }
 
 @keyframes spin { to { transform: rotate(360deg); } }
+
+#app-loading span { font-size: var(--letra-corpo, 0.875rem); }
+
+.carga-barra {
+  position: relative;
+  width: 160px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-primary-glow);
+  overflow: hidden;
+}
+
+.carga-barra::before {
+  content: '';
+  position: absolute;
+  inset: 0 60% 0 0;
+  border-radius: 2px;
+  background: var(--color-primary);
+  animation: carga-anda 1.2s ease-in-out infinite;
+}
+
+@keyframes carga-anda {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+/* Só depois de 8 s de espera. O lugar já fica reservado, para nada pular. */
+#app-loading .carga-lenta {
+  visibility: hidden;
+  padding: 0 24px;
+  text-align: center;
+  color: var(--text-secondary);
+  animation: carga-avisa 0s 8s forwards;
+}
+
+@keyframes carga-avisa { to { visibility: visible; } }
 
 /* ============================================================
    Toast (mensagens de erro / sucesso)

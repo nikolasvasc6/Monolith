@@ -1153,9 +1153,10 @@ function renderListView(trades) {
   if (trades.length === 0) {
     DOM.tableBodyContainer.innerHTML = `
       <tr><td colspan="7" class="empty-table-state">
-        <i data-lucide="info"></i>
-        <p>Nenhuma operação registrada neste bloco ainda.</p>
+        <p>Nenhuma operação neste bloco ainda.</p>
+        <button type="button" class="btn-vazio">Registrar a primeira</button>
       </td></tr>`;
+    DOM.tableBodyContainer.querySelector('.btn-vazio').addEventListener('click', () => openTradeModal(null, 0));
     return;
   }
   trades.forEach((trade, index) => {
@@ -1234,6 +1235,8 @@ function renderChart(canvas, trades, opts = {}) {
     canvas.closest('.chart-wrapper')?.classList.add('sem-grafico');
     return null;
   }
+  canvas.closest('.chart-wrapper')?.classList.toggle('sem-dados', trades.length === 0);
+  if (trades.length === 0) return null;
   const startLabel = opts.startLabel || 'Início do Bloco';
   const labels = ['Início'];
   const data = [0];
@@ -1641,9 +1644,21 @@ function renderAnaliseContexto() {
 
   renderDestaquesDeContexto(trades);
 
+  DOM.pageAnalise.classList.toggle('analise-sem-operacao', trades.length === 0);
   if (trades.length === 0) {
-    DOM.analiseCorpo.innerHTML =
-      '<tr><td colspan="7" class="analise-vazio">Nenhuma operação no período e filtro escolhidos.</td></tr>';
+    // Conta sem nada e filtro sem nada pedem saídas diferentes
+    const contaVazia = getAllTrades().length === 0;
+    DOM.analiseCorpo.innerHTML = contaVazia
+      ? '<tr><td colspan="7" class="analise-vazio">Esta conta ainda não tem operações. A análise aparece quando você registrar no Diário.</td></tr>'
+      : '<tr><td colspan="7" class="analise-vazio"><p>Nenhuma operação com esses filtros.</p>' +
+        '<button type="button" class="btn-vazio">Limpar filtros</button></td></tr>';
+    DOM.analiseCorpo.querySelector('.btn-vazio')?.addEventListener('click', () => {
+      DOM.analisePeriodo.value = 'tudo';
+      DOM.analiseAtivo.value = '';
+      DOM.analiseEmocao.value = '';
+      renderAnaliseContexto();
+      DOM.analisePeriodo.focus();
+    });
     return;
   }
 
