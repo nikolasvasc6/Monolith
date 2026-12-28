@@ -17,7 +17,7 @@ function textoDoLimite({ limite, falta, stops, atingido }, risco, nome, dinheiro
   if (atingido) return falta < 0 ? `Passou ${valor(dinheiro(-falta))} do limite` : `Limite ${nome} usado por inteiro`;
   if (stops === null) return `Faltam ${valor(dinheiro(falta))}`;
   if (stops === 0) return `Um stop de ${valor(dinheiro(risco))} já passa do limite`;
-  return `${stops === 1 ? 'Cabe mais 1 stop' : `Cabem mais ${stops} stops`} de ${valor(dinheiro(risco))}`;
+  return `${stops === 1 ? 'Cabe' : 'Cabem'} <span class="limite-mais">mais </span>${stops === 1 ? '1 stop' : `${stops} stops`}<span class="limite-cada"> de ${valor(dinheiro(risco))}</span>`;
 }
 
 function barra(rotulo, nome, s, risco, dinheiro, comSinal) {

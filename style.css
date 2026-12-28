@@ -2902,9 +2902,9 @@ body.valores-ocultos .cal-grade [data-valor-real] {
   }
   .cal-resumo {
     flex-wrap: wrap;
-    gap: 10px 20px;
-    padding: 12px 16px;
-    margin-bottom: 20px;
+    gap: 8px 20px;
+    padding: 10px 16px;
+    margin-bottom: 12px;
   }
   .cal-resumo-detalhes {
     order: 1;
@@ -2943,7 +2943,7 @@ body.valores-ocultos .cal-grade [data-valor-real] {
     align-items: baseline;
     gap: 8px;
     min-height: 0;
-    padding: 2px 4px 8px;
+    padding: 0 4px 4px;
   }
   .cal-semana .cal-valor {
     display: block;
@@ -3942,7 +3942,7 @@ body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative)
   flex-direction: column;
   gap: 12px;
   margin-bottom: var(--vao-secoes);
-  padding: 12px 16px;
+  padding: 8px 16px;
   border: 1px solid var(--border-card);
   border-radius: var(--radius-lg);
 }
@@ -4027,6 +4027,7 @@ body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative)
 .painel-limites.limite-atingido {
   --fundo-parada: #360d1a;
   --texto-parada: #fecdd3;
+  padding-block: 12px;
   background: var(--fundo-parada);
   border-color: var(--color-danger);
 }
@@ -4046,8 +4047,13 @@ body.light-theme .painel-limites.limite-atingido {
   --texto-parada: #9f1239;
 }
 
-/* Sem largura para a linha única, o texto dos stops desce, sempre à esquerda */
+/* Sem largura para a linha única, sai o "de $125.00" de cada stop, que é sempre o mesmo valor */
 @media (max-width: 1320px) {
+  .limite-cada { display: none; }
+}
+
+/* Dois lado a lado no PC estreito: nem assim cabe, e o texto dos stops desce, à esquerda */
+@media (min-width: 901px) and (max-width: 1100px) {
   .limite-valores { margin-left: auto; }
   .limite-texto { flex: 0 0 100%; margin: 0; }
   .limite-trilho { order: 1; }
@@ -4396,9 +4402,23 @@ body.light-theme .painel-limites.limite-atingido {
     background-color: var(--bg-sidebar);
   }
 
+  /* Hoje e Semana em uma linha cada, para os indicadores subirem */
   .limites-barras {
     flex-direction: column;
-    gap: 16px;
+    gap: 8px;
+  }
+  .limite {
+    gap: 4px 8px;
+  }
+  .limite-valor {
+    font-size: var(--letra-valor);
+  }
+  .limite-de,
+  .limite-texto {
+    font-size: var(--letra-legenda);
+  }
+  .limite-mais {
+    display: none;
   }
   .page-header-actions .btn-primary {
     flex-grow: 1;

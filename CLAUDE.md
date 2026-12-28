@@ -172,7 +172,8 @@ são nomes velhos do mesmo app.
   1320px) e de indicador são mais baixos. Aumentar um pede diminuir o outro. Os indicadores **continuam em cards** (escolha do Nikolas, em vez de um painel só). Medidas no
   bloco "DIÁRIO COMPACTO" do `style.css`, presas a `#page-trading-journal`; `--altura-grafico` é menor ali
   e o gráfico do Dashboard segue alto. O resumo Trades/Win Rate/P&L do gráfico saiu porque repetia os cards.
-  No painel de limites, resultado positivo não mostra o limite nem a barra, que liam como meta.
+  No painel de limites, resultado positivo não mostra o limite nem a barra, que liam como meta. No celular, Hoje e Semana são
+  uma linha cada ("Cabem 2 stops", sem o "de $125.00"), e no Calendário a última semana aparece inteira acima do botão em 390 × 844.
 - **Tema escuro é preto** (28/12/2026, a pedido do Nikolas; antes era azulado): página `#000`, superfícies e
   textos em cinza **neutro** (R = G = B). Azul só em ação, verde e vermelho só em resultado. Não reintroduzir
   cinza-azulado (`#94a3b8` e parentes) no escuro. O banco só aceita `dark` e `light`.
