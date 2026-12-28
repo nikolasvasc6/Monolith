@@ -114,8 +114,8 @@ são nomes velhos do mesmo app.
   Mesmas regras dos KPIs (0x0 fora do win rate). Grupo com menos de 5 trades fica esmaecido.
   Expectativa em R só com trades que têm risco. Setup, horário e o mapa dia × hora saíram com os campos.
 - **Bloco ou Mês** (28/12/2026): o seletor no topo do Diário escolhe o que a página inteira mostra (`trocarModo`), com os números
-  dos blocos ou as setas do mês ao lado. Nada mistura os dois, fora o painel de limites, que é da conta. **Bloco:** indicadores,
-  gráfico, Grid Visual ou Lista. **Mês:** uma linha de resumo (o Nikolas não quis os cinco cards ali), calendário e, embaixo, o gráfico do mês.
+  dos blocos ou as setas do mês ao lado. Nada mistura os dois. **Bloco:** painel de limites (Hoje e Semana), indicadores,
+  gráfico, Grid Visual ou Lista. **Mês:** uma linha de resumo (o Nikolas não quis ali os cinco cards nem o painel de limites), calendário e, embaixo, o gráfico do mês.
 - **Calendário** (`js/calendario.js`, `js/ui/calendario.js`, 28/12/2026): resultado por dia da **conta inteira**, em semanas de
   domingo a sábado. Os totais do **mês** contam só os dias dele; o da **semana** conta os sete, inclusive os do mês vizinho (esmaecidos), para bater com o painel de limites. A força da
   cor é relativa ao maior dia do mês (some no modo oculto). Tocar no dia lista as operações dele abaixo da semana, e nelas a leitura,

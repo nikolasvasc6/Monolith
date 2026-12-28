@@ -910,7 +910,7 @@ button {
   flex: none;
 }
 
-.vendo-mes :is(.blocos, .kpi-grid, .control-bar, #content-grid-view, #content-list-view) {
+.vendo-mes :is(.blocos, #painel-limites, .kpi-grid, .control-bar, #content-grid-view, #content-list-view) {
   display: none;
 }
 
