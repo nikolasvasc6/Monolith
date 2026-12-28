@@ -13,14 +13,15 @@ test('bloco vazio no meio não impede navegar até o último e voltar', async ()
   const x = await abrirApp({ trades: COM_LACUNA, blocoAtivo: 1 });
   const info = x.el('block-info-display');
   assert.match(info.textContent, /Bloco 1 de 3/);
-  await x.el('btn-next-block').disparar('click');
-  assert.match(info.textContent, /Bloco 2 de 3/);
-  assert.equal(x.el('btn-next-block').disabled, false);
-  await x.el('btn-next-block').disparar('click');
-  assert.match(info.textContent, /Bloco 3 de 3/);
-  assert.equal(x.el('btn-next-block').disabled, true);
-  await x.el('btn-prev-block').disparar('click');
-  assert.match(info.textContent, /Bloco 2 de 3/);
+  const numeros = x.el('blocos-fileira').children;
+  assert.equal(numeros.length, 3);
+  for (const n of [2, 3, 2]) {
+    await numeros[n - 1].disparar('click');
+    assert.equal(info.textContent, `Bloco ${n} de 3`);
+    assert.equal(numeros[n - 1].getAttribute('aria-current'), 'true');
+  }
+  await x.assentar();
+  assert.equal(x.banco.accounts[0].active_block_index, 2);
 });
 
 test('recarga não tira o usuário do bloco vazio do meio, e ele aceita operação', async () => {

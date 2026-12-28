@@ -56,6 +56,7 @@ import { initMenuCelular } from './js/ui/menu-celular.js';
 import { initContas, desenharContas, fecharContas } from './js/ui/contas.js';
 import { desenharPainelDeLimites, limiteAtingido } from './js/ui/painel-limites.js';
 import { initCalculadora, atualizarContaDaCalculadora } from './js/ui/calculadora.js';
+import { initBlocos, desenharBlocos } from './js/ui/blocos.js';
 import { initVerOperacao, abrirOperacao, fecharOperacao, retomarOperacao, moverOperacao, atualizarOperacao, operacaoAberta } from './js/ui/ver-operacao.js';
 import { limitesDaConta, riscoPorOperacao, stopPassaDoLimite } from './js/limites.js';
 import { planilhaDeOperacoes } from './js/csv.js';
@@ -189,9 +190,6 @@ function cacheDOM() {
 
   DOM.btnToggleGrid     = document.getElementById('btn-toggle-grid');
   DOM.btnToggleList     = document.getElementById('btn-toggle-list');
-  DOM.btnPrevBlock      = document.getElementById('btn-prev-block');
-  DOM.btnNextBlock      = document.getElementById('btn-next-block');
-  DOM.blockInfoDisplay  = document.getElementById('block-info-display');
   DOM.contentGridView   = document.getElementById('content-grid-view');
   DOM.contentListView   = document.getElementById('content-list-view');
 
@@ -588,13 +586,22 @@ async function persistPreferences(patch) {
   }
 }
 
-/** Grava em que bloco a conta está. Cada conta lembra o seu. */
-async function salvarBlocoAtivo(contaId) {
-  try {
-    await updateAccount(contaId, { activeBlockIndex: contaPorId(contaId).activeBlockIndex });
-  } catch (err) {
-    toast(err.message, 'error');
-  }
+/**
+ * Grava em que bloco a conta está. Cada conta lembra o seu. Em fila, e lendo o
+ * bloco só na vez dela: cliques seguidos não chegam ao banco fora de ordem.
+ */
+let filaDoBloco = Promise.resolve();
+function salvarBlocoAtivo(contaId) {
+  filaDoBloco = filaDoBloco.then(async () => {
+    const conta = contaPorId(contaId);
+    if (!conta) return; // saiu do app antes da vez
+    try {
+      await updateAccount(contaId, { activeBlockIndex: conta.activeBlockIndex });
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  });
+  return filaDoBloco;
 }
 
 // ==========================================================================
@@ -752,10 +759,7 @@ function renderApp() {
   const blockTrades = state.blocks[blockKey] || [];
 
   const totalBlocks = Math.max(1, Object.keys(state.blocks).length);
-  DOM.blockInfoDisplay.textContent = `Bloco ${currentBlockIndex} de ${totalBlocks}`;
-
-  DOM.btnPrevBlock.disabled = currentBlockIndex <= 1;
-  DOM.btnNextBlock.disabled = currentBlockIndex >= totalBlocks;
+  desenharBlocos(totalBlocks, currentBlockIndex);
 
   DOM.userEmailEl.textContent = state.userEmail || '';
 
@@ -2839,20 +2843,13 @@ function setupEventListeners() {
     renderApp();
   });
 
-  // Navegação de blocos
-  DOM.btnPrevBlock.addEventListener('click', async () => {
-    if (state.activeBlockIndex > 1) {
-      state.activeBlockIndex--;
-      await salvarBlocoAtivo(state.contaAbertaId);
+  // Troca de bloco: a tela primeiro, o servidor depois. Esperar gravar deixava
+  // cada clique parado pelo tempo da rede.
+  initBlocos({
+    aoTrocar: (numero) => {
+      state.activeBlockIndex = numero;
       renderApp();
-    }
-  });
-  DOM.btnNextBlock.addEventListener('click', async () => {
-    const totalBlocks = Object.keys(state.blocks).length;
-    if (state.activeBlockIndex < totalBlocks) {
-      state.activeBlockIndex++;
-      await salvarBlocoAtivo(state.contaAbertaId);
-      renderApp();
+      salvarBlocoAtivo(state.contaAbertaId);
     }
   });
 

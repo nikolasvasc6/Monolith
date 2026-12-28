@@ -47,6 +47,9 @@ são nomes velhos do mesmo app.
   informada. Só o `exportedAt` do backup é UTC.
 - **Bloco de 35** (`TRADES_PER_BLOCK`): ao completar, abre o próximo. Posições contíguas;
   excluir renumera; `healBlockLayout` reflui excedentes; importar entra depois do último bloco.
+- **Troca de blocos** (`js/ui/blocos.js`, dez/2026): fileira de números, um toque para qualquer bloco; com
+  mais de 10 ela rola e o aberto fica no meio. A tela troca **antes** de gravar (`salvarBlocoAtivo` é uma
+  fila); não voltar a esperar a rede. Os cards entram do lado de onde o bloco vem, só na troca pelo usuário.
 - **Bloco vazio não existe no banco:** a cada leitura, `garantirBlocoAberto` recria os vazios do
   meio e, com o último completo, o seguinte; bloco ativo inexistente cai no último, nunca no 1.
 - **Importar** pergunta à parte antes de trocar o Plano Operacional; falha depois de gravar as

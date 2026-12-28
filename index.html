@@ -21,7 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=semana-domingo-1">
+  <link rel="stylesheet" href="style.css?v=troca-de-blocos-1">
   <link rel="stylesheet" href="auth.css?v=imagem-erros-1">
 </head>
 <body>
@@ -500,14 +500,11 @@
             </button>
           </div>
 
-          <div class="block-navigation">
-            <button class="btn-nav" id="btn-prev-block" title="Bloco Anterior">
-              <i data-lucide="chevron-left"></i>
-            </button>
-            <span class="block-label" id="block-info-display">Bloco 1 de 1</span>
-            <button class="btn-nav" id="btn-next-block" title="Próximo Bloco">
-              <i data-lucide="chevron-right"></i>
-            </button>
+          <!-- Troca de blocos (js/ui/blocos.js) -->
+          <div class="blocos" role="group" aria-label="Blocos">
+            <span class="blocos-rotulo" aria-hidden="true">Bloco</span>
+            <div class="blocos-fileira" id="blocos-fileira"></div>
+            <span class="so-leitor" id="block-info-display" role="status">Bloco 1 de 1</span>
           </div>
         </div>
 
@@ -964,6 +961,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=semana-domingo-1"></script>
+  <script type="module" src="./app.js?v=troca-de-blocos-1"></script>
 </body>
 </html>

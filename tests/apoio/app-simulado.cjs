@@ -21,7 +21,7 @@ async function ate(condicao, descricao) {
 
 class Elemento {
   constructor(id) {
-    Object.assign(this, { id, dataset: {}, style: {}, value: '', textContent: '', options: [],
+    Object.assign(this, { id, dataset: {}, style: { setProperty(k, v) { this[k] = v; } }, value: '', textContent: '', options: [],
       children: [], files: [], hidden: false, disabled: false });
     this.ouvintes = {};
     this.atributos = {};

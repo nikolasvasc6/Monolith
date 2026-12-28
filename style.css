@@ -894,10 +894,91 @@ body:has(.modal-overlay.active) .badge-dot {
   border: 1px solid var(--surface-4);
 }
 
-.block-navigation {
+/* Troca de blocos (js/ui/blocos.js): mesma moldura do Grid/Lista. A marca é o
+   ::before, que desliza até o número pela variável --ativo. */
+.blocos {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
+}
+
+.blocos-rotulo {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.blocos-fileira {
+  --passo: 36px;
+  --altura: 34px;
+  --ativo: 0;
+  position: relative;
+  display: flex;
+  min-width: 0;
+  max-width: calc(10 * var(--passo) + 10px);
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background-color: var(--surface-2);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.blocos-fileira::-webkit-scrollbar { display: none; }
+
+.blocos-fileira::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: var(--passo);
+  height: var(--altura);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-primary);
+  transform: translateX(calc(var(--ativo) * var(--passo)));
+  transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.bloco-numero {
+  position: relative; /* por cima da marca */
+  flex: none;
+  width: var(--passo); /* e não flex-basis: a fileira se mediria pelo algarismo */
+  height: var(--altura);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.bloco-numero:hover { color: var(--text-active); }
+.bloco-numero[aria-current] { color: #fff; }
+.bloco-numero:focus-visible { outline-offset: -2px; }
+
+/* Há mais números para aquele lado */
+.blocos-fileira.ha-antes { mask-image: linear-gradient(90deg, transparent, #000 28px); }
+.blocos-fileira.ha-depois { mask-image: linear-gradient(270deg, transparent, #000 28px); }
+.blocos-fileira.ha-antes.ha-depois {
+  mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blocos-fileira::before { transition: none; }
+}
+
+/* Só para o leitor de tela */
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .btn-nav {
@@ -928,12 +1009,6 @@ body:has(.modal-overlay.active) .badge-dot {
 .btn-nav :is(i, svg) {
   width: 16px;
   height: 16px;
-}
-
-.block-label {
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--text-active);
 }
 
 /* ==========================================================================
@@ -3713,6 +3788,10 @@ body.light-theme .painel-limites.limite-atingido {
   /* Alvos de toque: 44px */
   .btn-theme-toggle,
   .btn-ocultar-valores,
+  .blocos-fileira {
+    --passo: 44px;
+    --altura: 44px;
+  }
   .btn-nav,
   .btn-close-modal,
   .btn-table-action {
@@ -3869,12 +3948,13 @@ body.light-theme .painel-limites.limite-atingido {
     padding: 8px 12px;
   }
 
+  /* 40px de largura (a altura segue 44): sete blocos cabem em 390px sem rolar */
+  .blocos-fileira {
+    --passo: 40px;
+  }
   .btn-toggle {
     flex: 1;
     justify-content: center;
-  }
-  .block-navigation {
-    justify-content: space-between;
   }
 
   /* Lista: o resultado cabe sem rolar para o lado. Observações e ações saem,
