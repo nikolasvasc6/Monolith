@@ -155,7 +155,7 @@ são nomes velhos do mesmo app.
   junto com `TRADES_PER_BLOCK`). Card de até 216px, que só encolhe quando as 5 não cabem; até
   1100px o número de colunas cai, com mínimo de 2. Cards abrem com Enter ou espaço.
 - **Diário compacto** (dez/2026): no PC de 900px de altura a primeira fileira de operações aparece
-  inteira sem rolar. Gráfico de 200px, a pedido do Nikolas; em troca, os cards de operação (216:236 acima de
+  inteira sem rolar. Gráfico de 200px, a pedido do Nikolas; em troca, os cards de operação (216:232 acima de
   1320px) e de indicador são mais baixos. Aumentar um pede diminuir o outro. Os indicadores **continuam em cards** (escolha do Nikolas, em vez de um painel só). Medidas no
   bloco "DIÁRIO COMPACTO" do `style.css`, presas a `#page-trading-journal`; `--altura-grafico` é menor ali
   e o gráfico do Dashboard segue alto. O resumo Trades/Win Rate/P&L do gráfico saiu porque repetia os cards.
@@ -175,7 +175,8 @@ são nomes velhos do mesmo app.
   `--border-color`. Os valores dos dois temas estão no `:root` e não se convertem por fórmula.
 - **Cor de resultado e de link em texto** usa `--texto-success`, `--texto-danger` e `--texto-link`;
   `--color-*` fica para barra, borda e ponto. No tema claro o verde vivo sobre branco não se lê.
-- **Celular e tablet:** até 900px a sidebar é gaveta (`js/ui/menu-celular.js`, mesma largura no CSS);
+- **Menu lateral** de 212px (`--largura-menu`; era 270, estreitado a pedido do Nikolas, dez/2026).
+- **Celular e tablet:** até 900px a sidebar é gaveta de 270px (`js/ui/menu-celular.js`, mesma largura no CSS);
   regras no bloco "CELULAR E TABLET", no fim do `style.css`. Alvo de toque de 44px; em até 600px a
   lista esconde observações e ações (tocar na linha abre a operação).
 - **Ícone só com função** (decisão do Nikolas, dez/2026): fica em botão sem texto, seta, "+" e aviso.
