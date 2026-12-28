@@ -57,6 +57,7 @@ import { initContas, desenharContas, fecharContas } from './js/ui/contas.js';
 import { desenharPainelDeLimites, limiteAtingido } from './js/ui/painel-limites.js';
 import { initCalculadora, atualizarContaDaCalculadora } from './js/ui/calculadora.js';
 import { initBlocos, desenharBlocos } from './js/ui/blocos.js';
+import { initCampoSetup, preencherSetup, lerSetup, mesmoSetup } from './js/ui/campo-setup.js';
 import { initVerOperacao, abrirOperacao, fecharOperacao, retomarOperacao, moverOperacao, atualizarOperacao, operacaoAberta } from './js/ui/ver-operacao.js';
 import { limitesDaConta, riscoPorOperacao, stopPassaDoLimite } from './js/limites.js';
 import { planilhaDeOperacoes } from './js/csv.js';
@@ -1794,6 +1795,25 @@ function montarCamposDeEscolha() {
   }, { fixo: true });
   montarGrupoDeEscolha(DOM.tradeFollowedPlan, SEGUIU_PLANO, aoMudarFormulario);
   montarGrupoDeEscolha(DOM.tradeEmotion, EMOCOES, aoMudarFormulario, { classe: 'chip-emocao' });
+  initCampoSetup({ aoMudar: aoMudarFormulario });
+}
+
+/**
+ * Setups já usados em qualquer conta, do mais recente ao mais antigo. Os do Plano
+ * Operacional não entram (escolha do Nikolas), nem o antigo "Fora do plano". O da
+ * operação em edição (`atual`) entra sempre, com a grafia que ela tem gravada.
+ */
+function setupsUsados(atual = null) {
+  const nomes = [];
+  todasAsListas().flatMap(([, lista]) => lista)
+    .filter((t) => t.setup && !mesmoSetup(t.setup, 'Fora do plano'))
+    .reverse() // na mesma data, a registrada por último vem antes
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .forEach((t) => { if (!nomes.some((n) => mesmoSetup(n, t.setup))) nomes.push(t.setup); });
+  if (!atual) return nomes;
+  const i = nomes.findIndex((n) => mesmoSetup(n, atual));
+  nomes[i < 0 ? nomes.length : i] = atual;
+  return nomes;
 }
 
 // ==========================================================================
@@ -1838,6 +1858,7 @@ function lerFormulario() {
     risk:         DOM.tradeRisk.value,
     followedPlan: escolhaMarcada(DOM.tradeFollowedPlan),
     emotion:      escolhaMarcada(DOM.tradeEmotion),
+    setup:        lerSetup(),
     notes:        DOM.tradeNotes.value
   };
 }
@@ -1857,6 +1878,7 @@ function preencherFormulario(d) {
   DOM.tradeRisk.value = d.risk;
   marcarEscolha(DOM.tradeFollowedPlan, d.followedPlan);
   marcarEscolha(DOM.tradeEmotion, d.emotion);
+  preencherSetup(d.setups ?? setupsUsados(), d.setup);
   DOM.tradeNotes.value = d.notes;
 }
 
@@ -2300,7 +2322,8 @@ function openTradeModal(trade = null, slotIndex = null) {
     const ultima = getAllTrades().at(-1);
     preencherFormulario({
       asset: ultima?.asset ?? '', date: dataLocalISO(), direction: '', type: '',
-      pnl: '', risk: ultima?.riskUsd ?? limitesNaData(dataLocalISO()).risco ?? '', followedPlan: null, emotion: null, notes: ''
+      pnl: '', risk: ultima?.riskUsd ?? limitesNaData(dataLocalISO()).risco ?? '', followedPlan: null, emotion: null, notes: '',
+      setup: setupsUsados().find((n) => ultima?.setup && mesmoSetup(n, ultima.setup)) ?? null
     });
     resetModalImagens([]);
     formularioAoAbrir = retratoDoFormulario();
@@ -2315,8 +2338,9 @@ function openTradeModal(trade = null, slotIndex = null) {
         : 'Continuando o rascunho', true);
     } else {
       soltarImagensDoRascunho();
-      mostrarAvisoDoRascunho(!ultima ? ''
-        : ultima.riskUsd ? 'Ativo e risco vieram da última operação' : 'O ativo veio da última operação');
+      const herdados = ['Ativo', ultima?.riskUsd && 'risco', lerSetup() && 'setup'].filter(Boolean);
+      mostrarAvisoDoRascunho(!ultima ? '' : herdados.length === 1 ? 'O ativo veio da última operação'
+        : `${herdados.slice(0, -1).join(', ')} e ${herdados.at(-1)} vieram da última operação`);
     }
     imagensOriginaisDoModal = [];
   } else {
@@ -2328,7 +2352,8 @@ function openTradeModal(trade = null, slotIndex = null) {
       // No 0x0 o pnl gravado é sempre 0; abrir com "0" faria a troca de tipo
       // devolver "0" ao campo. Vazio é o correto aqui.
       pnl: trade.type === 'zero' ? '' : Math.abs(trade.pnl), risk: trade.riskUsd ?? '',
-      followedPlan: trade.followedPlan ?? null, emotion: trade.emotion ?? null, notes: trade.notes || ''
+      followedPlan: trade.followedPlan ?? null, emotion: trade.emotion ?? null, notes: trade.notes || '',
+      setup: trade.setup, setups: setupsUsados(trade.setup)
     });
     resetModalImagens(trade.images || []);
     formularioAoAbrir = retratoDoFormulario();
@@ -2455,13 +2480,14 @@ async function handleSaveTrade() {
   // para a lista de imagens — aqui é a variável irmã).
   const originais = imagensOriginaisDoModal.slice();
   const chave = chaveDoRascunho();
-  // Setup, horário e risco/retorno digitado saíram do formulário. Eles não
+  // Horário e risco/retorno digitado saíram do formulário. Eles não
   // entram aqui, e o updateTrade só grava o que recebe: os antigos ficam.
   const campos = {
     asset, type, pnl, date, notes, direction: direction || null,
     riskUsd: isNaN(rawRisk) ? null : rawRisk,
     emotion: escolhaMarcada(DOM.tradeEmotion),
-    followedPlan: escolhaMarcada(DOM.tradeFollowedPlan)
+    followedPlan: escolhaMarcada(DOM.tradeFollowedPlan),
+    setup: lerSetup()
   };
 
   setSubmitLoading(true);

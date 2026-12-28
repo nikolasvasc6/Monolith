@@ -21,7 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=cards-suaves-3">
+  <link rel="stylesheet" href="style.css?v=campo-setup-1">
   <link rel="stylesheet" href="auth.css?v=imagem-erros-1">
 </head>
 <body>
@@ -790,6 +790,18 @@
               </div>
             </div>
 
+            <!-- Setups já usados e "+ Novo" (js/ui/campo-setup.js) -->
+            <div class="form-group">
+              <span class="form-label" id="trade-setup-rotulo">Setup</span>
+              <div class="chips-emocao campo-setup">
+                <div class="setup-opcoes" id="trade-setup-opcoes" role="radiogroup" aria-labelledby="trade-setup-rotulo"></div>
+                <button type="button" class="chip-emocao chip-novo" id="btn-setup-novo" aria-label="Novo setup">+ Novo</button>
+                <div class="campo-entrada" id="trade-setup-novo-campo" hidden>
+                  <input type="text" id="trade-setup-novo" maxlength="80" placeholder="Nome do setup" aria-label="Nome do novo setup" autocomplete="off">
+                </div>
+              </div>
+            </div>
+
             <div class="form-group">
               <span class="form-label" id="trade-direcao-rotulo">Direção</span>
               <div class="seletor-segmentado" id="trade-direction-opcoes" role="radiogroup" aria-labelledby="trade-direcao-rotulo"></div>
@@ -961,6 +973,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=cards-suaves-3"></script>
+  <script type="module" src="./app.js?v=campo-setup-1"></script>
 </body>
 </html>

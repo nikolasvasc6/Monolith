@@ -14,7 +14,7 @@ enquanto e quer: menos campos, print colado ou arrastado e risco/retorno calcula
 - Opcionais: seguiu o plano, emoção, observações. No celular ficam em "Leitura e emoção".
 
 ## O que sai
-- Setup, horário de entrada e risco/retorno digitado saem do formulário. As colunas e os dados
+- (O setup voltou em 28/12/2026, como campo opcional: ver `js/ui/campo-setup.js`.) Setup, horário de entrada e risco/retorno digitado saem do formulário. As colunas e os dados
   ficam no banco e no backup; editar uma operação antiga não os altera.
 - Na Análise por contexto saem as abas Setup e Horário, o filtro de setup e o mapa dia × horário.
   Entra a aba Direção, que é onde o dado novo aparece.

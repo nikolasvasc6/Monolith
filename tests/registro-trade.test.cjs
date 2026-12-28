@@ -31,9 +31,12 @@ async function ambiente(instante) {
       };
     }
   };
+  // O campo de setup (js/ui/campo-setup.js) busca os próprios elementos
+  const porId = {};
+  const elemento = () => ({ value: '', children: [], hidden: false, setAttribute() {}, getAttribute: () => null, addEventListener() {}, appendChild(x) { this.children.push(x); } });
   const contexto = vm.createContext({
     Date: Relogio, console, URLSearchParams,
-    document: { addEventListener() {} }
+    document: { addEventListener() {}, createElement: elemento, getElementById: (id) => (porId[id] ??= elemento()) }
   });
   const modulos = new Map();
   function carregar(arquivo) {

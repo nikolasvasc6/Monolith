@@ -24,8 +24,8 @@ são nomes velhos do mesmo app.
   `risk_reward numeric(6,2)` **nullable** (só o lado do retorno para risco 1: `3` = 3:1; nulo =
   não informado, nunca zero). Índice único `(account_id, block_index, position)` garante 35 por bloco.
   `direction` (`compra`/`venda`) e `risk_usd numeric(18,2)` (> 0), nullable: as antigas não têm.
-  **Contexto** (dez/2026, todos nullable): `entry_time time` e `setup text` (só em operações antigas,
-  o formulário não os grava mais), `emotion` (`calmo`/`confiante`/`ansioso`/
+  **Contexto** (dez/2026, todos nullable): `entry_time time` (só em operações antigas,
+  o formulário não o grava mais), `setup text`, `emotion` (`calmo`/`confiante`/`ansioso`/
   `impaciente`/`medo`/`recuperar`/`cansado`), `followed_plan` (`sim`/`parcial`/`nao`). Listas e
   normalização em `js/contexto.js`, espelhando as constraints do schema.
 - **`accounts`** (dez/2026): `name`, `account_size`, `max_drawdown_pct`, `daily_stop`, `weekly_stop`,
@@ -82,19 +82,22 @@ são nomes velhos do mesmo app.
   neutralizado). O backup JSON leva todas as contas; importar casa pelo **nome**, cria a que falta e
   nunca muda limite de conta que existe. Backup antigo (`blocks` na raiz) entra na conta aberta.
 - **Formulário de operação** (enxuto, dez/2026; spec em `docs/superpowers/specs/`): ativo, data, direção,
-  resultado, valor, risco, print; plano, emoção e observações opcionais. O Nikolas pediu poucos campos:
-  **não reintroduzir** setup, horário, preços nem R:R digitado. Operação nova traz ativo e risco da
+  resultado, valor, risco, print; setup, plano, emoção e observações opcionais. O Nikolas pediu poucos campos:
+  **não reintroduzir** horário, preços nem R:R digitado. Operação nova traz ativo e risco da
   última e nasce **sem** direção nem resultado (o "Take" já marcado gravava perda como lucro); os dois
   e o risco são obrigatórios nela, e opcionais ao editar, porque as antigas não os têm. Editar nunca
-  manda `setup`, `entryTime` e `riskReward` ao `updateTrade`: os dados antigos ficam.
+  manda `entryTime` e `riskReward` ao `updateTrade`: os dados antigos ficam.
+- **Setup** (`js/ui/campo-setup.js`, voltou em 28/12/2026 a pedido do Nikolas): opcional, um botão por setup já
+  usado em qualquer conta e "+ Novo". **Os do Plano Operacional não entram.** A nova herda o da última operação.
+  Maiúsculas não criam outro (`mesmoSetup`). A Análise segue sem aba de setup.
 - **Risco/retorno (R):** com `risk_usd`, é `pnl ÷ risco` (stop pode passar de −1R); sem ele, a regra
   antiga (take = +R:R anotado, stop = −1R, 0x0 = 0R). Tudo passa por `resultadoEmR()`. No card, o R
   calculado entra na máscara de valores.
 - **Leitura da operação** (`js/ui/ver-operacao.js`, dez/2026): clicar no card, **inclusive na miniatura**,
   ou na linha da lista abre a leitura (print grande, dados, setas pelo bloco), não o formulário. O
   formulário abre por cima, no "Editar operação" ou direto no lápis da lista, e ao fechar volta para ela.
-  Guarda o `id`, nunca o índice; operação que some fecha a leitura. Dado ausente não vira linha; horário e
-  setup das antigas só aparecem aqui. Aberta, o `#app-shell` fica `inert`, e com o formulário por cima é
+  Guarda o `id`, nunca o índice; operação que some fecha a leitura. Dado ausente não vira linha; o
+  horário das antigas só aparece aqui. Aberta, o `#app-shell` fica `inert`, e com o formulário por cima é
   ela que fica. Esc e setas têm um só ouvinte, no `app.js`, para o mesmo Esc não fechar duas janelas.
 - **Print:** Ctrl+V e arrastar valem no formulário inteiro; texto que traz imagem junto (Word, Excel)
   colado num campo continua texto.

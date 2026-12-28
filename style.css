@@ -3059,6 +3059,19 @@ body.carga-falhou .main-content:has(
   gap: 8px;
 }
 
+/* Setup no formulário de operação: os botões e o "+ Novo" na mesma fileira */
+.campo-setup { align-items: center; }
+.campo-setup .setup-opcoes { display: contents; }
+.campo-setup .chip-novo { border-style: dashed; }
+.campo-setup .campo-entrada { flex: 1 1 180px; }
+.campo-setup [hidden] { display: none; }
+.campo-setup .chip-emocao {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .chip-emocao {
   padding: 8px 14px;
   border-radius: 999px;

@@ -48,7 +48,7 @@ test('salvar sem direção, resultado ou risco avisa o que falta e não grava', 
   assert.match(x.ctl.avisos.join(), /direção, resultado, risco/);
 });
 
-test('grava direção e risco; risco/retorno digitado, setup e horário ficam vazios', async () => {
+test('grava direção e risco; risco/retorno digitado e horário ficam vazios, e setup é opcional', async () => {
   const x = await abrirApp();
   x.app.openTradeModal(null, 0);
   await preencher(x, { direcao: 'venda', tipo: 'stop', valor: '130' });

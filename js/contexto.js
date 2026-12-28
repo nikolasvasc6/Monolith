@@ -2,8 +2,8 @@
  * Contexto da operação — vocabulário e normalização
  * --------------------------------------------------------------
  * Os campos que dizem em que situação o trade aconteceu: direção,
- * emoção, se seguiu o plano e, só nas operações antigas, horário e
- * setup (saíram do formulário em dez/2026, os dados ficam). As listas
+ * emoção, setup, se seguiu o plano e, só nas operações antigas, horário
+ * (saiu do formulário em dez/2026, os dados ficam). As listas
  * aqui espelham as constraints `trades_emotion_valida` e
  * `trades_followed_plan_valido` do schema: valor fora delas vira
  * null antes de chegar ao banco, para não derrubar o insert.
