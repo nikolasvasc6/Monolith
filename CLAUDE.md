@@ -113,10 +113,11 @@ são nomes velhos do mesmo app.
   combinação de DOIS fatores (ativo, direção, emoção, dia) com 5+ trades, pelo resultado somado.
   Mesmas regras dos KPIs (0x0 fora do win rate). Grupo com menos de 5 trades fica esmaecido.
   Expectativa em R só com trades que têm risco. Setup, horário e o mapa dia × hora saíram com os campos.
-- **Calendário** (`js/calendario.js`, `js/ui/calendario.js`, 28/12/2026): terceira visão do Diário, ao lado de Grid Visual e
-  Lista (o Nikolas não quis página própria). Resultado por dia da **conta inteira**, em semanas de domingo a sábado; nela o mês toma o
-  lugar da troca de blocos, e os indicadores e o gráfico do topo seguem sendo do bloco. Os totais do **mês** contam só os dias
-  dele; o da **semana** conta os sete, inclusive os do mês vizinho (esmaecidos), para bater com o painel de limites. A força da
+- **Bloco ou Mês** (28/12/2026): o seletor no topo do Diário escolhe o que a página inteira mostra (`trocarModo`), com os números
+  dos blocos ou as setas do mês ao lado. Nada mistura os dois, fora o painel de limites, que é da conta. **Bloco:** indicadores,
+  gráfico, Grid Visual ou Lista. **Mês:** uma linha de resumo (o Nikolas não quis os cinco cards ali), calendário e, embaixo, o gráfico do mês.
+- **Calendário** (`js/calendario.js`, `js/ui/calendario.js`, 28/12/2026): resultado por dia da **conta inteira**, em semanas de
+  domingo a sábado. Os totais do **mês** contam só os dias dele; o da **semana** conta os sete, inclusive os do mês vizinho (esmaecidos), para bater com o painel de limites. A força da
   cor é relativa ao maior dia do mês (some no modo oculto). Tocar no dia lista as operações dele abaixo da semana, e nelas a leitura,
   que pode ser de **outro bloco**. Até 1280px entra o valor curto (`-1.3k`).
 - **Calculadora** (página única desde dez/2026; dados e conta em `js/calculadoras.js`, tela em

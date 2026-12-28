@@ -1,10 +1,11 @@
 /**
- * Visão "Calendário" do Diário: um mês, o resultado de cada dia e as operações do dia tocado.
+ * Modo "Mês" do Diário: um mês, o resultado de cada dia e as operações do dia tocado.
  * --------------------------------------------------------------
  * A conta vem de js/calendario.js; aqui é só tela. O app.js passa em initCalendario:
  *   ler()            → operações da conta aberta
  *   estatisticas(ts) → { winRate }
  *   abrir(id)        → abre a leitura da operação
+ *   aoTrocarMes()    → o mês mudou por aqui: o gráfico acompanha
  *   dinheiro, comSinal, escapar
  *
  * O detalhe do dia abre logo abaixo da semana dele. Guarda a data, nunca o
@@ -22,6 +23,7 @@ const el = (id) => document.getElementById(id);
 let api = null;
 let mes = null;       // AAAA-MM escolhido; null = o mês atual, que assim vira sozinho
 let diaAberto = null; // AAAA-MM-DD
+let doMes = [];       // operações do mês na tela, na ordem dos dias
 
 const oculto = (texto, classe = '') => `<span class="${classe}" data-valor-real="${texto}">${texto}</span>`;
 const quantas = (n) => `${n} ${n === 1 ? 'operação' : 'operações'}`;
@@ -30,7 +32,7 @@ const comSinal = (valor) => (valor === 0 ? api.dinheiro(0) : api.comSinal(valor)
 
 export function initCalendario(funcoes) {
   api = funcoes;
-  const irPara = (novo) => { mes = novo; diaAberto = null; desenharCalendario(); };
+  const irPara = (novo) => { mes = novo; diaAberto = null; desenharCalendario(); api.aoTrocarMes(); };
   const andar = (passo) => irPara(andarMes(mes ?? dataLocalISO().slice(0, 7), passo));
   el('calendario-anterior').addEventListener('click', () => andar(-1));
   el('calendario-proximo').addEventListener('click', () => andar(1));
@@ -52,6 +54,9 @@ export function focarNoCalendario(id) {
   (grade.querySelector(`[data-operacao="${id}"]`) ?? grade.querySelector(`[data-dia="${diaAberto}"]`))?.focus({ preventScroll: true });
 }
 
+/** Operações do mês desenhado por último, para o gráfico. */
+export const operacoesDoMes = () => doMes;
+
 export function desenharCalendario() {
   const trades = api.ler();
   const hoje = dataLocalISO();
@@ -61,9 +66,12 @@ export function desenharCalendario() {
   if (mes && (mes < de || mes > ate)) mes = null;
   const qual = mes ?? mesAtual;
   const m = montarMes(trades, qual);
+  doMes = m.semanas.flatMap((s) => s.dias).filter((d) => !d.fora).flatMap((d) => d.trades);
 
   const [ano, numero] = qual.split('-').map(Number);
-  el('calendario-mes').textContent = `${MESES[numero - 1]} de ${ano}`;
+  // "Dezembro de 2026"; no celular o meio some e fica "Dez 2026"
+  const nome = MESES[numero - 1];
+  el('calendario-mes').innerHTML = `${nome.slice(0, 3)}<span>${nome.slice(3)} de</span> ${ano}`;
   el('calendario-atual').hidden = qual === mesAtual;
   travar('calendario-anterior', qual <= de);
   travar('calendario-proximo', qual >= ate);

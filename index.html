@@ -21,7 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=rolagem-1">
+  <link rel="stylesheet" href="style.css?v=seletor-1">
   <link rel="stylesheet" href="auth.css?v=acabamento-1">
 </head>
 <body>
@@ -410,6 +410,24 @@
               <button type="button" class="menu-contas-acao menu-contas-nova" id="btn-nova-conta">Nova conta</button>
             </div>
           </div>
+          <!-- O que a página mostra: um bloco ou um mês. Tudo abaixo segue a escolha -->
+          <div class="escolha">
+            <div class="view-toggles" role="group" aria-label="Ver por">
+              <button type="button" class="btn-toggle active" id="btn-modo-bloco" aria-pressed="true">Bloco</button>
+              <button type="button" class="btn-toggle" id="btn-modo-mes" aria-pressed="false">Mês</button>
+            </div>
+            <!-- Qual bloco (js/ui/blocos.js) -->
+            <div class="blocos" role="group" aria-label="Blocos">
+              <div class="blocos-fileira" id="blocos-fileira"></div>
+              <span class="so-leitor" id="block-info-display" role="status">Bloco 1 de 1</span>
+            </div>
+            <!-- Qual mês (js/ui/calendario.js) -->
+            <div class="cal-nav" role="group" aria-label="Mês">
+              <button type="button" class="cal-seta" id="calendario-anterior" aria-label="Mês anterior"><i data-lucide="chevron-left"></i></button>
+              <h2 id="calendario-mes" tabindex="-1" aria-live="polite"></h2>
+              <button type="button" class="cal-seta" id="calendario-proximo" aria-label="Próximo mês"><i data-lucide="chevron-right"></i></button>
+            </div>
+          </div>
           <div class="page-header-actions">
             <button id="btn-ocultar-valores" class="btn-ocultar-valores" title="Ocultar valores" aria-label="Ocultar valores">
               <i data-lucide="eye-off"></i>
@@ -478,21 +496,34 @@
           </div>
         </div>
 
+        <!-- Modo Mês: o calendário da conta inteira, antes do gráfico para caber na tela -->
+        <div class="view-content" id="content-calendario-view">
+          <div class="cal-resumo">
+            <span>Resultado do mês <strong id="cal-resultado"></strong></span>
+            <span id="cal-operacoes"></span>
+            <span>Win rate <strong id="cal-win-rate"></strong></span>
+            <span id="cal-dias"></span>
+            <button type="button" class="btn-vazio" id="calendario-atual" hidden>Voltar ao mês atual</button>
+          </div>
+          <div class="cal-grade" id="calendario-grade"></div>
+          <p class="cal-vazio" id="calendario-vazio" hidden>Nenhuma operação neste mês.</p>
+        </div>
+
         <!-- Card do Gráfico de Performance -->
         <div class="card-chart-container">
           <div class="chart-header">
             <div class="chart-header-left">
-              <h3>Evolução do bloco</h3>
+              <h3 id="grafico-titulo">Evolução do bloco</h3>
             </div>
           </div>
           <div class="chart-wrapper">
             <canvas id="performanceChart"></canvas>
             <p class="grafico-falhou">O gráfico não carregou. Recarregue a página para tentar de novo.</p>
-            <p class="grafico-vazio">A curva do bloco começa na primeira operação.</p>
+            <p class="grafico-vazio" id="grafico-vazio">A curva do bloco começa na primeira operação.</p>
           </div>
         </div>
 
-        <!-- Barra de Filtros, Visualizações e Navegação de Blocos -->
+        <!-- Como ver as operações do bloco (some no modo Mês) -->
         <div class="control-bar">
           <div class="view-toggles">
             <button class="btn-toggle active" id="btn-toggle-grid" title="Visualização em Grade">
@@ -501,24 +532,6 @@
             <button class="btn-toggle" id="btn-toggle-list" title="Visualização em Lista">
               Lista
             </button>
-            <button class="btn-toggle" id="btn-toggle-calendario" title="Resultado de cada dia do mês">
-              Calendário
-            </button>
-          </div>
-
-          <!-- No calendário, o mês toma o lugar dos blocos (js/ui/calendario.js) -->
-          <div class="cal-nav" role="group" aria-label="Mês">
-            <button type="button" class="btn-vazio" id="calendario-atual" hidden>Mês atual</button>
-            <button type="button" class="cal-seta" id="calendario-anterior" aria-label="Mês anterior"><i data-lucide="chevron-left"></i></button>
-            <h2 id="calendario-mes" tabindex="-1" aria-live="polite"></h2>
-            <button type="button" class="cal-seta" id="calendario-proximo" aria-label="Próximo mês"><i data-lucide="chevron-right"></i></button>
-          </div>
-
-          <!-- Troca de blocos (js/ui/blocos.js) -->
-          <div class="blocos" role="group" aria-label="Blocos">
-            <span class="blocos-rotulo" aria-hidden="true">Bloco</span>
-            <div class="blocos-fileira" id="blocos-fileira"></div>
-            <span class="so-leitor" id="block-info-display" role="status">Bloco 1 de 1</span>
           </div>
         </div>
 
@@ -550,18 +563,6 @@
               </tbody>
             </table>
           </div>
-        </div>
-
-        <!-- Área Dinâmica: Calendário do mês, com a conta inteira (não só o bloco) -->
-        <div class="view-content" id="content-calendario-view">
-          <p class="cal-resumo">
-            <span>Resultado do mês <strong id="cal-resultado"></strong></span>
-            <span id="cal-operacoes"></span>
-            <span>Win rate <strong id="cal-win-rate"></strong></span>
-            <span id="cal-dias"></span>
-          </p>
-          <div class="cal-grade" id="calendario-grade"></div>
-          <p class="cal-vazio" id="calendario-vazio" hidden>Nenhuma operação neste mês.</p>
         </div>
 
       </section>
@@ -999,6 +1000,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=rolagem-1"></script>
+  <script type="module" src="./app.js?v=seletor-1"></script>
 </body>
 </html>

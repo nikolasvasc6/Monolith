@@ -58,7 +58,7 @@ import { desenharPainelDeLimites, limiteAtingido } from './js/ui/painel-limites.
 import { initCalculadora, atualizarContaDaCalculadora } from './js/ui/calculadora.js';
 import { initBlocos, desenharBlocos } from './js/ui/blocos.js';
 import { initCampoSetup, preencherSetup, lerSetup, mesmoSetup } from './js/ui/campo-setup.js';
-import { initCalendario, desenharCalendario, focarNoCalendario } from './js/ui/calendario.js';
+import { initCalendario, desenharCalendario, focarNoCalendario, operacoesDoMes } from './js/ui/calendario.js';
 import { initVerOperacao, abrirOperacao, fecharOperacao, retomarOperacao, moverOperacao, atualizarOperacao, operacaoAberta } from './js/ui/ver-operacao.js';
 import { limitesDaConta, riscoPorOperacao, stopPassaDoLimite } from './js/limites.js';
 import { planilhaDeOperacoes } from './js/csv.js';
@@ -120,7 +120,8 @@ function contaPorId(id, contas = state.contas) {
 let state          = criarEstado();
 let journalChartInstance = null; // gráfico do Diário (bloco ativo)
 let dashChartInstance    = null; // gráfico do Dashboard (conta inteira)
-let currentView    = 'grid'; // 'grid', 'list' ou 'calendario'
+let currentView    = 'grid'; // 'grid' ou 'list'
+let vendoMes       = false;  // o Diário mostra um bloco ou um mês (trocarModo)
 let currentUser    = null;   // { id, email }
 let realtimeChan   = null;   // canal supabase
 let recarregando   = false;  // recarga das operações em andamento?
@@ -192,7 +193,10 @@ function cacheDOM() {
 
   DOM.btnToggleGrid     = document.getElementById('btn-toggle-grid');
   DOM.btnToggleList     = document.getElementById('btn-toggle-list');
-  DOM.btnToggleCalendario = document.getElementById('btn-toggle-calendario');
+  DOM.btnModoBloco      = document.getElementById('btn-modo-bloco');
+  DOM.btnModoMes        = document.getElementById('btn-modo-mes');
+  DOM.graficoTitulo     = document.getElementById('grafico-titulo');
+  DOM.graficoVazio      = document.getElementById('grafico-vazio');
   DOM.contentGridView   = document.getElementById('content-grid-view');
   DOM.contentListView   = document.getElementById('content-list-view');
   DOM.contentCalendarioView = document.getElementById('content-calendario-view');
@@ -771,13 +775,14 @@ function renderApp() {
   renderLimites();
   atualizarContaDaCalculadora({ id: state.conta.id, nome: state.conta.name, risco: riscoPorOperacao(state.conta) });
   updateKPIs(blockTrades);
+  // Antes do gráfico: no modo Mês, é o calendário que sabe qual mês está aberto
+  if (vendoMes) desenharCalendario();
   desenharGraficoDoDiario();
   renderDashboard();
   renderAnaliseContexto();
 
-  if (currentView === 'grid')      renderGridView(blockTrades);
-  else if (currentView === 'list') renderListView(blockTrades);
-  else                             desenharCalendario();
+  if (currentView === 'grid') renderGridView(blockTrades);
+  else                        renderListView(blockTrades);
   atualizarOperacao();
 
   lucide.createIcons();
@@ -1152,19 +1157,35 @@ function descreverOperacao(trade) {
   };
 }
 
-/** Troca o que aparece embaixo do gráfico. O calendário é da conta inteira: o mês toma o lugar dos blocos. */
+/** Grade ou lista: como ver as operações do bloco. */
 function trocarVisao(visao) {
   currentView = visao;
-  for (const [nome, botao, conteudo] of [
-    ['grid', DOM.btnToggleGrid, DOM.contentGridView],
-    ['list', DOM.btnToggleList, DOM.contentListView],
-    ['calendario', DOM.btnToggleCalendario, DOM.contentCalendarioView]
-  ]) {
-    botao.classList.toggle('active', nome === visao);
-    conteudo.classList.toggle('active', nome === visao);
-  }
-  DOM.pageTradingJournal.classList.toggle('vendo-calendario', visao === 'calendario');
+  mostrarVisao([
+    [DOM.btnToggleGrid, DOM.contentGridView, visao === 'grid'],
+    [DOM.btnToggleList, DOM.contentListView, visao === 'list']
+  ]);
   renderApp();
+}
+
+/** Bloco ou mês: vale para a página inteira (indicadores, gráfico e operações). */
+function trocarModo(modo) {
+  vendoMes = modo === 'mes';
+  mostrarVisao([
+    [DOM.btnModoBloco, null, !vendoMes],
+    [DOM.btnModoMes, DOM.contentCalendarioView, vendoMes]
+  ]);
+  DOM.pageTradingJournal.classList.toggle('vendo-mes', vendoMes);
+  DOM.graficoTitulo.textContent = `Evolução do ${vendoMes ? 'mês' : 'bloco'}`;
+  DOM.graficoVazio.textContent = `A curva do ${vendoMes ? 'mês' : 'bloco'} começa na primeira operação.`;
+  renderApp();
+}
+
+function mostrarVisao(opcoes) {
+  for (const [botao, conteudo, sim] of opcoes) {
+    botao.classList.toggle('active', sim);
+    botao.setAttribute('aria-pressed', String(sim));
+    conteudo?.classList.toggle('active', sim);
+  }
 }
 
 function renderListView(trades) {
@@ -1236,7 +1257,9 @@ function redesenharGraficosComAFonte() {
 
 function desenharGraficoDoDiario() {
   if (journalChartInstance) journalChartInstance.destroy();
-  journalChartInstance = renderChart(DOM.canvasChart, state.blocks[String(state.activeBlockIndex)] || [], { compacto: true });
+  journalChartInstance = vendoMes
+    ? renderChart(DOM.canvasChart, operacoesDoMes(), { compacto: true, startLabel: 'Início do Mês' })
+    : renderChart(DOM.canvasChart, state.blocks[String(state.activeBlockIndex)] || [], { compacto: true });
 }
 
 function desenharGraficoDaConta() {
@@ -2734,7 +2757,7 @@ function setupEventListeners() {
     ampliar: ampliarImagens,
     aoEditar: openTradeModal,
     aoFechar: ({ id, posicao, mudou }) => {
-      if (currentView === 'calendario') { focarNoCalendario(id); return; }
+      if (vendoMes) { focarNoCalendario(id); return; }
       // Sem rolar, porque o card clicado está à vista; quem andou pelas setas cai no último lido
       focarCardDaGrade({ id, posicao }, { preventScroll: true });
       if (mudou && currentView === 'grid') document.activeElement?.scrollIntoView?.({ block: 'center' });
@@ -2745,6 +2768,7 @@ function setupEventListeners() {
     ler: getAllTrades,
     estatisticas: computeStats,
     abrir: abrirOperacao,
+    aoTrocarMes: desenharGraficoDoDiario,
     dinheiro: formatCurrency,
     comSinal: formatCurrencySigned,
     escapar: escapeHTML
@@ -2903,11 +2927,8 @@ function setupEventListeners() {
   // Views
   DOM.btnToggleGrid.addEventListener('click', () => trocarVisao('grid'));
   DOM.btnToggleList.addEventListener('click', () => trocarVisao('list'));
-  DOM.btnToggleCalendario.addEventListener('click', () => {
-    trocarVisao('calendario');
-    // O mês não cabe embaixo do gráfico: sobe até o alternador ficar no topo
-    DOM.btnToggleCalendario.scrollIntoView?.({ block: 'start' });
-  });
+  DOM.btnModoBloco.addEventListener('click', () => trocarModo('bloco'));
+  DOM.btnModoMes.addEventListener('click', () => trocarModo('mes'));
 
   // Troca de bloco: a tela primeiro, o servidor depois. Esperar gravar deixava
   // cada clique parado pelo tempo da rede.

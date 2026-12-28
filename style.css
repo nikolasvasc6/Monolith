@@ -897,6 +897,23 @@ button {
   border: 1px solid var(--surface-4);
 }
 
+/* No topo do Diário: bloco ou mês e, ao lado, qual deles. O que não é do modo aberto some. */
+.escolha {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  margin: 0 auto 0 32px;
+}
+
+.escolha .view-toggles {
+  flex: none;
+}
+
+.vendo-mes :is(.blocos, .kpi-grid, .control-bar, #content-grid-view, #content-list-view) {
+  display: none;
+}
+
 /* Troca de blocos (js/ui/blocos.js): mesma moldura do Grid/Lista. A marca é o
    ::before, que desliza até o número pela variável --ativo. */
 .blocos {
@@ -904,12 +921,6 @@ button {
   align-items: center;
   gap: 10px;
   min-width: 0;
-}
-
-.blocos-rotulo {
-  font-size: var(--letra-apoio);
-  font-weight: 600;
-  color: var(--text-secondary);
 }
 
 .blocos-fileira {
@@ -2511,8 +2522,11 @@ textarea:focus {
 /* Botão de ocultar valores — quadrado, alinhado ao "Nova operação" ao lado */
 .page-header-actions {
   display: flex;
+  flex: none;
+  white-space: nowrap;
   align-items: center;
   gap: 10px;
+  margin-left: 16px;
 }
 
 .btn-ocultar-valores {
@@ -2552,21 +2566,22 @@ textarea:focus {
   gap: 4px;
 }
 
-.vendo-calendario .cal-nav {
+.vendo-mes .cal-nav {
   display: flex;
 }
 
-.vendo-calendario .blocos {
-  display: none;
+/* A fileira de blocos cede e rola; as setas do mês não têm como encolher */
+.vendo-mes .escolha {
+  flex-shrink: 0;
 }
 
-/* O alternador para logo abaixo da barra do topo quando o calendário abre */
-#btn-toggle-calendario {
-  scroll-margin-top: 94px;
+#content-calendario-view {
+  margin-bottom: var(--vao-secoes);
 }
 
 .cal-nav h2 {
   min-width: 164px;
+  white-space: nowrap;
   font-size: var(--letra-secao);
   font-weight: 700;
   color: var(--text-active);
@@ -2597,8 +2612,10 @@ textarea:focus {
   cursor: default;
 }
 
-.cal-nav .btn-vazio {
-  margin-top: 0;
+/* A margem negativa guarda o toque de 44px sem empurrar o calendário ao trocar de mês */
+.cal-resumo .btn-vazio {
+  margin: -12px 0 -12px auto;
+  padding: 0;
 }
 
 .cal-nav :is(i, svg) {
@@ -2606,7 +2623,7 @@ textarea:focus {
   height: 18px;
 }
 
-/* Uma linha só: os cards do topo da página já são o destaque */
+/* Uma linha só, no lugar dos cinco cards do bloco (escolha do Nikolas) */
 .cal-resumo {
   display: flex;
   flex-wrap: wrap;
@@ -2812,17 +2829,11 @@ body.valores-ocultos .cal-grade [data-valor-real] {
 
 /* Celular: sete dias na largura e o total vira uma linha embaixo da semana */
 @media (max-width: 760px) {
-  .cal-nav {
-    justify-content: space-between;
-  }
-  .cal-nav .btn-vazio {
-    order: 1;
-    padding: 0 4px;
-    white-space: nowrap;
-  }
   .cal-nav h2 {
-    min-width: 0;
-    white-space: nowrap;
+    min-width: 80px;
+  }
+  .cal-nav h2 span {
+    display: none;
   }
   .cal-seta {
     flex-shrink: 0;
@@ -3745,8 +3756,11 @@ body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative)
    ========================================================================== */
 .seletor-conta {
   position: relative;
-  /* Encosta no título e empurra os botões da página para a direita */
-  margin: 0 auto 0 18px;
+  /* Encosta no título. Faltando largura, quem cede é o nome da conta */
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 240px;
+  margin: 0 0 0 18px;
 }
 
 .btn-conta {
@@ -3754,7 +3768,7 @@ body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative)
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  max-width: 240px;
+  max-width: 100%;
   padding: 0 12px 0 14px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
@@ -3978,6 +3992,21 @@ body.light-theme .painel-limites.limite-atingido {
 
 #page-trading-journal .page-title-area h1 {
   margin-bottom: 0;
+  white-space: nowrap;
+}
+
+/* Sem largura para tudo numa linha, a escolha de bloco ou mês desce inteira */
+@media (max-width: 1260px) {
+  #page-trading-journal .page-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 16px 0;
+  }
+  .escolha {
+    grid-column: 1 / -1;
+    order: 2;
+    margin: 0;
+  }
 }
 
 #page-trading-journal .kpi-card {
@@ -4237,24 +4266,22 @@ body.light-theme .painel-limites.limite-atingido {
 
   /* Diário: título, olho e conta numa linha só; "Nova operação" fica à mão, no pé da tela */
   #page-trading-journal .page-header {
-    flex-wrap: nowrap;
-    gap: 10px;
+    grid-template-columns: 1fr auto minmax(0, max-content);
+    gap: 12px 10px;
   }
-  /* Quem cede é o nome da conta, nunca o título */
-  #page-trading-journal .page-title-area {
-    flex: 1 0 auto;
+  #page-trading-journal .page-header-actions {
+    margin-left: 0;
+  }
+  .escolha {
+    justify-content: space-between;
+    gap: 12px;
   }
   #page-trading-journal .page-title-area h1 {
     margin: 0;
   }
   .seletor-conta {
     order: 1;
-    flex: 0 1 auto;
     margin: 0;
-    min-width: 0;
-  }
-  .btn-conta {
-    max-width: 100%;
   }
   .menu-contas {
     left: auto;
