@@ -124,8 +124,9 @@
   /* Largura do card do diário: é ela que define quantas colunas cabem no grid
      (ver .trades-grid), e não o contrário. 216px é a medida do print de
      referência — a proporção do card (216:259) e a da faixa de imagem
-     (216:141) saem do mesmo print. */
-  --largura-card-trade: 216px;
+     (216:141) saem do mesmo print. O teto é 224 para as 5 colunas fecharem
+     a faixa em 1440px de janela, alinhadas ao gráfico. */
+  --largura-card-trade: 224px;
   --gap-card-trade: 12px;
   /* Teto de colunas do bloco. 5 é escolha de layout, não consequência da tela:
      o bloco tem 35 operações, então 5 colunas fecham 7 linhas exatas, sem
@@ -1014,7 +1015,7 @@ body:has(.modal-overlay.active) .badge-dot {
 
 .trades-grid {
   display: grid;
-  /* Card de 216px, que só encolhe quando as 5 colunas não cabem nessa medida.
+  /* Card de até 224px, que só encolhe quando as 5 colunas não cabem nessa medida.
      O mínimo de cada coluna é um quinto da faixa: assim o auto-fill nunca
      passa de 5 (35 operações = 7 linhas cheias) e, em janelas de 1101 a
      ~1470px, o card diminui em vez de cair para 4 colunas com a última linha
@@ -2413,7 +2414,7 @@ textarea:focus {
     grid-template-columns: repeat(2, 1fr);
   }
   /* Daqui para baixo o card deixa de ter largura fixa e passa a preencher a
-     linha. Motivo: com pouco espaço, os 216px fixos desperdiçam faixas
+     linha. Motivo: com pouco espaço, uma largura fixa desperdiça faixas
      inteiras — em 1024px de janela cabiam só 2 colunas e sobravam 111px de
      margem de cada lado, espaço que dava para uma terceira. Com `1fr` a sobra
      vira largura de card, e o crescimento é limitado por construção: assim que
@@ -3639,8 +3640,8 @@ body.light-theme .painel-limites.limite-atingido {
    que isto, o print volta a virar tira; por isso, até 1320px, onde o card já é
    estreito e baixo, a proporção não muda. */
 @media (min-width: 1321px) {
-  .grid-slot { aspect-ratio: 216 / 232; }
-  .grid-slot.slot-has-image .slot-thumb { aspect-ratio: 216 / 122; }
+  .grid-slot { aspect-ratio: 224 / 232; }
+  .grid-slot.slot-has-image .slot-thumb { aspect-ratio: 224 / 122; }
 }
 
 /* Formulário da operação: a linha sob Valor e Risco e a caixa de limite atingido */
