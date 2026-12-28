@@ -53,7 +53,7 @@ import {
   lightboxTratouEsc
 } from './js/ui/lightbox.js';
 import { initMenuCelular } from './js/ui/menu-celular.js';
-import { initContas, desenharContas, fecharContas } from './js/ui/contas.js';
+import { initContas, desenharContas, fecharContas, dialogoDaContaAberto } from './js/ui/contas.js';
 import { desenharPainelDeLimites, limiteAtingido } from './js/ui/painel-limites.js';
 import { initCalculadora, atualizarContaDaCalculadora } from './js/ui/calculadora.js';
 import { initBlocos, desenharBlocos } from './js/ui/blocos.js';
@@ -2351,6 +2351,22 @@ function escolherResultado(tipo) {
   aplicarModoResultado(tipo);
 }
 
+/**
+ * A tecla N vale quando daria para clicar em "Nova operação": Diário carregado e à vista,
+ * sem janela nem menu do celular por cima. (A imagem ampliada já saiu antes, no ouvinte.)
+ */
+function atalhoDeNovaOperacao(e) {
+  if (e.key !== 'n' && e.key !== 'N') return false;
+  if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return false;
+  if (['input', 'select', 'textarea'].includes(e.target.localName) || e.target.isContentEditable) return false;
+  return bootDataLoaded
+    && DOM.pageTradingJournal.classList.contains('active')
+    && !DOM.tradeModal.classList.contains('active')
+    && !operacaoAberta()
+    && !dialogoDaContaAberto()
+    && !document.body.classList.contains('menu-aberto');
+}
+
 function openTradeModal(trade = null, slotIndex = null) {
   // Aberto por clique ou pelo botão do topo: nada a devolver ao fechar. O
   // atalho de teclado do card preenche cardDoTeclado logo depois desta chamada.
@@ -2416,6 +2432,7 @@ function openTradeModal(trade = null, slotIndex = null) {
   // Quem edita veio ver o que anotou; quem registra vê primeiro o essencial
   abrirLeitura(trade !== null && temLeitura);
   DOM.modalBody.scrollTop = 0;
+  DOM.tradeModal.inert = false; // antes do foco, lá embaixo
   DOM.tradeModal.classList.add('active');
   // Ativo já preenchido: o próximo passo é a direção (e no celular o teclado
   // não sobe por cima do formulário)
@@ -2450,6 +2467,10 @@ function closeTradeModal() {
   if (cardDoTeclado && focoLivre) focarCardDaGrade(cardDoTeclado);
   cardDoTeclado = null;
   retomarOperacao(focoLivre);
+  // Fechado ele só fica transparente: sem isto o foco seguiria num campo escondido,
+  // e a tecla seguinte (o N, por exemplo) seria digitada lá e viraria rascunho.
+  // Por último: marcado antes, o navegador perde o foco devolvido acima.
+  DOM.tradeModal.inert = true;
 }
 
 /**
@@ -2887,6 +2908,9 @@ function setupEventListeners() {
                && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       e.preventDefault();
       moverOperacao(e.key === 'ArrowLeft' ? -1 : 1);
+    } else if (atalhoDeNovaOperacao(e)) {
+      e.preventDefault(); // senão a letra cairia no campo que recebe o foco
+      DOM.btnNewTradeHeader.click();
     }
   });
   DOM.tradeForm.addEventListener('submit', (e) => { e.preventDefault(); handleSaveTrade(); });

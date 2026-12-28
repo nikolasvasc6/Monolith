@@ -101,6 +101,9 @@ são nomes velhos do mesmo app.
   Guarda o `id`, nunca o índice; operação que some fecha a leitura. Dado ausente não vira linha; o
   horário das antigas só aparece aqui. Aberta, o `#app-shell` fica `inert`, e com o formulário por cima é
   ela que fica. Esc e setas têm um só ouvinte, no `app.js`, para o mesmo Esc não fechar duas janelas.
+- **Atalho N** (28/12/2026): aciona o botão "Nova operação" (`atalhoDeNovaOperacao`, no ouvinte de teclado do `app.js`), nos
+  modos Bloco e Calendário. Só com o Diário à vista e nada por cima; nas outras páginas a tecla não faz nada. Janela nova entra
+  na lista de lá. O `#trade-modal` fechado fica `inert`, marcado **depois** de devolver o foco: sem isso, a tecla ia para o campo escondido.
 - **Print:** Ctrl+V e arrastar valem no formulário inteiro; texto que traz imagem junto (Word, Excel)
   colado num campo continua texto.
 - **Rascunho** (`js/services/rascunho.js`): só de operação nova, no `localStorage`, um por conta,

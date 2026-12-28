@@ -46,7 +46,7 @@
     "./js/ui/calculadora.js": "./js/ui/calculadora.js?v=dad8b510",
     "./js/ui/calendario.js": "./js/ui/calendario.js?v=974ed9a2",
     "./js/ui/campo-setup.js": "./js/ui/campo-setup.js?v=3412d59b",
-    "./js/ui/contas.js": "./js/ui/contas.js?v=f63b1241",
+    "./js/ui/contas.js": "./js/ui/contas.js?v=1865e2fa",
     "./js/ui/lightbox.js": "./js/ui/lightbox.js?v=dd0feb5b",
     "./js/ui/menu-celular.js": "./js/ui/menu-celular.js?v=9afe2d6c",
     "./js/ui/ocultar-valores.js": "./js/ui/ocultar-valores.js?v=5915be70",
@@ -467,7 +467,7 @@
             <button id="btn-ocultar-valores" class="btn-ocultar-valores" title="Ocultar valores" aria-label="Ocultar valores">
               <i data-lucide="eye-off"></i>
             </button>
-            <button id="btn-new-trade-header" class="btn-primary">
+            <button id="btn-new-trade-header" class="btn-primary" title="Atalho: tecla N" aria-keyshortcuts="N">
               <i data-lucide="plus"></i> Nova operação
             </button>
           </div>
@@ -824,7 +824,7 @@
     </div>
   </div>
 
-  <div class="modal-overlay" id="trade-modal">
+  <div class="modal-overlay" id="trade-modal" inert>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-header">
         <h3 id="modal-title">Registrar operação</h3>
@@ -1041,6 +1041,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=compacto-1"></script>
+  <script type="module" src="./app.js?v=atalho-n-1"></script>
 </body>
 </html>

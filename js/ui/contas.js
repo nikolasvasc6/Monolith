@@ -45,7 +45,7 @@ export function initContas(funcoes) {
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    if (dialogoAberto()) { fecharDialogo(); return; }
+    if (dialogoDaContaAberto()) { fecharDialogo(); return; }
     if (!el('menu-contas').hidden) { abrirMenu(false); el('btn-conta').focus(); }
   });
 
@@ -91,7 +91,7 @@ function abrirMenu(abrir) {
   desenharContas();
 }
 
-function dialogoAberto() {
+export function dialogoDaContaAberto() {
   return el('conta-modal').classList.contains('active');
 }
 
@@ -108,7 +108,7 @@ function abrirDialogo(conta) {
 }
 
 function fecharDialogo() {
-  if (salvando || !dialogoAberto()) return;
+  if (salvando || !dialogoDaContaAberto()) return;
   el('conta-modal').classList.remove('active');
   el('btn-conta').focus();
 }
