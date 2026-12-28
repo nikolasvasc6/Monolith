@@ -3009,6 +3009,12 @@ body.valores-ocultos .kpi-card:is(.win-trend, .loss-trend) {
   border-left-color: var(--border-card);
 }
 
+/* Quanto do limite foi usado também é valor: a barra, os stops que cabem e até o "de $250",
+   que só aparece na perda. O aviso de limite atingido fica (ver .limite-atingido). */
+body.valores-ocultos :is(.limite-trilho, .limite-de, .limite:not(.atingido) .limite-texto) {
+  display: none;
+}
+
 body.valores-ocultos .grid-slot:is(.slot-win, .slot-loss) .slot-pnl {
   color: var(--text-secondary);
 }

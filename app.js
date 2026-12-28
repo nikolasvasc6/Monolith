@@ -659,7 +659,9 @@ function renderLimites() {
 
 /** Virou o dia com o app aberto: o limite de ontem não pode seguir mandando parar. */
 function conferirViradaDoDia() {
-  if (bootDataLoaded && diaDosLimites !== dataLocalISO()) renderLimites();
+  if (!bootDataLoaded || diaDosLimites === dataLocalISO()) return;
+  renderLimites();
+  if (vendoMes) desenharCalendario(); // "hoje" e o mês atual também viraram
 }
 
 // ==========================================================================
@@ -2572,6 +2574,13 @@ async function handleSaveTrade() {
     falta[0][2]?.focus();
     return;
   }
+  // O campo de data aceita "26" como o ano 0026: a operação sumiria do mês e dos limites
+  const ano = Number(date.split('-')[0]);
+  if (ano < 2000 || ano > new Date().getFullYear() + 1) {
+    toast('Confira o ano da data: ele precisa ter quatro dígitos, como 2026.', 'error');
+    DOM.tradeDate.focus();
+    return;
+  }
   if (type !== 'zero' && rawPnl < 0) {
     toast('Digite o valor sem o sinal de menos: Take ou Stop já diz se foi ganho ou perda.', 'error');
     return;
@@ -2642,6 +2651,13 @@ async function handleSaveTrade() {
   }
 }
 
+/** Primeiro bloco com vaga a partir de `desde` (pode precisar pular vários cheios). */
+function blocoComVaga(blocks, desde) {
+  let indice = desde;
+  while ((blocks[String(indice)]?.length ?? 0) >= TRADES_PER_BLOCK) indice++;
+  return indice;
+}
+
 async function createTrade(campos) {
   const MAX_TENTATIVAS = 3;
   // Retrato: a operação é da conta em que o formulário foi aberto
@@ -2652,14 +2668,8 @@ async function createTrade(campos) {
     if (!currentUser) throw new Error('Sua sessão foi encerrada. A operação não foi salva.');
     const conta  = contaPorId(contaId);
     const blocks = state.blocosPorConta[contaId];
-    blockIndex   = conta.activeBlockIndex;
-    let blockArr = blocks[String(blockIndex)] || [];
-
-    // Avança até o primeiro bloco com vaga (pode precisar pular vários cheios)
-    while (blockArr.length >= TRADES_PER_BLOCK) {
-      blockIndex = blockIndex + 1;
-      blockArr = (blocks[String(blockIndex)] ??= []);
-    }
+    blockIndex   = blocoComVaga(blocks, conta.activeBlockIndex);
+    const blockArr = (blocks[String(blockIndex)] ??= []);
     if (blockIndex !== conta.activeBlockIndex) {
       conta.activeBlockIndex = blockIndex;
       await salvarBlocoAtivo(contaId);
@@ -2739,6 +2749,7 @@ async function editTrade(id, fields) {
   renderApp();
 }
 
+/** Devolve se a operação saiu do banco: quem chamou só fecha o formulário nesse caso. */
 async function handleDeleteTrade(id) {
   setSubmitLoading(true);
   try {
@@ -2761,7 +2772,10 @@ async function handleDeleteTrade(id) {
         list[i].position = i;
         changes.push({ id: list[i].id, blockIndex: Number(bIdx), position: i });
       }
-      if (changes.length) await updateTradePlacements(changes);
+      // A operação já saiu do banco: falha aqui não pode parecer que ela continua lá.
+      // A lacuna se fecha na próxima abertura ou gravação (healBlockLayout).
+      await updateTradePlacements(changes)
+        .catch((e) => console.warn('Posições não renumeradas após a exclusão:', e));
       break;
     }
     avisarEscritaLocal();
@@ -2774,8 +2788,10 @@ async function handleDeleteTrade(id) {
       await removeTradeImages(imagensDoTrade)
         .catch((e) => console.warn('Imagens não removidas do Storage:', e));
     }
+    return true;
   } catch (err) {
     toast(err.message, 'error');
+    return false;
   } finally {
     setSubmitLoading(false);
   }
@@ -2887,9 +2903,9 @@ function setupEventListeners() {
 
   // Modal
   DOM.btnNewTradeHeader.addEventListener('click', () => {
-    const idx = state.activeBlockIndex;
-    const trades = state.blocks[String(idx)] || [];
-    openTradeModal(null, Math.min(trades.length, TRADES_PER_BLOCK - 1));
+    // Com um bloco cheio aberto, a operação vai para o próximo com vaga
+    const trades = state.blocks[String(blocoComVaga(state.blocks, state.activeBlockIndex))] ?? [];
+    openTradeModal(null, trades.length);
   });
   DOM.btnCloseModalX.addEventListener('click', fecharPeloUsuario);
   DOM.btnCancelModal.addEventListener('click', fecharPeloUsuario);
@@ -2984,8 +3000,8 @@ function setupEventListeners() {
   DOM.btnDeleteTrade.addEventListener('click', async () => {
     const id = DOM.tradeIdInput.value;
     if (id && confirm('Deseja realmente excluir esta operação?')) {
-      await handleDeleteTrade(id);
-      closeTradeModal();
+      // Recusada (sem rede, por exemplo), o que foi digitado continua na tela
+      if (await handleDeleteTrade(id)) closeTradeModal();
     }
   });
 
