@@ -2832,7 +2832,12 @@ function setupEventListeners() {
   DOM.tradeForm.addEventListener('submit', (e) => { e.preventDefault(); handleSaveTrade(); });
   DOM.tradeForm.addEventListener('input', aoMudarFormulario);
   DOM.btnDescartarRascunho.addEventListener('click', descartarRascunho);
-  DOM.btnLeitura.addEventListener('click', () => abrirLeitura(!DOM.modalBody.classList.contains('leitura-aberta')));
+  DOM.btnLeitura.addEventListener('click', () => {
+    const abrir = !DOM.modalBody.classList.contains('leitura-aberta');
+    abrirLeitura(abrir);
+    // Os campos abrem abaixo da dobra: sem rolar até eles, o toque parece não fazer nada
+    if (abrir) DOM.btnLeitura.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
   configurarPrintNoModal();
   if (DOM.btnAddImage) {
     DOM.btnAddImage.addEventListener('click', () => DOM.tradeImageInput.click());

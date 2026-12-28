@@ -87,6 +87,8 @@ são nomes velhos do mesmo app.
   última e nasce **sem** direção nem resultado (o "Take" já marcado gravava perda como lucro); os dois
   e o risco são obrigatórios nela, e opcionais ao editar, porque as antigas não os têm. Editar nunca
   manda `entryTime` e `riskReward` ao `updateTrade`: os dados antigos ficam.
+- **Formulário no celular** (28/12/2026): recolhida, a linha "Leitura e emoção" fica presa acima do Salvar (solta,
+  parava atrás do rodapé); o toque abre e rola até os campos. A área do print é uma faixa de 64px.
 - **Setup** (`js/ui/campo-setup.js`, voltou em 28/12/2026 a pedido do Nikolas): opcional, um botão por setup já
   usado em qualquer conta e "+ Novo". **Os do Plano Operacional não entram.** A nova herda o da última operação.
   Maiúsculas não criam outro (`mesmoSetup`). A Análise segue sem aba de setup.
@@ -169,7 +171,8 @@ são nomes velhos do mesmo app.
   `tests/letras.test.cjs` barra tamanho solto.
 - **Cores do card de operação** saem das variáveis `--slot-*`, nos dois temas: fundo cheio, nunca a cor do
   resultado com pouco alpha (o card sumia na página, 1.05 de contraste). Texto do card fica em 5:1 ou mais. O tom é **suave** de
-  propósito (o Nikolas pediu três vezes, dez/2026): não reforçar fundo nem borda.
+  propósito (o Nikolas pediu três vezes, dez/2026): não reforçar fundo nem borda. No tema claro o fundo subiu um
+  degrau em 28/12/2026, porque estava quase branco.
 - **Uma coluna de conteúdo:** `--largura-secao` (1256px) centraliza toda `.page-section`
   (max-width soma o padding; `width: 100%`); a topbar fica de fora. Página nova herda, não cria
   centralização própria.

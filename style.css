@@ -2609,10 +2609,10 @@ body.light-theme {
   --slot-empty-border: rgba(0, 0, 0, 0.18);
   --slot-empty-text: #5f6673;
   /* Aqui o fundo é claro, e a borda ajuda a separar o card da página */
-  --slot-win-bg: #f2fcf7;
+  --slot-win-bg: #e5f7ed;
   --slot-win-border: rgba(4, 120, 87, 0.27);
   --slot-win-texto: var(--texto-success);
-  --slot-loss-bg: #fff4f6;
+  --slot-loss-bg: #ffe9ed;
   --slot-loss-border: rgba(190, 18, 60, 0.23);
   --slot-loss-texto: var(--texto-danger);
   --slot-zero-bg: var(--bg-card-hover);
@@ -4315,9 +4315,14 @@ body.light-theme .painel-limites.limite-atingido {
   .rr-calculado {
     padding: 6px 14px;
   }
+  /* Faixa baixa: no celular não há onde soltar imagem, basta o botão */
   .area-print {
     min-height: 0;
-    height: 150px;
+    height: 64px;
+  }
+  .area-print:not(.com-imagens) .btn-add-imagem {
+    flex-direction: row;
+    gap: 10px;
   }
   .area-print.com-imagens {
     height: auto;
@@ -4399,6 +4404,30 @@ body.light-theme .painel-limites.limite-atingido {
   .modal-actions-right > button {
     flex: 1 1 auto;
     justify-content: center;
+  }
+}
+
+/* Recolhida, a linha "Leitura e emoção" fica presa acima do Salvar: solta, ela
+   parava atrás do rodapé e ninguém via que havia mais campos. Em tela baixa
+   (teclado aberto) ela volta ao lugar, para não tomar o espaço do campo. */
+@media (max-width: 760px) and (min-height: 560px) {
+  .modal-body:not(.leitura-aberta) {
+    scroll-padding-bottom: 52px;
+  }
+  .modal-body:not(.leitura-aberta) .btn-leitura {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background-color: var(--bg-card);
+  }
+  /* Esfumado: avisa que o formulário continua por baixo da linha */
+  .modal-body:not(.leitura-aberta) .btn-leitura::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 100%;
+    height: 28px;
+    background: linear-gradient(to top, var(--bg-card), transparent);
+    pointer-events: none;
   }
 }
 
