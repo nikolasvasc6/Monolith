@@ -160,6 +160,9 @@ são nomes velhos do mesmo app.
   bloco "DIÁRIO COMPACTO" do `style.css`, presas a `#page-trading-journal`; `--altura-grafico` é menor ali
   e o gráfico do Dashboard segue alto. O resumo Trades/Win Rate/P&L do gráfico saiu porque repetia os cards.
   No painel de limites, resultado positivo não mostra o limite nem a barra, que liam como meta.
+- **Tema escuro é preto** (28/12/2026, a pedido do Nikolas; antes era azulado): página `#000`, superfícies e
+  textos em cinza **neutro** (R = G = B). Azul só em ação, verde e vermelho só em resultado. Não reintroduzir
+  cinza-azulado (`#94a3b8` e parentes) no escuro. O banco só aceita `dark` e `light`.
 - **Cores do card de operação** saem das variáveis `--slot-*`, nos dois temas: fundo cheio, nunca a cor do
   resultado com pouco alpha (o card sumia na página, 1.05 de contraste). Texto do card fica em 5:1 ou mais. O tom é **suave** de
   propósito (o Nikolas pediu três vezes, dez/2026): não reforçar fundo nem borda.

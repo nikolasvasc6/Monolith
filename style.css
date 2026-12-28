@@ -5,39 +5,27 @@
   --font-primary: 'Plus Jakarta Sans', 'Inter', sans-serif;
   --font-secondary: 'Inter', sans-serif;
 
-  /* Colors
-     O card precisa se separar do fundo em TODA a extensão do gradiente, e o
-     ponto difícil não é a base escura — é o glow azulado do topo, bem onde
-     ficam os KPIs. Até ago/2026 o card (#111622) e esse glow (#0e1424) tinham
-     contraste de 1.015: indistinguíveis, com uma borda de 6% fazendo todo o
-     trabalho. Ao mexer aqui, refaça a conta contra --bg-gradient-glow, não
-     contra --bg-main.
+  /* Colors — TEMA PRETO (dez/2026, a pedido do Nikolas)
+     Página em preto puro e superfícies em cinza NEUTRO (R = G = B). Até dez/2026
+     era um quase-preto azulado, e o preto puro tinha sido recusado em ago/2026;
+     em 28/12/2026 ele pediu o preto. Cor aqui é informação: azul é ação, verde e
+     vermelho são resultado. Superfície ou texto com matiz azul destoa do conjunto.
 
-     A separação vem do CONTORNO, não da luminância da superfície. O card é
-     escuro (#151d2b) e quem recorta é a borda de 12%: contra o fundo ela dá
-     ~1.67, enquanto o contraste de superfície fica em ~1.16. Clarear o card é
-     o caminho óbvio e o errado aqui — numa tentativa ele foi a #1e2838 e a
-     interface inteira ficou acinzentada. Num app que se usa por horas, com o
-     gráfico e as cores de resultado como assunto, o fundo tem de sumir, não
-     competir.
-
-     O fundo já foi testado em preto puro (#000000), que sobe todos os
-     contrastes de uma vez sem clarear nada — 1.192 no pior caso, 1.707 no
-     recorte. Foi descartado por gosto do Nikolas (ago/2026): o quase-preto
-     azulado daqui é a escolha, não uma aproximação por falta de teste. */
-  --bg-main: #010305;
-  --bg-gradient-start: #010305;
-  --bg-gradient-end: #04070e;
-  --bg-card: #151d2b;
-  --bg-card-hover: #1a2333;
+     A separação do card vem do CONTORNO, não da luminância da superfície: clarear
+     o card é o caminho óbvio e o errado, porque a interface inteira acinzenta. */
+  --bg-main: #000000;
+  --bg-gradient-start: #000000;
+  --bg-gradient-end: #000000;
+  --bg-card: #161616;
+  --bg-card-hover: #1e1e1e;
   /* Sidebar e topbar são o mesmo degrau, entre o fundo e os cards, e ficam
      ABAIXO do card de propósito: navegação e barra são moldura, o conteúdo é
      que deve estar na frente. Antes ficavam a 1.03 do fundo — só a borda dizia
      onde uma acabava e a outra começava. A topbar leva a mesma cor com alpha,
      porque as duas se encontram no canto superior esquerdo e um degrau
      diferente ali apareceria como emenda. */
-  --bg-sidebar: #0b1018;
-  --bg-topbar: rgba(11, 16, 24, 0.85);
+  --bg-sidebar: #0a0a0a;
+  --bg-topbar: rgba(10, 10, 10, 0.85);
 
   /* 12%, contra os 6% de antes: como a separação passou a vir do contorno, é
      esta linha que carrega o recorte de todo card, input e linha de tabela. */
@@ -93,11 +81,11 @@
   --color-aviso: #fbbf24;
   --texto-aviso: #fcd34d;
   
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
+  --text-primary: #f5f5f5;
+  --text-secondary: #a6a6a6;
   /* Legendas, rótulos de KPI e cabeçalhos de tabela: 4.5:1 ou mais sobre o
-     --bg-card. O #64748b anterior dava 3.55. */
-  --text-muted: #8291a7;
+     --bg-card. */
+  --text-muted: #929292;
   --text-active: #ffffff;
 
   /* Surface tints (semânticos, invertem no tema claro) */
@@ -111,29 +99,27 @@
   --surface-12: rgba(255, 255, 255, 0.12);
   --scrollbar-thumb: rgba(255, 255, 255, 0.1);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.2);
-  /* O ponto mais claro do fundo (topo da página, atrás dos KPIs) — é contra
-     ele que o contraste do card tem de ser medido. Ver a nota em --bg-card.
-     Subir este valor é a forma mais fácil de estragar o contraste dos KPIs,
-     porque é exatamente atrás deles que o glow é mais forte. */
-  --bg-gradient-glow: #060b16;
+  /* O ponto mais claro do fundo (topo da página, atrás dos KPIs). No tema preto
+     não há brilho nenhum: a página é chapada. */
+  --bg-gradient-glow: #000000;
 
   /* Slots vazios do diário — visíveis sem competir com os preenchidos */
   --slot-empty-border: rgba(255, 255, 255, 0.16);
-  --slot-empty-text: #728198;
+  --slot-empty-text: #808080;
 
   /* Cards das operações. Fundo cheio, e não a cor do resultado com 8% de alpha:
      sobre o quase-preto da página o card ficava a 1.05 do fundo e sumia. Os
      valores são os tons claros da mesma família, porque o vermelho vivo sobre
      fundo avermelhado perde força. */
-  --slot-win-bg: #0c231f;
+  --slot-win-bg: #0b211a;
   --slot-win-border: rgba(16, 185, 129, 0.24);
   --slot-win-texto: #30bd8b;
-  --slot-loss-bg: #29121b;
+  --slot-loss-bg: #271217;
   --slot-loss-border: rgba(244, 63, 94, 0.27);
   --slot-loss-texto: #e67688;
-  --slot-zero-bg: #151d2b;
+  --slot-zero-bg: #191919;
   --slot-zero-border: rgba(255, 255, 255, 0.14);
-  --slot-texto-menor: #b8c4d4;
+  --slot-texto-menor: #c2c2c2;
 
   /* Largura do card do diário: é ela que define quantas colunas cabem no grid
      (ver .trades-grid), e não o contrário. 216px é a medida do print de
@@ -3158,7 +3144,7 @@ body.light-theme .segmento-opcao[aria-checked="true"] {
    escuros, porque o texto é branco nos dois temas (5:1 ou mais). */
 #trade-type-opcoes [aria-checked="true"][data-valor="take"] { background: #047857; border-color: #047857; }
 #trade-type-opcoes [aria-checked="true"][data-valor="stop"] { background: #be123c; border-color: #be123c; }
-#trade-type-opcoes [aria-checked="true"][data-valor="zero"] { background: #475569; border-color: #475569; }
+#trade-type-opcoes [aria-checked="true"][data-valor="zero"] { background: #525252; border-color: #525252; }
 
 /* ==========================================================================
    ANÁLISE POR CONTEXTO
