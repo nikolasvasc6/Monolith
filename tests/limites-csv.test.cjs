@@ -7,7 +7,7 @@ const importar = require('./apoio/modulo.cjs');
 const CONTA = { accountSize: 50000, riskPerTrade: 0.25, dailyStop: 250, weeklyStop: 500 };
 const op = (date, pnl) => ({ date, pnl });
 
-// 2026-12-30 é quarta; a semana vai de 28/12 (segunda) a 03/01 (domingo)
+// 2026-12-30 é quarta; a semana vai de 27/12 (domingo) a 02/01 (sábado)
 const limites = async (trades, conta = CONTA, data = '2026-12-30') =>
   (await importar('limites.js')).limitesDaConta(conta, trades, data);
 
@@ -18,15 +18,15 @@ test('risco por operação é o tamanho da conta vezes a porcentagem', async () 
   assert.equal(riscoPorOperacao({ accountSize: null, riskPerTrade: 1 }), null);
 });
 
-test('a semana começa na segunda, também no domingo e na virada do ano', async () => {
+test('a semana vai de domingo a sábado, também na virada do ano', async () => {
   const { semanaDe } = await importar('limites.js');
-  assert.deepEqual(semanaDe('2026-12-30'), ['2026-12-28', '2027-01-03']);
-  assert.deepEqual(semanaDe('2026-12-28'), ['2026-12-28', '2027-01-03']);
-  assert.deepEqual(semanaDe('2027-01-03'), ['2026-12-28', '2027-01-03']);
+  for (const dia of ['2026-12-27', '2026-12-30', '2027-01-02']) assert.deepEqual(semanaDe(dia), ['2026-12-27', '2027-01-02']);
+  assert.deepEqual(semanaDe('2026-12-26'), ['2026-12-20', '2026-12-26']);
+  assert.deepEqual(semanaDe('2027-01-03'), ['2027-01-03', '2027-01-09']);
 });
 
 test('conta só o dia e a semana, e diz quantos stops ainda cabem', async () => {
-  const l = await limites([op('2026-12-27', -900), op('2026-12-28', -125), op('2026-12-30', -125), op('2027-01-04', -900)]);
+  const l = await limites([op('2026-12-26', -900), op('2026-12-27', -125), op('2026-12-30', -125), op('2027-01-03', -900)]);
   assert.deepEqual([l.dia.resultado, l.dia.falta, l.dia.stops, l.dia.usado], [-125, 125, 1, 0.5]);
   assert.deepEqual([l.semana.resultado, l.semana.falta, l.semana.stops], [-250, 250, 2]);
 });

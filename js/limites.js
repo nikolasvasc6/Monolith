@@ -14,11 +14,14 @@ export function riscoPorOperacao({ accountSize, riskPerTrade } = {}) {
   return Math.round(accountSize * riskPerTrade) / 100 || null;
 }
 
-/** Segunda e domingo da semana de uma data, em AAAA-MM-DD (comparam como texto). */
+/**
+ * Domingo e sábado da semana de uma data, em AAAA-MM-DD (comparam como texto). Começa no
+ * domingo porque os futuros e o Forex reabrem no domingo à noite: é a semana nova.
+ */
 export function semanaDe(iso) {
   const [a, m, d] = String(iso).split('-').map(Number);
-  const segunda = d - (new Date(a, m - 1, d).getDay() + 6) % 7;
-  return [dataLocalISO(new Date(a, m - 1, segunda)), dataLocalISO(new Date(a, m - 1, segunda + 6))];
+  const domingo = d - new Date(a, m - 1, d).getDay();
+  return [dataLocalISO(new Date(a, m - 1, domingo)), dataLocalISO(new Date(a, m - 1, domingo + 6))];
 }
 
 /**
@@ -39,11 +42,11 @@ function situacao(resultado, limite, risco) {
 
 /** Limites do dia e da semana de `data`, com as operações da conta inteira. */
 export function limitesDaConta(conta, trades, data) {
-  const [segunda, domingo] = semanaDe(data);
+  const [domingo, sabado] = semanaDe(data);
   let doDia = 0;
   let daSemana = 0;
   for (const t of trades) {
-    if (t.date < segunda || t.date > domingo) continue;
+    if (t.date < domingo || t.date > sabado) continue;
     daSemana += centavos(t.pnl);
     if (t.date === data) doDia += centavos(t.pnl);
   }

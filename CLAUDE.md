@@ -72,7 +72,7 @@ são nomes velhos do mesmo app.
   são **leitura da conta aberta**; quem grava ou espera um `await` usa `state.blocosPorConta[contaId]`,
   com o id retratado antes. Relê-se tudo junto por `relerDiario`/`aplicarDiario`. Não há como apagar conta.
 - **Limites de perda** (`js/limites.js`, `js/ui/painel-limites.js`): soma **líquida** da conta inteira no
-  dia e na semana (segunda a domingo), pela data local; fechar bloco não zera. O app **avisa e nunca
+  dia e na semana (**domingo a sábado**, escolha do Nikolas: o mercado reabre no domingo à noite), pela data local; fechar bloco não zera. O app **avisa e nunca
   impede de salvar**. Aviso do formulário, nesta ordem: risco acima do seu, stop que passa do limite na
   data digitada (só operação nova), seu risco. `conferirViradaDoDia` zera com a tela aberta.
 - **Exportar:** CSV é da conta aberta (`;`, vírgula, BOM, texto que o Excel leria como fórmula é

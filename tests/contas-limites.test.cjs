@@ -254,3 +254,12 @@ test('no lucro, o painel mostra só o resultado e os stops que cabem, sem limite
   assert.equal(painel(x), 'Hoje + $150.00 Cabem mais 2 stops de $125.00 Semana + $150.00 Cabem mais 4 stops de $125.00');
   assert.doesNotMatch(x.el('limites-barras').innerHTML, /limite-trilho/);
 });
+
+test('virar de sábado para domingo com o app aberto zera a semana', async () => {
+  const perdas = [stop({ position: 0, trade_date: '2026-12-22', pnl: -250 }), stop({ position: 1, trade_date: '2026-12-24', pnl: -250 })];
+  const x = await abrirApp({ agora: '2026-12-26T23:50:00', contas: [LIMITES], trades: perdas });
+  assert.match(painel(x), /^Limite da semana atingido Pare por aqui\. O limite zera no domingo\./);
+  x.ctl.agora = '2026-12-27T00:01:00';
+  x.ctl.intervalos.forEach((fn) => fn());
+  assert.equal(painel(x), 'Hoje $0.00 de $250.00 Cabem mais 2 stops de $125.00 Semana $0.00 de $500.00 Cabem mais 4 stops de $125.00');
+});

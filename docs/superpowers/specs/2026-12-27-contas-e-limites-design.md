@@ -23,7 +23,7 @@ ficavam guardados sem avisar nada. Ele quer saber, antes de entrar, quanto ainda
 
 ## Regras
 - O limite conta o resultado **líquido** (take do mesmo dia devolve espaço), da conta inteira, em
-  todos os blocos. A semana começa na segunda. Vale a data local da operação.
+  todos os blocos. A semana começa no domingo (era na segunda até 27/12/2026). Vale a data local da operação.
 - Stops que cabem = `floor((limite − perda) ÷ risco por operação)`; risco = tamanho × % ÷ 100.
 - Aviso do formulário, nesta ordem: risco acima do seu; stop que passa do limite do dia ou da semana
   (na data digitada, só em operação nova); seu risco por operação.

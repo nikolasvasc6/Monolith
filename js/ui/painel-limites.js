@@ -43,7 +43,7 @@ export function desenharPainelDeLimites(limites, { dinheiro, comSinal }) {
   painel.classList.toggle('limite-atingido', titulo !== '');
   document.getElementById('limites-parada').innerHTML = titulo === '' ? '' :
     `<strong>${titulo}</strong><span>${limites.semana.atingido
-      ? 'Pare por aqui. O limite zera na segunda.'
+      ? 'Pare por aqui. O limite zera no domingo.'
       : 'Pare por hoje. O limite zera amanhã.'}</span>`;
   const barras = document.getElementById('limites-barras');
   barras.innerHTML = barra('Hoje', 'do dia', limites.dia, limites.risco, dinheiro, comSinal)
