@@ -58,26 +58,26 @@ body.light-theme .auth-card {
 
 .auth-brand h2 {
   font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 1.25rem;
+  font-size: var(--letra-secao, 1rem);
   margin: 0;
   letter-spacing: -0.01em;
 }
 
 .auth-brand p {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--letra-legenda, 0.75rem);
   opacity: 0.75;
 }
 
 #auth-title {
   font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 1.5rem;
+  font-size: var(--letra-titulo, 1.25rem);
   margin: 0 0 0.25rem;
 }
 
 #auth-subtitle {
   margin: 0 0 1.5rem;
-  font-size: 0.875rem;
+  font-size: var(--letra-corpo, 0.875rem);
   opacity: 0.7;
 }
 
@@ -89,7 +89,7 @@ body.light-theme .auth-card {
 }
 
 .auth-field label {
-  font-size: 0.8rem;
+  font-size: var(--letra-apoio, 0.8125rem);
   font-weight: 500;
   opacity: 0.8;
 }
@@ -100,7 +100,7 @@ body.light-theme .auth-card {
   border-radius: 10px;
   padding: 0.75rem 0.9rem;
   color: inherit;
-  font-size: 0.95rem;
+  font-size: var(--letra-corpo, 0.875rem);
   font-family: inherit;
   transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
 }
@@ -128,7 +128,7 @@ body.light-theme .auth-field input:focus {
   border-radius: 10px;
   padding: 0.85rem 1rem;
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: var(--letra-corpo, 0.875rem);
   cursor: pointer;
   margin-top: 0.5rem;
   transition: filter 0.15s, transform 0.05s;
@@ -144,7 +144,7 @@ body.light-theme .auth-field input:focus {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.85rem;
+  font-size: var(--letra-apoio, 0.8125rem);
 }
 
 .auth-footer a,
@@ -166,7 +166,7 @@ body.light-theme .auth-field input:focus {
   margin-top: 1rem;
   padding: 0.75rem 0.9rem;
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: var(--letra-apoio, 0.8125rem);
   line-height: 1.4;
 }
 
@@ -256,7 +256,7 @@ body.light-theme #app-loading {
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   font-family: 'Inter', sans-serif;
-  font-size: 0.85rem;
+  font-size: var(--letra-apoio, 0.8125rem);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
   animation: toast-in 0.18s ease-out;
   pointer-events: auto;

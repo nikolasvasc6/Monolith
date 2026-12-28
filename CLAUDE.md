@@ -163,6 +163,10 @@ são nomes velhos do mesmo app.
 - **Tema escuro é preto** (28/12/2026, a pedido do Nikolas; antes era azulado): página `#000`, superfícies e
   textos em cinza **neutro** (R = G = B). Azul só em ação, verde e vermelho só em resultado. Não reintroduzir
   cinza-azulado (`#94a3b8` e parentes) no escuro. O banco só aceita `dark` e `light`.
+- **Tamanho de letra** (28/12/2026, a pedido do Nikolas): só pela escala `--letra-*` do `style.css`, 9 degraus de
+  40 a 12px, escolhidos pela **importância** do texto. Resultado é grande; título de página, nome do app e
+  ativo no card são discretos. Nada abaixo de 12px, fora o eixo do gráfico. Campo no celular fica em 16px (zoom do iPhone).
+  `tests/letras.test.cjs` barra tamanho solto.
 - **Cores do card de operação** saem das variáveis `--slot-*`, nos dois temas: fundo cheio, nunca a cor do
   resultado com pouco alpha (o card sumia na página, 1.05 de contraste). Texto do card fica em 5:1 ou mais. O tom é **suave** de
   propósito (o Nikolas pediu três vezes, dez/2026): não reforçar fundo nem borda.
@@ -175,6 +179,8 @@ são nomes velhos do mesmo app.
   `--border-color`. Os valores dos dois temas estão no `:root` e não se convertem por fórmula.
 - **Cor de resultado e de link em texto** usa `--texto-success`, `--texto-danger` e `--texto-link`;
   `--color-*` fica para barra, borda e ponto. No tema claro o verde vivo sobre branco não se lê.
+- **Nomes no topo** (28/12/2026, a pedido do Nikolas): menu lateral só "Monolith"; topo "Monolith | Ferramenta de
+  gestão de risco" e "Plataforma de Gestão". "Excelência Trading" saiu: não reintroduzir.
 - **Menu lateral** de 212px (`--largura-menu`; era 270, estreitado a pedido do Nikolas, dez/2026).
 - **Celular e tablet:** até 900px a sidebar é gaveta de 270px (`js/ui/menu-celular.js`, mesma largura no CSS);
   regras no bloco "CELULAR E TABLET", no fim do `style.css`. Alvo de toque de 44px; em até 600px a

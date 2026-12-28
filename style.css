@@ -153,6 +153,20 @@
   --largura-menu: 212px;
   --padding-pagina: 32px;
 
+  /* Tamanhos de letra: o degrau é escolhido pela importância do texto na hora de
+     ler o diário, não pelo lugar dele na página. Número que decide é grande;
+     título de página, que só repete o menu, é discreto. Nada abaixo de 12px, e
+     nenhum tamanho solto fora daqui (tests/letras.test.cjs confere). */
+  --letra-resposta: 2.5rem;    /* 40: o lote, na Calculadora */
+  --letra-numero: 1.5rem;      /* 24: indicadores */
+  --letra-destaque: 1.375rem;  /* 22: resultado de hoje, da semana e da operação aberta */
+  --letra-titulo: 1.25rem;     /* 20: título de página */
+  --letra-valor: 1.125rem;     /* 18: resultado no card da operação */
+  --letra-secao: 1rem;         /* 16: título de janela e de bloco */
+  --letra-corpo: 0.875rem;     /* 14: menu, botões, campos, tabela */
+  --letra-apoio: 0.8125rem;    /* 13: rótulos de campo e textos de ajuda */
+  --letra-legenda: 0.75rem;    /* 12: rótulos de indicador, datas, notas */
+
   /* Altura da área do gráfico de performance (.chart-wrapper). É a fonte única:
      o gradiente do preenchimento é criado em JS com esta mesma altura
      (renderChart, em app.js) — gradiente mais curto que o canvas deixaria a
@@ -248,7 +262,11 @@ button {
 }
 
 .sidebar-header {
-  padding: 20px 16px;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 70px; /* a mesma da .topbar: as duas divisórias formam uma linha só */
+  padding: 0 16px;
   border-bottom: 1px solid var(--border-color);
 }
 
@@ -271,16 +289,10 @@ button {
 }
 
 .logo-text h2 {
-  font-size: 1.15rem;
+  font-size: var(--letra-secao);
   font-weight: 800;
   letter-spacing: -0.5px;
   color: var(--text-active);
-}
-
-.logo-text p {
-  font-size: 0.72rem;
-  line-height: 1.3;
-  color: var(--text-muted);
 }
 
 .sidebar-nav {
@@ -302,7 +314,7 @@ button {
   padding: 10px 12px;
   color: var(--text-secondary);
   text-decoration: none;
-  font-size: 0.9rem;
+  font-size: var(--letra-corpo);
   font-weight: 500;
   border-radius: var(--radius-md);
   transition: var(--transition-fast);
@@ -334,7 +346,7 @@ button {
   color: var(--text-secondary);
   padding: 10px 12px;
   border-radius: var(--radius-md);
-  font-size: 0.85rem;
+  font-size: var(--letra-apoio);
   font-weight: 500;
   cursor: pointer;
   transition: var(--transition-fast);
@@ -389,7 +401,7 @@ button {
   color: var(--text-secondary);
   padding: 9px 12px 9px 22px;
   border-radius: var(--radius-md);
-  font-size: 0.82rem;
+  font-size: var(--letra-apoio);
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -439,14 +451,14 @@ button {
 }
 
 .platform-title {
-  font-size: 0.92rem;
-  font-weight: 700;
-  color: var(--text-active);
-  letter-spacing: -0.2px;
+  white-space: nowrap;
+  font-size: var(--letra-apoio);
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 
 .platform-subtitle {
-  font-size: 0.8rem;
+  font-size: var(--letra-legenda);
   color: var(--text-muted);
   font-weight: 500;
 }
@@ -461,7 +473,7 @@ button {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.72rem;
+  font-size: var(--letra-legenda);
   font-weight: 600;
   background-color: rgba(16, 185, 129, 0.08);
   border: 1px solid rgba(16, 185, 129, 0.2);
@@ -507,14 +519,14 @@ body:has(.modal-overlay.active) .badge-dot {
 }
 
 .user-role {
-  font-size: 0.7rem;
+  font-size: var(--letra-legenda);
   color: var(--text-muted);
   font-weight: 600;
   text-transform: uppercase;
 }
 
 .user-email {
-  font-size: 0.82rem;
+  font-size: var(--letra-legenda);
   font-weight: 500;
   color: var(--text-secondary);
 }
@@ -561,17 +573,17 @@ body:has(.modal-overlay.active) .badge-dot {
 }
 
 .page-title-area h1 {
-  font-size: 1.75rem;
-  font-weight: 800;
+  font-size: var(--letra-titulo);
+  font-weight: 700;
   color: var(--text-active);
-  letter-spacing: -0.7px;
+  letter-spacing: -0.4px;
   line-height: 1.25;
   margin-bottom: 5px;
 }
 
 .page-title-area p {
   color: var(--text-secondary);
-  font-size: 0.86rem;
+  font-size: var(--letra-apoio);
   line-height: 1.4;
 }
 
@@ -585,7 +597,7 @@ body:has(.modal-overlay.active) .badge-dot {
   border: none;
   padding: 10px 18px;
   border-radius: var(--radius-md);
-  font-size: 0.88rem;
+  font-size: var(--letra-corpo);
   font-weight: 600;
   cursor: pointer;
   box-shadow: var(--shadow-primary);
@@ -610,7 +622,7 @@ body:has(.modal-overlay.active) .badge-dot {
   color: var(--text-secondary);
   padding: 10px 18px;
   border-radius: var(--radius-md);
-  font-size: 0.88rem;
+  font-size: var(--letra-corpo);
   font-weight: 600;
   cursor: pointer;
   transition: var(--transition-fast);
@@ -653,7 +665,7 @@ body:has(.modal-overlay.active) .badge-dot {
 }
 .kpi-grid .kpi-value {
   white-space: nowrap;
-  font-size: clamp(0.95rem, 13.8cqi, 1.45rem);
+  font-size: clamp(0.95rem, 13.8cqi, var(--letra-numero));
 }
 @media (min-width: 1101px) and (max-width: 1320px) {
   .kpi-grid {
@@ -681,9 +693,9 @@ body:has(.modal-overlay.active) .badge-dot {
      "Operações registradas" e "Resultado acumulado" passaram a quebrar em duas
      linhas. Em caixa normal todos cabem em uma linha, e os valores dos cinco
      cards ficam na mesma altura. */
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: var(--text-muted);
+  font-size: var(--letra-legenda);
+  font-weight: 500;
+  color: var(--text-secondary);
   line-height: 1.3;
   margin-bottom: 8px;
 }
@@ -695,7 +707,7 @@ body:has(.modal-overlay.active) .badge-dot {
 }
 
 .kpi-value {
-  font-size: 1.45rem;
+  font-size: var(--letra-numero);
   font-weight: 800;
   color: var(--text-active);
   letter-spacing: -0.5px;
@@ -705,12 +717,12 @@ body:has(.modal-overlay.active) .badge-dot {
 .kpi-subtext {
   /* Menor que o valor que acompanha: "/ 35 no bloco" é a régua do número, não
      um segundo número. No mesmo corpo os dois disputavam a leitura. */
-  font-size: 0.74rem;
+  font-size: var(--letra-legenda);
   color: var(--text-muted);
 }
 
 .kpi-indicator {
-  font-size: 0.74rem;
+  font-size: var(--letra-legenda);
   margin-top: 6px;
   font-weight: 500;
   line-height: 1.3;
@@ -776,15 +788,15 @@ body:has(.modal-overlay.active) .badge-dot {
    aqui, no par, e não por um line-height global — que mexeria também nos cards
    do grid e na tabela, onde a altura é apertada de propósito. */
 .chart-header-left h3 {
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-size: var(--letra-corpo);
+  font-weight: 600;
   color: var(--text-active);
   line-height: 1.35;
   margin-bottom: 3px;
 }
 
 .chart-header-left p {
-  font-size: 0.76rem;
+  font-size: var(--letra-legenda);
   color: var(--text-muted);
   line-height: 1.4;
 }
@@ -792,7 +804,7 @@ body:has(.modal-overlay.active) .badge-dot {
 .chart-header-right {
   display: flex;
   gap: 16px;
-  font-size: 0.8rem;
+  font-size: var(--letra-legenda);
   background-color: var(--surface-2);
   border: 1px solid var(--border-color);
   padding: 6px 14px;
@@ -840,7 +852,7 @@ body:has(.modal-overlay.active) .badge-dot {
   justify-content: center;
   padding: 24px;
   color: var(--text-secondary);
-  font-size: 0.9rem;
+  font-size: var(--letra-corpo);
   text-align: center;
 }
 
@@ -868,7 +880,7 @@ body:has(.modal-overlay.active) .badge-dot {
   padding: 8px 16px;
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
-  font-size: 0.82rem;
+  font-size: var(--letra-apoio);
   font-weight: 600;
   cursor: pointer;
   transition: var(--transition-fast);
@@ -895,7 +907,7 @@ body:has(.modal-overlay.active) .badge-dot {
 }
 
 .blocos-rotulo {
-  font-size: 0.82rem;
+  font-size: var(--letra-apoio);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -941,7 +953,7 @@ body:has(.modal-overlay.active) .badge-dot {
   border-radius: var(--radius-sm);
   background: none;
   color: var(--text-secondary);
-  font-size: 0.86rem;
+  font-size: var(--letra-apoio);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -1082,7 +1094,7 @@ body:has(.modal-overlay.active) .badge-dot {
   gap: 6px;
   color: var(--texto-link);
   font-weight: 700;
-  font-size: 0.72rem;
+  font-size: var(--letra-legenda);
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
@@ -1122,7 +1134,7 @@ body:has(.modal-overlay.active) .badge-dot {
 }
 
 .grid-slot.slot-empty span {
-  font-size: 0.7rem;
+  font-size: var(--letra-legenda);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -1200,7 +1212,7 @@ body:has(.modal-overlay.active) .badge-dot {
   gap: 6px;
   padding: 4px;
   color: var(--text-secondary);
-  font-size: 0.72rem;
+  font-size: var(--letra-legenda);
   line-height: 1.2;
   text-align: center;
 }
@@ -1227,7 +1239,7 @@ body:has(.modal-overlay.active) .badge-dot {
   right: 8px;
   background-color: rgba(3, 4, 7, 0.72);
   color: #fff;
-  font-size: 0.62rem;
+  font-size: var(--letra-legenda);
   font-weight: 700;
   letter-spacing: 0.3px;
   padding: 2px 6px;
@@ -1242,9 +1254,9 @@ body:has(.modal-overlay.active) .badge-dot {
 }
 
 .slot-asset {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--text-active);
+  font-size: var(--letra-legenda);
+  font-weight: 600;
+  color: var(--slot-texto-menor);
   /* Nome de ativo é texto livre (sem maxlength no input, ex. "Mini Índice
      Bovespa Noturno") — sem isto, um nome comprido quebra em 2 linhas e
      empurra a altura do header, e como o card agora tem overflow:hidden
@@ -1267,15 +1279,15 @@ body:has(.modal-overlay.active) .badge-dot {
    característica do plano, não do resultado — pintar de verde num stop
    diria a coisa errada, e competiria com o P&L, que é quem carrega o sinal. */
 .slot-rr {
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: var(--letra-legenda);
+  font-weight: 600;
   letter-spacing: 0.3px;
   color: var(--slot-texto-menor);
   margin-bottom: 2px;
 }
 
 .slot-pnl {
-  font-size: 1.1rem;
+  font-size: var(--letra-valor);
   font-weight: 800;
   letter-spacing: -0.3px;
 }
@@ -1292,7 +1304,7 @@ body:has(.modal-overlay.active) .badge-dot {
 }
 
 .slot-date {
-  font-size: 0.72rem;
+  font-size: var(--letra-legenda);
   color: var(--slot-texto-menor);
   font-weight: 500;
 }
@@ -1355,8 +1367,8 @@ body:has(.modal-overlay.active) .badge-dot {
 .trades-table th {
   background-color: var(--surface-2);
   padding: 16px 20px;
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: var(--letra-legenda);
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--text-muted);
@@ -1365,15 +1377,17 @@ body:has(.modal-overlay.active) .badge-dot {
 
 .trades-table td {
   padding: 16px 20px;
-  font-size: 0.88rem;
+  font-size: var(--letra-corpo);
   color: var(--text-secondary);
   border-bottom: 1px solid var(--border-light);
   font-weight: 500;
 }
 
-/* O sinal não se separa do valor: "+ $12,845.50" quebrava em duas linhas */
+/* O sinal não se separa do valor: "+ $12,845.50" quebrava em duas linhas.
+   O peso fica aqui porque `.trades-table td` vence um `.table-pnl` sozinho. */
 .trades-table .table-pnl {
   white-space: nowrap;
+  font-weight: 700;
 }
 
 .trades-table tr:last-child td {
@@ -1394,7 +1408,7 @@ body:has(.modal-overlay.active) .badge-dot {
 
 .table-index {
   font-family: var(--font-secondary);
-  font-weight: 700 !important;
+  font-weight: 500 !important;
   color: var(--text-muted) !important;
 }
 
@@ -1404,7 +1418,7 @@ body:has(.modal-overlay.active) .badge-dot {
 }
 
 .table-type {
-  font-size: 0.72rem;
+  font-size: var(--letra-legenda);
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -1413,16 +1427,12 @@ body:has(.modal-overlay.active) .badge-dot {
   color: var(--text-secondary);
 }
 
-.table-pnl {
-  font-weight: 700;
-}
-
 .table-notes {
   max-width: 250px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 0.8rem;
+  font-size: var(--letra-apoio);
   color: var(--text-muted);
 }
 
@@ -1596,7 +1606,7 @@ body.light-theme .rr-calculado {
 
 .rr-rotulo,
 .rr-detalhe {
-  font-size: 0.82rem;
+  font-size: var(--letra-apoio);
   color: var(--text-secondary);
 }
 
@@ -1609,7 +1619,7 @@ body.light-theme .rr-calculado {
 }
 
 .rr-valor {
-  font-size: 1.6rem;
+  font-size: var(--letra-titulo);
   line-height: 32px;
   font-weight: 800;
   letter-spacing: -0.5px;
@@ -1740,7 +1750,7 @@ body.light-theme .rr-calculado {
   border: none;
   color: var(--texto-link);
   font-family: var(--font-primary);
-  font-size: 0.82rem;
+  font-size: var(--letra-apoio);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1757,7 +1767,7 @@ body.light-theme .rr-calculado {
 }
 
 .btn-add-imagem strong {
-  font-size: 0.95rem;
+  font-size: var(--letra-corpo);
   color: var(--text-active);
 }
 
@@ -1775,7 +1785,7 @@ body.light-theme .rr-calculado {
 }
 
 .modal-header h3 {
-  font-size: 1.25rem;
+  font-size: var(--letra-secao);
   font-weight: 700;
   color: var(--text-active);
   letter-spacing: -0.4px;
@@ -1819,7 +1829,7 @@ body.light-theme .rr-calculado {
 }
 
 .form-group label {
-  font-size: 0.8rem;
+  font-size: var(--letra-apoio);
   font-weight: 600;
   color: var(--text-secondary);
   margin-bottom: 8px;
@@ -1865,14 +1875,14 @@ body.light-theme .rr-calculado {
 .calc-card h3 {
   margin: 0 0 8px 0;
   font-family: var(--font-primary);
-  font-size: 1.1rem;
+  font-size: var(--letra-secao);
   font-weight: 700;
   color: var(--text-active);
   letter-spacing: -0.3px;
 }
 
 .calc-card-subtitle {
-  font-size: 0.88rem;
+  font-size: var(--letra-corpo);
   color: var(--text-muted);
   margin: 0 0 24px 0;
   font-weight: 400;
@@ -1898,7 +1908,7 @@ body.light-theme .rr-calculado {
 /* Labels e o container de Toggle */
 .form-group label,
 .label-with-toggle label {
-  font-size: 0.82rem;
+  font-size: var(--letra-apoio);
   font-weight: 600;
   color: var(--text-secondary);
   margin-bottom: 8px;
@@ -1937,7 +1947,7 @@ body.light-theme .rr-calculado {
   border-radius: var(--radius-md);
   color: var(--text-active);
   font-family: var(--font-secondary);
-  font-size: 0.9rem;
+  font-size: var(--letra-corpo);
   font-weight: 500;
   outline: none;
   transition: all var(--transition-fast);
@@ -2063,7 +2073,7 @@ body.light-theme .campo-entrada select {
 /* Tamanho da posição: a resposta da página, primeiro e maior que tudo */
 .calc-tamanho-rotulo {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: var(--letra-corpo);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -2071,11 +2081,11 @@ body.light-theme .campo-entrada select {
 .calc-tamanho {
   margin: 4px 0 0;
   color: var(--text-secondary);
-  font-size: 1rem;
+  font-size: var(--letra-corpo);
 }
 
 .calc-tamanho strong {
-  font-size: 3rem;
+  font-size: var(--letra-resposta);
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -1.5px;
@@ -2091,7 +2101,7 @@ body.light-theme .campo-entrada select {
   /* A linha existe sempre: sem ela, o painel pularia enquanto se digita */
   min-height: 1.4em;
   margin: 6px 0 10px;
-  font-size: 0.85rem;
+  font-size: var(--letra-apoio);
   line-height: 1.4;
   color: var(--texto-aviso);
 }
@@ -2104,7 +2114,7 @@ body.light-theme .campo-entrada select {
   gap: 12px;
   padding: 12px 8px;
   border-bottom: 1px solid var(--border-light);
-  font-size: 0.9rem;
+  font-size: var(--letra-corpo);
   transition: background-color var(--transition-fast);
 }
 
@@ -2126,7 +2136,7 @@ body.light-theme .campo-entrada select {
   color: var(--text-active);
   font-family: var(--font-secondary); /* Fonte mono para números */
   font-weight: 600;
-  font-size: 1rem;
+  font-size: var(--letra-corpo);
   font-variant-numeric: tabular-nums; /* Números alinhados */
 }
 
@@ -2134,7 +2144,7 @@ body.light-theme .campo-entrada select {
   margin-top: 12px;
   padding: 0 8px;
   color: var(--text-muted);
-  font-size: 0.82rem;
+  font-size: var(--letra-apoio);
   line-height: 1.6;
 }
 
@@ -2177,7 +2187,7 @@ body.light-theme .campo-entrada select {
 /* Linha embaixo do stop (quanto vale 1 pip) e do risco (de onde veio) */
 .calc-dica {
   margin: 8px 0 0;
-  font-size: 0.8rem;
+  font-size: var(--letra-apoio);
   line-height: 1.4;
   color: var(--text-secondary);
 }
@@ -2190,7 +2200,7 @@ body.light-theme .campo-entrada select {
   background: none;
   color: var(--texto-link);
   font-family: var(--font-secondary);
-  font-size: 0.8rem;
+  font-size: var(--letra-apoio);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -2218,7 +2228,7 @@ body.light-theme .campo-entrada select {
   border: none;
   color: var(--text-muted);
   font-family: var(--font-secondary);
-  font-size: 0.75rem;
+  font-size: var(--letra-legenda);
   font-weight: 700;
   padding: 5px 12px;
   border-radius: 18px;
@@ -2270,7 +2280,7 @@ textarea {
   border-radius: var(--radius-md);
   color: var(--text-active);
   font-family: var(--font-secondary);
-  font-size: 0.88rem;
+  font-size: var(--letra-corpo);
   line-height: 1.5;
   outline: none;
   resize: vertical;
@@ -2284,7 +2294,7 @@ textarea:focus {
 }
 
 .form-help {
-  font-size: 0.72rem;
+  font-size: var(--letra-legenda);
   color: var(--text-muted);
   margin-top: 6px;
 }
@@ -2305,7 +2315,7 @@ textarea:focus {
   flex-wrap: wrap;
   align-items: center;
   gap: 0 14px;
-  font-size: 0.86rem;
+  font-size: var(--letra-apoio);
   color: var(--text-secondary);
 }
 
@@ -2341,7 +2351,7 @@ textarea:focus {
   color: var(--texto-danger);
   padding: 10px 16px;
   border-radius: var(--radius-md);
-  font-size: 0.88rem;
+  font-size: var(--letra-corpo);
   font-weight: 600;
   cursor: pointer;
   transition: var(--transition-fast);
@@ -2389,14 +2399,14 @@ textarea:focus {
 }
 
 .placeholder-content h2 {
-  font-size: 1.4rem;
+  font-size: var(--letra-titulo);
   font-weight: 700;
   color: var(--text-active);
   margin-bottom: 8px;
 }
 
 .placeholder-content p {
-  font-size: 0.9rem;
+  font-size: var(--letra-corpo);
   color: var(--text-muted);
   margin-bottom: 24px;
   max-width: 400px;
@@ -2410,6 +2420,10 @@ textarea:focus {
    que troca a largura mínima do card e deixa o número de colunas cair. */
 
 @media (max-width: 1100px) {
+  /* O topo não comporta os três textos ao lado de um e-mail comprido */
+  .topbar-center {
+    display: none;
+  }
   .kpi-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -2687,7 +2701,7 @@ body.light-theme .empty-table-state :is(i, svg) {
   border-radius: var(--radius-md);
   color: var(--text-active);
   font-family: var(--font-secondary);
-  font-size: 0.9rem;
+  font-size: var(--letra-corpo);
   font-weight: 500;
   outline: none;
   transition: all var(--transition-fast);
@@ -2741,7 +2755,7 @@ body.light-theme .plan-card .form-group select {
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   cursor: pointer;
-  font-size: 0.88rem;
+  font-size: var(--letra-corpo);
   font-weight: 600;
   color: var(--text-active);
 }
@@ -2845,7 +2859,7 @@ body.lightbox-aberto {
   max-width: min(340px, calc(100% - 152px));
   /* Branco fixo pelo mesmo motivo do contador, logo abaixo */
   color: #fff;
-  font-size: 0.95rem;
+  font-size: var(--letra-corpo);
   line-height: 1.5;
   text-align: center;
 }
@@ -2899,7 +2913,7 @@ body.lightbox-aberto {
      (#4b5563) no tema claro — medido, o contador cairia para 2,7:1 sobre o
      fundo, ilegível. Os botões aqui já usam #fff pelo mesmo motivo. */
   color: rgba(255, 255, 255, 0.8);
-  font-size: 0.8rem;
+  font-size: var(--letra-apoio);
   font-weight: 600;
   letter-spacing: 0.4px;
 }
@@ -2965,7 +2979,7 @@ body.carga-falhou .main-content:has(
 .falha-caixa :is(h1, h2) {
   margin: 18px 0 8px;
   color: var(--text-active);
-  font-size: 1.3rem;
+  font-size: var(--letra-titulo);
   font-weight: 700;
   letter-spacing: -0.4px;
 }
@@ -2973,7 +2987,7 @@ body.carga-falhou .main-content:has(
 .falha-caixa p {
   margin-bottom: 22px;
   color: var(--text-secondary);
-  font-size: 0.95rem;
+  font-size: var(--letra-corpo);
   line-height: 1.5;
 }
 
@@ -3025,7 +3039,7 @@ body.carga-falhou .main-content:has(
 /* As sete emoções numa linha só no computador */
 .modal-contexto .chip-emocao {
   padding: 8px 12px;
-  font-size: 0.81rem;
+  font-size: var(--letra-apoio);
 }
 
 /* Recolhe plano, emoção e observações; só existe no celular */
@@ -3036,7 +3050,7 @@ body.carga-falhou .main-content:has(
 /* Rótulo de grupo que não é <label> (os botões não são um campo único) */
 .form-label {
   display: block;
-  font-size: 0.82rem;
+  font-size: var(--letra-apoio);
   font-weight: 600;
   color: var(--text-secondary);
   margin-bottom: 8px;
@@ -3069,7 +3083,7 @@ body.carga-falhou .main-content:has(
   background: rgba(255, 255, 255, 0.04);
   color: var(--text-secondary);
   font-family: var(--font-secondary);
-  font-size: 0.84rem;
+  font-size: var(--letra-apoio);
   font-weight: 500;
   cursor: pointer;
   transition: all var(--transition-fast);
@@ -3091,7 +3105,7 @@ body.carga-falhou .main-content:has(
   background: rgba(255, 255, 255, 0.04);
   color: var(--text-secondary);
   font-family: var(--font-secondary);
-  font-size: 0.88rem;
+  font-size: var(--letra-corpo);
   font-weight: 500;
   cursor: pointer;
   transition: all var(--transition-fast);
@@ -3169,7 +3183,7 @@ body.light-theme .segmento-opcao[aria-checked="true"] {
 }
 
 .analise-filtro span {
-  font-size: 0.75rem;
+  font-size: var(--letra-legenda);
   font-weight: 600;
   color: var(--text-muted);
   text-transform: uppercase;
@@ -3183,7 +3197,7 @@ body.light-theme .segmento-opcao[aria-checked="true"] {
   border-radius: var(--radius-md);
   color: var(--text-active);
   font-family: var(--font-secondary);
-  font-size: 0.88rem;
+  font-size: var(--letra-corpo);
   font-weight: 500;
   outline: none;
   cursor: pointer;
@@ -3228,7 +3242,7 @@ body.light-theme .analise-filtro select {
   background: none;
   color: var(--text-secondary);
   font-family: var(--font-primary);
-  font-size: 0.9rem;
+  font-size: var(--letra-corpo);
   font-weight: 500;
   cursor: pointer;
   margin-bottom: -1px;
@@ -3301,7 +3315,7 @@ body.light-theme .analise-filtro select {
 
 .analise-nota {
   padding: 14px 20px 18px;
-  font-size: 0.76rem;
+  font-size: var(--letra-legenda);
   color: var(--text-muted);
   line-height: 1.5;
   border-top: 1px solid var(--border-light);
@@ -3337,7 +3351,7 @@ body.valores-ocultos .analise-barra {
 .analise-destaque.vazio  { border-left-color: var(--border-card); }
 
 .analise-destaque-rotulo {
-  font-size: 0.72rem;
+  font-size: var(--letra-legenda);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.6px;
@@ -3345,13 +3359,13 @@ body.valores-ocultos .analise-barra {
 }
 
 .analise-destaque-titulo {
-  font-size: 1.1rem;
+  font-size: var(--letra-secao);
   font-weight: 700;
   color: var(--text-active);
 }
 
 .analise-destaque-detalhe {
-  font-size: 0.82rem;
+  font-size: var(--letra-apoio);
   color: var(--text-secondary);
 }
 
@@ -3386,7 +3400,7 @@ body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative)
   background-color: var(--bg-card);
   color: var(--text-active);
   font-family: var(--font-primary);
-  font-size: 0.94rem;
+  font-size: var(--letra-corpo);
   font-weight: 700;
   cursor: pointer;
 }
@@ -3447,7 +3461,7 @@ body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative)
   background: none;
   color: var(--text-active);
   font-family: var(--font-primary);
-  font-size: 0.88rem;
+  font-size: var(--letra-corpo);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -3472,7 +3486,7 @@ body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative)
 .menu-conta-total {
   flex-shrink: 0;
   font-family: var(--font-secondary);
-  font-size: 0.82rem;
+  font-size: var(--letra-apoio);
   color: var(--text-secondary);
 }
 
@@ -3502,7 +3516,7 @@ body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative)
 }
 
 .limite-rotulo {
-  font-size: 0.88rem;
+  font-size: var(--letra-apoio);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -3512,7 +3526,7 @@ body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative)
 }
 
 .limite-valor {
-  font-size: 1.2rem;
+  font-size: var(--letra-destaque);
   font-weight: 800;
   letter-spacing: -0.4px;
   color: var(--text-active);
@@ -3520,7 +3534,7 @@ body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative)
 
 .limite-de,
 .limite-texto {
-  font-size: 0.82rem;
+  font-size: var(--letra-apoio);
   color: var(--text-secondary);
 }
 
@@ -3550,13 +3564,13 @@ body.valores-ocultos .analise-destaque-detalhe :is(.pnl-positive, .pnl-negative)
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 0.9rem;
+  font-size: var(--letra-corpo);
 }
 
 .limites-parada:empty { display: none; }
 
 .limites-parada strong {
-  font-size: 1.08rem;
+  font-size: var(--letra-valor);
   font-weight: 800;
   color: var(--text-active);
 }
@@ -3601,7 +3615,7 @@ body.light-theme .painel-limites.limite-atingido {
 }
 
 #page-trading-journal .page-header {
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 
 #page-trading-journal .page-title-area h1 {
@@ -3631,7 +3645,6 @@ body.light-theme .painel-limites.limite-atingido {
 
 #page-trading-journal .chart-header h3 {
   margin: 0;
-  font-size: 0.92rem;
 }
 
 /* No PC, o que o gráfico ganhou de altura saiu daqui, para a primeira fileira
@@ -3647,7 +3660,7 @@ body.light-theme .painel-limites.limite-atingido {
 /* Formulário da operação: a linha sob Valor e Risco e a caixa de limite atingido */
 .aviso-risco {
   margin-top: -6px;
-  font-size: 0.86rem;
+  font-size: var(--letra-apoio);
   line-height: 1.4;
   color: var(--text-secondary);
 }
@@ -3663,7 +3676,7 @@ body.light-theme .painel-limites.limite-atingido {
   border: 1px solid var(--color-danger-border);
   border-radius: var(--radius-md);
   background-color: var(--color-danger-bg);
-  font-size: 0.88rem;
+  font-size: var(--letra-corpo);
   line-height: 1.45;
   color: var(--texto-danger);
 }
@@ -3700,7 +3713,7 @@ body.light-theme .painel-limites.limite-atingido {
   display: flex;
   align-items: center;
   min-height: var(--altura-campo);
-  font-size: 0.88rem;
+  font-size: var(--letra-corpo);
   color: var(--text-secondary);
 }
 
@@ -3709,12 +3722,12 @@ body.light-theme .painel-limites.limite-atingido {
 }
 
 .conta-ajuda {
-  font-size: 0.82rem;
+  font-size: var(--letra-apoio);
   color: var(--text-secondary);
 }
 
 .conta-erro {
-  font-size: 0.86rem;
+  font-size: var(--letra-apoio);
   color: var(--texto-danger);
 }
 
@@ -3839,11 +3852,23 @@ body.light-theme .painel-limites.limite-atingido {
   }
 }
 
+/* Sem espaço ao lado de um e-mail comprido: na janela estreita e logo acima de
+   900px, onde o menu fixo toma parte da largura */
+@media (max-width: 760px), (min-width: 901px) and (max-width: 1000px) {
+  .platform-title-sufixo {
+    display: none;
+  }
+}
+
 @media (max-width: 600px) {
-  .platform-title-sufixo,
   .access-badge,
   .user-profile {
     display: none;
+  }
+  /* Com o menu recolhido, este é o único nome do app na tela */
+  .platform-title {
+    font-size: var(--letra-corpo);
+    color: var(--text-active);
   }
 
   .page-header {
@@ -3852,6 +3877,9 @@ body.light-theme .painel-limites.limite-atingido {
   }
   .page-title-area {
     flex: 1 1 220px;
+  }
+  .page-title-area h1 {
+    font-size: var(--letra-valor);
   }
 
   /* Diário: título, olho e conta numa linha só; "Nova operação" fica à mão, no pé da tela */
@@ -3866,7 +3894,6 @@ body.light-theme .painel-limites.limite-atingido {
   }
   #page-trading-journal .page-title-area h1 {
     margin: 0;
-    font-size: 1.3rem;
   }
   .seletor-conta {
     order: 1;
@@ -3931,7 +3958,7 @@ body.light-theme .painel-limites.limite-atingido {
     grid-column: 1 / -1;
   }
   .kpi-grid .kpi-value {
-    font-size: clamp(0.95rem, 13.8cqi, 1.2rem);
+    font-size: clamp(0.95rem, 13.8cqi, var(--letra-titulo));
   }
 
   .card-chart-container {
@@ -3983,11 +4010,11 @@ body.light-theme .painel-limites.limite-atingido {
     padding-right: 14px;
   }
   .trades-table th {
-    font-size: 0.7rem;
+    font-size: var(--letra-legenda);
     letter-spacing: 0.2px;
   }
   .trades-table td {
-    font-size: 0.84rem;
+    font-size: var(--letra-apoio);
   }
   .table-pnl {
     white-space: nowrap;
@@ -4053,7 +4080,7 @@ body.light-theme .painel-limites.limite-atingido {
 }
 
 .operacao-resultado {
-  font-size: 1.25rem;
+  font-size: var(--letra-destaque);
   font-weight: 800;
   letter-spacing: -0.4px;
 }
@@ -4150,7 +4177,7 @@ body.light-theme .painel-limites.limite-atingido {
   margin: 0;
   padding: 16px;
   color: var(--text-secondary);
-  font-size: 0.9rem;
+  font-size: var(--letra-corpo);
   text-align: center;
 }
 
@@ -4160,7 +4187,7 @@ body.light-theme .painel-limites.limite-atingido {
   background: none;
   color: var(--text-secondary);
   font-family: var(--font-secondary);
-  font-size: 0.9rem;
+  font-size: var(--letra-corpo);
   cursor: pointer;
 }
 
@@ -4213,7 +4240,7 @@ body.light-theme .painel-limites.limite-atingido {
   gap: 16px;
   padding: 9px 0;
   border-bottom: 1px solid var(--border-light);
-  font-size: 0.9rem;
+  font-size: var(--letra-corpo);
 }
 
 .operacao-dados dt {
@@ -4233,7 +4260,7 @@ body.light-theme .painel-limites.limite-atingido {
 .operacao-notas {
   margin: 14px 0 0;
   color: var(--text-primary);
-  font-size: 0.9rem;
+  font-size: var(--letra-corpo);
   line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -4244,7 +4271,7 @@ body.light-theme .painel-limites.limite-atingido {
   align-items: center;
   gap: 12px;
   color: var(--text-secondary);
-  font-size: 0.88rem;
+  font-size: var(--letra-corpo);
   font-variant-numeric: tabular-nums;
 }
 
@@ -4313,13 +4340,13 @@ body.light-theme .painel-limites.limite-atingido {
     background: none;
     color: var(--text-secondary);
     font-family: var(--font-primary);
-    font-size: 0.86rem;
+    font-size: var(--letra-apoio);
     text-align: left;
     cursor: pointer;
   }
   .btn-leitura strong {
     flex: 1 0 auto;
-    font-size: 0.95rem;
+    font-size: var(--letra-corpo);
     color: var(--text-active);
   }
   .btn-leitura span {
