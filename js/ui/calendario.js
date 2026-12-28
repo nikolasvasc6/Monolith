@@ -1,5 +1,5 @@
 /**
- * Modo "Mês" do Diário: um mês, o resultado de cada dia e as operações do dia tocado.
+ * Modo "Calendário" do Diário: um mês, o resultado de cada dia e as operações do dia tocado.
  * --------------------------------------------------------------
  * A conta vem de js/calendario.js; aqui é só tela. O app.js passa em initCalendario:
  *   ler()            → operações da conta aberta

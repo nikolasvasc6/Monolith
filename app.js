@@ -775,7 +775,7 @@ function renderApp() {
   renderLimites();
   atualizarContaDaCalculadora({ id: state.conta.id, nome: state.conta.name, risco: riscoPorOperacao(state.conta) });
   updateKPIs(blockTrades);
-  // Antes do gráfico: no modo Mês, é o calendário que sabe qual mês está aberto
+  // Antes do gráfico: no modo Calendário, é ele que sabe qual mês está aberto
   if (vendoMes) desenharCalendario();
   desenharGraficoDoDiario();
   renderDashboard();
@@ -1167,7 +1167,7 @@ function trocarVisao(visao) {
   renderApp();
 }
 
-/** Bloco ou mês: vale para a página inteira (indicadores, gráfico e operações). */
+/** Bloco ou calendário (modo 'mes'): vale para a página inteira (indicadores, gráfico e operações). */
 function trocarModo(modo) {
   vendoMes = modo === 'mes';
   mostrarVisao([

@@ -20,8 +20,43 @@
   <!-- Chart.js para o gráfico de performance -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 
+  <!-- Versão de cada módulo, para nunca misturar arquivo novo com antigo do cache.
+       Gerado por: node scripts/versoes.cjs -->
+  <script type="importmap">
+  { "imports": {
+    "./js/auth.js": "./js/auth.js?v=85338f4d",
+    "./js/calculadoras.js": "./js/calculadoras.js?v=d58964f9",
+    "./js/calendario.js": "./js/calendario.js?v=a84b470a",
+    "./js/config.js": "./js/config.js?v=29f1ab61",
+    "./js/contexto.js": "./js/contexto.js?v=b2d0a172",
+    "./js/csv.js": "./js/csv.js?v=14d1b907",
+    "./js/data-local.js": "./js/data-local.js?v=470512a5",
+    "./js/erros.js": "./js/erros.js?v=cb61a068",
+    "./js/image-processing.js": "./js/image-processing.js?v=dae09062",
+    "./js/limites.js": "./js/limites.js?v=f95772d2",
+    "./js/services/accounts.js": "./js/services/accounts.js?v=f020c494",
+    "./js/services/plan.js": "./js/services/plan.js?v=f58f5a80",
+    "./js/services/preferences.js": "./js/services/preferences.js?v=d5237fbc",
+    "./js/services/rascunho.js": "./js/services/rascunho.js?v=5b33d53a",
+    "./js/services/trade-images.js": "./js/services/trade-images.js?v=d8e33258",
+    "./js/services/trades.js": "./js/services/trades.js?v=44c7f3a5",
+    "./js/supabase-client.js": "./js/supabase-client.js?v=846282f7",
+    "./js/ui/auth-ui.js": "./js/ui/auth-ui.js?v=95651f94",
+    "./js/ui/blocos.js": "./js/ui/blocos.js?v=f14d9911",
+    "./js/ui/calculadora.js": "./js/ui/calculadora.js?v=dad8b510",
+    "./js/ui/calendario.js": "./js/ui/calendario.js?v=6f6c2493",
+    "./js/ui/campo-setup.js": "./js/ui/campo-setup.js?v=3412d59b",
+    "./js/ui/contas.js": "./js/ui/contas.js?v=f63b1241",
+    "./js/ui/lightbox.js": "./js/ui/lightbox.js?v=dd0feb5b",
+    "./js/ui/menu-celular.js": "./js/ui/menu-celular.js?v=9afe2d6c",
+    "./js/ui/ocultar-valores.js": "./js/ui/ocultar-valores.js?v=5915be70",
+    "./js/ui/painel-limites.js": "./js/ui/painel-limites.js?v=07336b5d",
+    "./js/ui/ver-operacao.js": "./js/ui/ver-operacao.js?v=176c2e0c"
+  } }
+  </script>
+
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=seletor-1">
+  <link rel="stylesheet" href="style.css?v=seletor-2">
   <link rel="stylesheet" href="auth.css?v=acabamento-1">
 </head>
 <body>
@@ -414,7 +449,7 @@
           <div class="escolha">
             <div class="view-toggles" role="group" aria-label="Ver por">
               <button type="button" class="btn-toggle active" id="btn-modo-bloco" aria-pressed="true">Bloco</button>
-              <button type="button" class="btn-toggle" id="btn-modo-mes" aria-pressed="false">Mês</button>
+              <button type="button" class="btn-toggle" id="btn-modo-mes" aria-pressed="false">Calendário</button>
             </div>
             <!-- Qual bloco (js/ui/blocos.js) -->
             <div class="blocos" role="group" aria-label="Blocos">
@@ -496,7 +531,7 @@
           </div>
         </div>
 
-        <!-- Modo Mês: o calendário da conta inteira, antes do gráfico para caber na tela -->
+        <!-- Modo Calendário: o mês da conta inteira, antes do gráfico para caber na tela -->
         <div class="view-content" id="content-calendario-view">
           <div class="cal-resumo">
             <span>Resultado do mês <strong id="cal-resultado"></strong></span>
@@ -523,7 +558,7 @@
           </div>
         </div>
 
-        <!-- Como ver as operações do bloco (some no modo Mês) -->
+        <!-- Como ver as operações do bloco (some no modo Calendário) -->
         <div class="control-bar">
           <div class="view-toggles">
             <button class="btn-toggle active" id="btn-toggle-grid" title="Visualização em Grade">
@@ -1000,6 +1035,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=seletor-1"></script>
+  <script type="module" src="./app.js?v=seletor-2"></script>
 </body>
 </html>

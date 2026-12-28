@@ -113,9 +113,9 @@ são nomes velhos do mesmo app.
   combinação de DOIS fatores (ativo, direção, emoção, dia) com 5+ trades, pelo resultado somado.
   Mesmas regras dos KPIs (0x0 fora do win rate). Grupo com menos de 5 trades fica esmaecido.
   Expectativa em R só com trades que têm risco. Setup, horário e o mapa dia × hora saíram com os campos.
-- **Bloco ou Mês** (28/12/2026): o seletor no topo do Diário escolhe o que a página inteira mostra (`trocarModo`), com os números
+- **Bloco ou Calendário** (28/12/2026; no código, modo `mes`): o seletor no topo do Diário escolhe o que a página inteira mostra (`trocarModo`), com os números
   dos blocos ou as setas do mês ao lado. Nada mistura os dois. **Bloco:** painel de limites (Hoje e Semana), indicadores,
-  gráfico, Grid Visual ou Lista. **Mês:** uma linha de resumo (o Nikolas não quis ali os cinco cards nem o painel de limites), calendário e, embaixo, o gráfico do mês.
+  gráfico, Grid Visual ou Lista. **Calendário:** uma linha de resumo (o Nikolas não quis ali os cinco cards nem o painel de limites), calendário e, embaixo, o gráfico do mês.
 - **Calendário** (`js/calendario.js`, `js/ui/calendario.js`, 28/12/2026): resultado por dia da **conta inteira**, em semanas de
   domingo a sábado. Os totais do **mês** contam só os dias dele; o da **semana** conta os sete, inclusive os do mês vizinho (esmaecidos), para bater com o painel de limites. A força da
   cor é relativa ao maior dia do mês (some no modo oculto). Tocar no dia lista as operações dele abaixo da semana, e nelas a leitura,
@@ -143,7 +143,9 @@ são nomes velhos do mesmo app.
   (`monolith:valores-ocultos`), não no banco. Duas abas não sincronizam o modo.
 
 - **Cache:** mudou `style.css`, `auth.css` ou `app.js`, subir o `?v=` dele no `index.html`,
-  senão o navegador junta HTML novo com CSS/JS velhos.
+  senão o navegador junta HTML novo com CSS/JS velhos. Mudou **qualquer arquivo de `js/`**, rodar `node scripts/versoes.cjs`,
+  que atualiza o mapa de importação do `index.html`. Sem ele, `app.js` novo com módulo antigo do cache derrubou o app
+  no ar em 28/12/2026 ("O Monolith não carregou", mesmo recarregando). `tests/versoes.test.cjs` barra versão velha.
 
 ## Convenções de código e layout
 

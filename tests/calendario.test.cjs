@@ -98,7 +98,7 @@ test('muda de mês, abre operação de outro bloco e volta ao mês atual', async
   assert.equal(nomeDoMes(x), 'Dezembro de 2026');
 });
 
-test('Bloco ou Mês: a escolha do topo muda a página inteira', async () => {
+test('Bloco ou Calendário: a escolha do topo muda a página inteira', async () => {
   const x = await abrir();
   const ativo = (id) => x.el(id).classList.contains('active');
   assert.deepEqual([ativo('btn-modo-mes'), ativo('btn-modo-bloco'), ativo('content-calendario-view')], [true, false, true]);

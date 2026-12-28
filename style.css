@@ -897,7 +897,7 @@ button {
   border: 1px solid var(--surface-4);
 }
 
-/* No topo do Diário: bloco ou mês e, ao lado, qual deles. O que não é do modo aberto some. */
+/* No topo do Diário: bloco ou calendário e, ao lado, qual bloco ou mês. O que não é do modo aberto some. */
 .escolha {
   display: flex;
   align-items: center;
@@ -3995,7 +3995,7 @@ body.light-theme .painel-limites.limite-atingido {
   white-space: nowrap;
 }
 
-/* Sem largura para tudo numa linha, a escolha de bloco ou mês desce inteira */
+/* Sem largura para tudo numa linha, a escolha de bloco ou calendário desce inteira */
 @media (max-width: 1260px) {
   #page-trading-journal .page-header {
     display: grid;
@@ -4274,7 +4274,20 @@ body.light-theme .painel-limites.limite-atingido {
   }
   .escolha {
     justify-content: space-between;
-    gap: 12px;
+    gap: 8px;
+  }
+  /* "Calendário" e as setas do mês precisam caber na mesma linha */
+  .escolha .btn-toggle {
+    flex: auto;
+    padding-inline: 12px;
+  }
+  .cal-nav {
+    gap: 0;
+  }
+  @media (max-width: 380px) {
+    .escolha .btn-toggle {
+      padding-inline: 8px;
+    }
   }
   #page-trading-journal .page-title-area h1 {
     margin: 0;
