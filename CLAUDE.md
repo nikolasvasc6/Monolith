@@ -158,7 +158,8 @@ são nomes velhos do mesmo app.
   e o gráfico do Dashboard segue alto. O resumo Trades/Win Rate/P&L do gráfico saiu porque repetia os cards.
   No painel de limites, resultado positivo não mostra o limite nem a barra, que liam como meta.
 - **Cores do card de operação** saem das variáveis `--slot-*`, nos dois temas: fundo cheio, nunca a cor do
-  resultado com pouco alpha (o card sumia na página, 1.05 de contraste). Texto do card fica em 5:1 ou mais.
+  resultado com pouco alpha (o card sumia na página, 1.05 de contraste). Texto do card fica em 5:1 ou mais. O tom é **suave** de
+  propósito (o Nikolas pediu três vezes, dez/2026): não reforçar fundo nem borda.
 - **Uma coluna de conteúdo:** `--largura-secao` (1256px) centraliza toda `.page-section`
   (max-width soma o padding; `width: 100%`); a topbar fica de fora. Página nova herda, não cria
   centralização própria.
