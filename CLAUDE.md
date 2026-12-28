@@ -113,6 +113,10 @@ são nomes velhos do mesmo app.
   combinação de DOIS fatores (ativo, direção, emoção, dia) com 5+ trades, pelo resultado somado.
   Mesmas regras dos KPIs (0x0 fora do win rate). Grupo com menos de 5 trades fica esmaecido.
   Expectativa em R só com trades que têm risco. Setup, horário e o mapa dia × hora saíram com os campos.
+- **Calendário** (`js/calendario.js`, `js/ui/calendario.js`, 28/12/2026): resultado por dia da conta aberta, em semanas de
+  domingo a sábado. Os totais do **mês** contam só os dias dele; o da **semana** conta os sete, inclusive os do mês vizinho
+  (esmaecidos), para bater com o painel de limites. A força da cor é relativa ao maior dia do mês (some no modo oculto). Tocar no
+  dia abre as operações dele abaixo da semana, e nelas a leitura, que pode ser de **outro bloco**. Até 1280px entra o valor curto (`-1.3k`).
 - **Calculadora** (página única desde dez/2026; dados e conta em `js/calculadoras.js`, tela em
   `js/ui/calculadora.js`): abas Forex, Futuros EUA, B3 e BTC CFD, um formulário e um painel. Calcula **a
   cada tecla**, sem botão nem aviso flutuante; campo vazio mostra `—`, nunca o tamanho antigo. O risco em

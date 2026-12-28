@@ -21,7 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=acabamento-1">
+  <link rel="stylesheet" href="style.css?v=calendario-1">
   <link rel="stylesheet" href="auth.css?v=acabamento-1">
 </head>
 <body>
@@ -139,6 +139,11 @@
           <li>
             <a href="#" class="nav-item active" data-tab="trading-journal">
               <span>Diário de Trading</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item" data-tab="calendario">
+              <span>Calendário</span>
             </a>
           </li>
           <li>
@@ -540,6 +545,56 @@
             </table>
           </div>
         </div>
+
+      </section>
+
+      <!-- ====== Calendário do mês (js/calendario.js, js/ui/calendario.js) ====== -->
+      <section class="page-section" id="page-calendario">
+
+        <div class="page-header cal-topo">
+          <div class="page-title-area">
+            <h1>Calendário</h1>
+            <p id="calendario-subtitulo">Resultado de cada dia</p>
+          </div>
+          <div class="cal-nav" role="group" aria-label="Mês">
+            <button type="button" id="calendario-anterior" aria-label="Mês anterior"><i data-lucide="chevron-left"></i></button>
+            <h2 id="calendario-mes" tabindex="-1" aria-live="polite"></h2>
+            <button type="button" id="calendario-proximo" aria-label="Próximo mês"><i data-lucide="chevron-right"></i></button>
+            <button type="button" class="btn-vazio" id="calendario-atual" hidden>Mês atual</button>
+          </div>
+          <div class="page-header-actions">
+            <button id="btn-ocultar-valores-calendario" class="btn-ocultar-valores" title="Ocultar valores" aria-label="Ocultar valores">
+              <i data-lucide="eye-off"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="kpi-grid cal-resumo">
+          <div class="kpi-card" id="cal-kpi-resultado">
+            <div class="kpi-data">
+              <span class="kpi-title">Resultado do mês</span>
+              <div class="kpi-value-row"><span class="kpi-value" id="cal-resultado"></span></div>
+              <span class="kpi-indicator" id="cal-operacoes"></span>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-data">
+              <span class="kpi-title">Win rate</span>
+              <div class="kpi-value-row"><span class="kpi-value" id="cal-win-rate"></span></div>
+              <span class="kpi-indicator" id="cal-win-rate-de"></span>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-data">
+              <span class="kpi-title">Dias positivos</span>
+              <div class="kpi-value-row"><span class="kpi-value" id="cal-dias"></span></div>
+              <span class="kpi-indicator" id="cal-dias-contra"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="cal-grade" id="calendario-grade"></div>
+        <p class="cal-vazio" id="calendario-vazio" hidden>Nenhuma operação neste mês.</p>
 
       </section>
 
@@ -976,6 +1031,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=acabamento-1"></script>
+  <script type="module" src="./app.js?v=calendario-1"></script>
 </body>
 </html>

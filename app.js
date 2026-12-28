@@ -58,6 +58,7 @@ import { desenharPainelDeLimites, limiteAtingido } from './js/ui/painel-limites.
 import { initCalculadora, atualizarContaDaCalculadora } from './js/ui/calculadora.js';
 import { initBlocos, desenharBlocos } from './js/ui/blocos.js';
 import { initCampoSetup, preencherSetup, lerSetup, mesmoSetup } from './js/ui/campo-setup.js';
+import { initCalendario, desenharCalendario, focarNoCalendario } from './js/ui/calendario.js';
 import { initVerOperacao, abrirOperacao, fecharOperacao, retomarOperacao, moverOperacao, atualizarOperacao, operacaoAberta } from './js/ui/ver-operacao.js';
 import { limitesDaConta, riscoPorOperacao, stopPassaDoLimite } from './js/limites.js';
 import { planilhaDeOperacoes } from './js/csv.js';
@@ -137,6 +138,7 @@ const DOM = {};
 function cacheDOM() {
   DOM.navItems          = document.querySelectorAll('.nav-item');
   DOM.pageSections      = document.querySelectorAll('.page-section');
+  DOM.pageCalendario    = document.getElementById('page-calendario');
   DOM.pageTradingJournal= document.getElementById('page-trading-journal');
   DOM.pagePlaceholder   = document.getElementById('page-placeholder');
   DOM.pageCalculadora   = document.getElementById('page-calculadora');
@@ -243,6 +245,7 @@ function cacheDOM() {
   DOM.btnOcultarValores     = document.getElementById('btn-ocultar-valores');
   DOM.btnOcultarValoresDash = document.getElementById('btn-ocultar-valores-dash');
   DOM.btnOcultarValoresAnalise = document.getElementById('btn-ocultar-valores-analise');
+  DOM.btnOcultarValoresCalendario = document.getElementById('btn-ocultar-valores-calendario');
   DOM.btnLogout         = document.getElementById('btn-logout');
   DOM.planForm          = document.getElementById('plan-form');
   DOM.btnSavePlan       = document.getElementById('btn-save-plan');
@@ -771,6 +774,7 @@ function renderApp() {
   desenharGraficoDoDiario();
   renderDashboard();
   renderAnaliseContexto();
+  renderCalendario();
 
   if (currentView === 'grid') renderGridView(blockTrades);
   else                        renderListView(blockTrades);
@@ -1628,6 +1632,11 @@ function agruparPorContexto(trades, segmento) {
 
 function classeDeValor(v) {
   return v > 0 ? 'pnl-positive' : v < 0 ? 'pnl-negative' : '';
+}
+
+function renderCalendario() {
+  document.getElementById('calendario-subtitulo').textContent = state.contas.length > 1 ? `Conta aberta: ${state.conta.name}` : 'Resultado de cada dia';
+  desenharCalendario();
 }
 
 function renderAnaliseContexto() {
@@ -2715,10 +2724,20 @@ function setupEventListeners() {
     ampliar: ampliarImagens,
     aoEditar: openTradeModal,
     aoFechar: ({ id, posicao, mudou }) => {
+      if (DOM.pageCalendario.classList.contains('active')) { focarNoCalendario(id); return; }
       // Sem rolar, porque o card clicado está à vista; quem andou pelas setas cai no último lido
       focarCardDaGrade({ id, posicao }, { preventScroll: true });
       if (mudou && currentView === 'grid') document.activeElement?.scrollIntoView?.({ block: 'center' });
     }
+  });
+
+  initCalendario({
+    ler: getAllTrades,
+    estatisticas: computeStats,
+    abrir: abrirOperacao,
+    dinheiro: formatCurrency,
+    comSinal: formatCurrencySigned,
+    escapar: escapeHTML
   });
 
   // Análise por contexto: filtros e abas re-renderizam só a tabela
@@ -2741,6 +2760,7 @@ function setupEventListeners() {
     'dashboard':       DOM.pageDashboard,
     'analise-contexto':DOM.pageAnalise,
     'trading-journal': DOM.pageTradingJournal,
+    'calendario':      DOM.pageCalendario,
     'calculadora':     DOM.pageCalculadora,
     'trading-plan':    DOM.pageTradingPlan
   };
@@ -2758,6 +2778,7 @@ function setupEventListeners() {
         if (tabName === 'trading-journal') renderApp();
         else if (tabName === 'dashboard') renderDashboard();
         else if (tabName === 'analise-contexto') renderAnaliseContexto();
+        else if (tabName === 'calendario') renderCalendario();
         else if (tabName === 'trading-plan' && !state.plan && currentUser) {
           carregarPlanoQueFaltou().catch((err) => console.error('[Plan] nova tentativa falhou', err));
         }
@@ -2924,6 +2945,7 @@ function setupEventListeners() {
   DOM.btnOcultarValores.addEventListener('click', alternarValoresOcultos);
   DOM.btnOcultarValoresDash.addEventListener('click', alternarValoresOcultos);
   DOM.btnOcultarValoresAnalise.addEventListener('click', alternarValoresOcultos);
+  DOM.btnOcultarValoresCalendario.addEventListener('click', alternarValoresOcultos);
 
   // Logout
   if (DOM.btnLogout) {
@@ -3162,7 +3184,7 @@ function atualizarBotoesOcultar() {
   const oculto = estaOculto();
   const icone  = oculto ? 'eye' : 'eye-off';
   const rotulo = oculto ? 'Mostrar valores' : 'Ocultar valores';
-  [DOM.btnOcultarValores, DOM.btnOcultarValoresDash, DOM.btnOcultarValoresAnalise].forEach((btn) => {
+  [DOM.btnOcultarValores, DOM.btnOcultarValoresDash, DOM.btnOcultarValoresAnalise, DOM.btnOcultarValoresCalendario].forEach((btn) => {
     if (!btn) return;
     btn.innerHTML = `<i data-lucide="${icone}"></i>`;
     btn.title = rotulo;

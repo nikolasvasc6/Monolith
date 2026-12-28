@@ -114,9 +114,13 @@
   --slot-win-bg: #0b211a;
   --slot-win-border: rgba(16, 185, 129, 0.24);
   --slot-win-texto: #30bd8b;
+  --cal-win-2: #0c2e23;
+  --cal-win-3: #0e3c2d;
   --slot-loss-bg: #271217;
   --slot-loss-border: rgba(244, 63, 94, 0.27);
   --slot-loss-texto: #e67688;
+  --cal-loss-2: #37161e;
+  --cal-loss-3: #471a26;
   --slot-zero-bg: #191919;
   --slot-zero-border: rgba(255, 255, 255, 0.14);
   --slot-texto-menor: #c2c2c2;
@@ -2553,6 +2557,317 @@ textarea:focus {
 }
 
 /* ==========================================================================
+   CALENDÁRIO DO MÊS
+   Sete dias e o total da semana; o detalhe do dia ocupa a linha de baixo.
+   As cores partem das do card de operação e sobem dois degraus, conforme o
+   tamanho do resultado no mês. O texto fica em 4,5:1 ou mais no degrau mais forte.
+   ========================================================================== */
+.cal-topo {
+  gap: 16px;
+}
+
+.cal-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: auto;
+}
+
+.cal-nav h2 {
+  min-width: 164px;
+  font-size: var(--letra-secao);
+  font-weight: 700;
+  color: var(--text-active);
+  text-align: center;
+  outline: none;
+}
+
+.cal-nav button:not(.btn-vazio) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-2);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.cal-nav button:not(.btn-vazio):hover:enabled {
+  background-color: var(--surface-6);
+  color: var(--text-active);
+}
+
+.cal-nav button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.cal-nav .btn-vazio {
+  margin-top: 0;
+}
+
+.cal-nav :is(i, svg) {
+  width: 18px;
+  height: 18px;
+}
+
+.kpi-grid.cal-resumo {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.cal-grade {
+  --vao-dias: 8px;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--vao-dias);
+  margin-bottom: 32px;
+}
+
+.cal-cabecalho {
+  padding: 0 12px;
+  font-size: var(--letra-legenda);
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.cal-dia,
+.cal-semana {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 84px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: none;
+  font-family: var(--font-primary);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.cal-dia time {
+  font-size: var(--letra-legenda);
+  color: var(--text-secondary);
+}
+
+.cal-dia.hoje time {
+  font-weight: 800;
+  color: var(--text-active);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cal-dia.fora {
+  opacity: 0.45;
+}
+
+.cal-valor,
+.cal-valor-curto {
+  margin-top: auto;
+  font-size: var(--letra-corpo);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cal-valor-curto {
+  display: none;
+}
+
+.cal-grade small {
+  font-size: var(--letra-legenda);
+  color: var(--slot-texto-menor);
+}
+
+.cal-dia.cal-win { background: var(--slot-win-bg); border-color: var(--slot-win-border); }
+.cal-dia.cal-loss { background: var(--slot-loss-bg); border-color: var(--slot-loss-border); }
+.cal-dia.cal-zero { background: var(--slot-zero-bg); border-color: var(--slot-zero-border); }
+body:not(.valores-ocultos) .cal-win.cal-nivel-2 { background: var(--cal-win-2); }
+body:not(.valores-ocultos) .cal-win.cal-nivel-3 { background: var(--cal-win-3); }
+body:not(.valores-ocultos) .cal-loss.cal-nivel-2 { background: var(--cal-loss-2); }
+body:not(.valores-ocultos) .cal-loss.cal-nivel-3 { background: var(--cal-loss-3); }
+
+.cal-dia.cal-nivel-0 time,
+.cal-dia.cal-nivel-1 time,
+.cal-dia.cal-nivel-2 time,
+.cal-dia.cal-nivel-3 time { color: var(--slot-texto-menor); }
+
+.cal-win :is(.cal-valor, .cal-valor-curto), .cal-detalhe .cal-win { color: var(--slot-win-texto); }
+.cal-loss :is(.cal-valor, .cal-valor-curto), .cal-detalhe .cal-loss { color: var(--slot-loss-texto); }
+.cal-zero :is(.cal-valor, .cal-valor-curto), .cal-detalhe .cal-zero { color: var(--text-active); }
+
+button.cal-dia {
+  cursor: pointer;
+}
+
+button.cal-dia:hover,
+button.cal-dia[aria-expanded="true"] {
+  border-color: var(--text-secondary);
+}
+
+.cal-semana {
+  border-color: transparent;
+}
+
+.cal-semana-rotulo {
+  display: none;
+}
+
+.cal-detalhe {
+  grid-column: 1 / -1;
+  padding: 16px;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-card);
+}
+
+.cal-detalhe h3 {
+  margin: 0 0 8px;
+  font-size: var(--letra-corpo);
+  font-weight: 700;
+  color: var(--text-active);
+}
+
+.cal-detalhe button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 8px;
+  border: none;
+  border-top: 1px solid var(--border-light);
+  background: none;
+  color: var(--text-secondary);
+  font-family: var(--font-primary);
+  font-size: var(--letra-corpo);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cal-detalhe button:hover {
+  background-color: var(--surface-4);
+}
+
+.cal-detalhe button strong {
+  color: var(--text-active);
+  overflow-wrap: anywhere;
+}
+
+.cal-detalhe button > :last-child {
+  margin-left: auto;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cal-vazio {
+  margin: -8px 0 32px;
+  color: var(--text-secondary);
+  font-size: var(--letra-corpo);
+  text-align: center;
+}
+
+.cal-vazio[hidden] {
+  display: none;
+}
+
+body.valores-ocultos .cal-grade [data-valor-real] {
+  color: var(--text-secondary);
+}
+
+/* Janela estreita: "- $1,250.00" não cabe no quadrado, entra "-1.3k" */
+@media (max-width: 1280px) {
+  .cal-valor { display: none; }
+  .cal-valor-curto { display: block; }
+}
+
+/* Mais estreita ainda: nem "3 operações" cabe; a contagem está no detalhe do dia */
+@media (max-width: 1100px) {
+  .cal-dia,
+  .cal-semana {
+    padding: 8px;
+  }
+  .cal-cabecalho {
+    padding: 0 8px;
+  }
+  .cal-grade small {
+    display: none;
+  }
+}
+
+/* Celular: sete dias na largura e o total vira uma linha embaixo da semana */
+@media (max-width: 760px) {
+  .cal-topo {
+    flex-wrap: wrap;
+  }
+  .cal-topo .page-header-actions {
+    margin-left: auto;
+  }
+  .cal-nav {
+    order: 1;
+    flex: 0 0 100%;
+  }
+  .cal-nav button:not(.btn-vazio) {
+    width: 44px;
+    height: 44px;
+  }
+  .cal-nav h2 {
+    min-width: 150px;
+  }
+  .kpi-grid.cal-resumo {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cal-grade {
+    --vao-dias: 4px;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .cal-cabecalho {
+    padding: 0;
+    text-align: center;
+  }
+  .cal-cabecalho-semana,
+  .cal-semana.vazia {
+    display: none;
+  }
+  .cal-dia {
+    min-height: 52px;
+    padding: 4px 2px;
+    border-radius: var(--radius-sm);
+    text-align: center;
+  }
+  .cal-dia .cal-valor-curto {
+    font-size: var(--letra-legenda);
+    letter-spacing: -0.3px;
+  }
+  .cal-semana {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    min-height: 0;
+    padding: 2px 4px 8px;
+  }
+  .cal-semana .cal-valor {
+    display: block;
+    margin: 0;
+  }
+  .cal-semana .cal-valor-curto {
+    display: none;
+  }
+  .cal-semana-rotulo {
+    display: inline;
+    font-size: var(--letra-legenda);
+    color: var(--text-secondary);
+  }
+  .cal-semana small {
+    display: inline;
+    margin-left: auto;
+  }
+}
+
+/* ==========================================================================
    MODO OCULTO — cor é valor
    Bolinha verde diz "estou no lucro" sem dizer quanto: a máscara sai neutra,
    e o realce de tendência do card fica suspenso. Precisa ser CSS: updateKPIs
@@ -2632,9 +2947,13 @@ body.light-theme {
   --slot-empty-text: #5f6673;
   /* Aqui o fundo é claro, e a borda ajuda a separar o card da página */
   --slot-win-bg: #e5f7ed;
+  --cal-win-2: #d6f2e3;
+  --cal-win-3: #c6ecd8;
   --slot-win-border: rgba(4, 120, 87, 0.27);
   --slot-win-texto: var(--texto-success);
   --slot-loss-bg: #ffe9ed;
+  --cal-loss-2: #ffdde3;
+  --cal-loss-3: #ffd0d9;
   --slot-loss-border: rgba(190, 18, 60, 0.23);
   --slot-loss-texto: var(--texto-danger);
   --slot-zero-bg: var(--bg-card-hover);
@@ -2976,12 +3295,12 @@ body.lightbox-aberto {
 }
 
 /* Só as páginas que vivem das operações saem; as calculadoras continuam */
-body.carga-falhou :is(#page-dashboard, #page-analise-contexto, #page-trading-journal, #page-trading-plan) {
+body.carga-falhou :is(#page-dashboard, #page-analise-contexto, #page-trading-journal, #page-calendario, #page-trading-plan) {
   display: none;
 }
 
 body.carga-falhou .main-content:has(
-  :is(#page-dashboard, #page-analise-contexto, #page-trading-journal, #page-trading-plan).active
+  :is(#page-dashboard, #page-analise-contexto, #page-trading-journal, #page-calendario, #page-trading-plan).active
 ) .falha-carga {
   display: flex;
   flex: 1;
