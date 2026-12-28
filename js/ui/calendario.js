@@ -119,6 +119,7 @@ function desenharGrade(m, hoje) {
     + m.semanas.map((s) => s.dias.map((d) => quadrado(d, hoje)).join('') + totalDaSemana(s)
       + s.dias.filter((d) => d.data === diaAberto).map(detalhe).join('')).join('');
   aplicarOcultacao(grade);
+  grade.style.setProperty('--semanas', m.semanas.length); // o CSS reparte a altura da tela por elas
 
   if (focado?.dia) grade.querySelector(`[data-dia="${focado.dia}"]`)?.focus({ preventScroll: true });
   else if (focado?.operacao) grade.querySelector(`[data-operacao="${focado.operacao}"]`)?.focus({ preventScroll: true });

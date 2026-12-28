@@ -2708,8 +2708,12 @@ textarea:focus {
 body.valores-ocultos .cal-resumo :is(#cal-resultado, strong, .cal-curva) { color: var(--text-secondary); }
 body.valores-ocultos .cal-resumo #cal-resultado:is(.cal-win, .cal-loss) { color: var(--text-secondary); }
 
+/* No PC o mês se abre até quase o fim da tela: primeiro o espaço entre os dias, depois um
+   pouco a altura deles. O teto é de propósito: o Nikolas achou 121px altos demais.
+   --fora-dos-dias é o que ocupa a tela acima da primeira semana, mais 32px de sobra embaixo. */
 .cal-grade {
-  --vao-dias: 8px;
+  --vao-dias: clamp(8px, calc((100vh - 780px) / 8), 16px);
+  --fora-dos-dias: 327px;
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: var(--vao-dias);
@@ -2728,8 +2732,8 @@ body.valores-ocultos .cal-resumo #cal-resultado:is(.cal-win, .cal-loss) { color:
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 84px;
-  padding: 8px 12px;
+  min-height: clamp(84px, calc((100vh - var(--fora-dos-dias) - (var(--semanas, 5) - 1) * var(--vao-dias)) / var(--semanas, 5)), 104px);
+  padding: 10px 12px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background: none;
@@ -2867,6 +2871,13 @@ body.valores-ocultos .cal-grade [data-valor-real] {
   color: var(--text-secondary);
 }
 
+/* Aqui o seletor desce para uma segunda linha no cabeçalho */
+@media (max-width: 1260px) {
+  .cal-grade {
+    --fora-dos-dias: 387px;
+  }
+}
+
 /* Janela estreita: "- $1,250.00" não cabe no quadrado, entra "-1.3k" */
 @media (max-width: 1280px) {
   .cal-valor { display: none; }
@@ -2881,6 +2892,9 @@ body.valores-ocultos .cal-grade [data-valor-real] {
   }
   .cal-cabecalho {
     padding: 0 8px;
+  }
+  .cal-grade {
+    --vao-dias: 8px;
   }
   .cal-grade small {
     display: none;

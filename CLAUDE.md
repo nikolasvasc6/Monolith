@@ -177,6 +177,7 @@ são nomes velhos do mesmo app.
   e o gráfico do Dashboard segue alto. O resumo Trades/Win Rate/P&L do gráfico saiu porque repetia os cards.
   No painel de limites, resultado positivo não mostra o limite nem a barra, que liam como meta. No celular, Hoje e Semana são
   uma linha cada ("Cabem 2 stops", sem o "de $125.00"), e no Calendário a última semana aparece inteira acima do botão em 390 × 844.
+  No PC, o espaço entre os dias (8 a 16px) e a altura deles (84 a 104px) crescem com a janela, para o mês ir até perto do fim da tela.
 - **Tema escuro é preto** (28/12/2026, a pedido do Nikolas; antes era azulado): página `#000`, superfícies e
   textos em cinza **neutro** (R = G = B). Azul só em ação, verde e vermelho só em resultado. Não reintroduzir
   cinza-azulado (`#94a3b8` e parentes) no escuro. O banco só aceita `dark` e `light`.
