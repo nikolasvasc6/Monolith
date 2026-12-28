@@ -44,7 +44,8 @@ são nomes velhos do mesmo app.
 - **Moeda do diário: USD** (todos os trades, inclusive os antigos; confirmado em 2026-09-09).
   Não mostrar "USD/R$" nem converter histórico. A calculadora B3 usa reais e não grava no diário.
 - **Data da operação é local** (`dataLocalISO()`), sem UTC; editar/importar preserva a data
-  informada. Só o `exportedAt` do backup é UTC.
+  informada. Só o `exportedAt` do backup é UTC. Ano fora de 2000 até o ano que vem é recusado ao salvar
+  (o campo do Chrome aceita "26" como o ano 0026, e a operação sumia do mês e dos limites).
 - **Bloco de 35** (`TRADES_PER_BLOCK`): ao completar, abre o próximo. Posições contíguas;
   excluir renumera; `healBlockLayout` reflui excedentes; importar entra depois do último bloco.
 - **Troca de blocos** (`js/ui/blocos.js`, dez/2026): fileira de números, um toque para qualquer bloco; com
@@ -144,6 +145,7 @@ são nomes velhos do mesmo app.
 - **Ocultar valores:** máscara `•••••` em todo valor sensível do Diário e do Dashboard
   (acumulado, win rate e indicador, média, drawdown, gráfico, card, coluna de resultado). "Operações
   registradas" e "Trades: N" ficam visíveis; a cor take/stop dos cards fica (de propósito).
+  No painel de limites somem também a barra, o "de $250" e os stops que cabem; o aviso de limite atingido fica.
   Supressão de cor por CSS em `body.valores-ocultos`. Estado no `localStorage`
   (`monolith:valores-ocultos`), não no banco. Duas abas não sincronizam o modo.
 
