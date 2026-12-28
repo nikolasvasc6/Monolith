@@ -69,6 +69,13 @@ export function montarMes(trades, mes) {
   };
 }
 
+/** O acumulado do mês, operação a operação na ordem dos dias, a partir do zero. */
+export function acumuladoDoMes(m) {
+  let centavos = 0;
+  const dias = m.semanas.flatMap((s) => s.dias).filter((d) => !d.fora);
+  return [0, ...dias.flatMap((d) => d.trades).map((t) => (centavos += Math.round(t.pnl * 100)) / 100)];
+}
+
 /** Valor sem centavos para o quadrado estreito: +150, -1.3k, +25k. */
 export function valorCurto(valor) {
   if (valor === 0) return '0';

@@ -115,7 +115,9 @@ são nomes velhos do mesmo app.
   Expectativa em R só com trades que têm risco. Setup, horário e o mapa dia × hora saíram com os campos.
 - **Bloco ou Calendário** (28/12/2026; no código, modo `mes`): o seletor no topo do Diário escolhe o que a página inteira mostra (`trocarModo`), com os números
   dos blocos ou as setas do mês ao lado. Nada mistura os dois. **Bloco:** painel de limites (Hoje e Semana), indicadores,
-  gráfico, Grid Visual ou Lista. **Calendário:** uma linha de resumo (o Nikolas não quis ali os cinco cards nem o painel de limites), calendário e, embaixo, o gráfico do mês.
+  gráfico, Grid Visual ou Lista. **Calendário:** uma faixa com o resumo do mês e uma curva pequena, sem
+  escala (`acumuladoDoMes`), e o mês; sem os cinco cards, o painel de limites nem o gráfico grande, que ficava cortado (escolhas do
+  Nikolas, que também recusou dias mais altos).
 - **Calendário** (`js/calendario.js`, `js/ui/calendario.js`, 28/12/2026): resultado por dia da **conta inteira**, em semanas de
   domingo a sábado. Os totais do **mês** contam só os dias dele; o da **semana** conta os sete, inclusive os do mês vizinho (esmaecidos), para bater com o painel de limites. A força da
   cor é relativa ao maior dia do mês (some no modo oculto). Tocar no dia lista as operações dele abaixo da semana, e nelas a leitura,

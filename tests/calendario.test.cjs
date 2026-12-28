@@ -51,6 +51,13 @@ test('andar de mês vira o ano e para nos meses que têm o que mostrar', async (
   assert.deepEqual([...limitesDeMes([], '2026-12')], ['2026-12', '2026-12']);
 });
 
+test('a curva acumula na ordem dos dias, sem o mês vizinho', async () => {
+  const { acumuladoDoMes } = await importar('calendario.js');
+  const m = await mes([op('2026-12-20', -300.3), op('2026-11-30', 999), op('2026-12-01', 100.1), op('2026-12-10', 200.2), op('2027-01-01', 5)]);
+  assert.deepEqual([...acumuladoDoMes(m)], [0, 100.1, 300.3, 0]);
+  assert.deepEqual([...acumuladoDoMes(await mes([]))], [0]);
+});
+
 test('valor curto para o quadrado pequeno', async () => {
   const { valorCurto } = await importar('calendario.js');
   assert.deepEqual([150, -125.5, 1250, -24750.25, 0.4, 0, 999.9].map(valorCurto), ['+150', '-126', '+1.3k', '-25k', '+0.40', '0', '+1k']);
@@ -103,11 +110,18 @@ test('Bloco ou Calendário: a escolha do topo muda a página inteira', async () 
   const ativo = (id) => x.el(id).classList.contains('active');
   assert.deepEqual([ativo('btn-modo-mes'), ativo('btn-modo-bloco'), ativo('content-calendario-view')], [true, false, true]);
   assert.equal(x.el('page-trading-journal').classList.contains('vendo-mes'), true);
-  assert.equal(x.el('grafico-titulo').textContent, 'Evolução do mês');
   await x.el('btn-modo-bloco').disparar('click');
   assert.deepEqual([ativo('btn-modo-mes'), ativo('btn-modo-bloco'), ativo('content-calendario-view')], [false, true, false]);
   assert.equal(x.el('page-trading-journal').classList.contains('vendo-mes'), false);
-  assert.equal(x.el('grafico-titulo').textContent, 'Evolução do bloco');
+});
+
+test('a curva acompanha o mês escolhido e some no mês sem operação', async () => {
+  const x = await abrir();
+  assert.match(x.el('cal-curva').innerHTML, /<polyline/);
+  assert.equal(x.el('cal-curva').className, 'cal-curva cal-win');
+  await x.el('calendario-anterior').disparar('click');
+  assert.equal(x.el('cal-curva').className, 'cal-curva cal-loss');
+  assert.equal((await abrir([])).el('cal-curva').innerHTML, '');
 });
 
 test('texto da operação sai escapado', async () => {

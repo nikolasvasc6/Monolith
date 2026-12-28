@@ -5,13 +5,12 @@
  *   ler()            → operações da conta aberta
  *   estatisticas(ts) → { winRate }
  *   abrir(id)        → abre a leitura da operação
- *   aoTrocarMes()    → o mês mudou por aqui: o gráfico acompanha
  *   dinheiro, comSinal, escapar
  *
  * O detalhe do dia abre logo abaixo da semana dele. Guarda a data, nunca o
  * elemento: a grade é refeita a cada render do app.
  */
-import { andarMes, limitesDeMes, montarMes, valorCurto } from '../calendario.js';
+import { andarMes, limitesDeMes, montarMes, acumuladoDoMes, valorCurto } from '../calendario.js';
 import { DIRECOES } from '../contexto.js';
 import { dataLocalISO } from '../data-local.js';
 import { aplicarOcultacao, escreverValor } from './ocultar-valores.js';
@@ -23,7 +22,6 @@ const el = (id) => document.getElementById(id);
 let api = null;
 let mes = null;       // AAAA-MM escolhido; null = o mês atual, que assim vira sozinho
 let diaAberto = null; // AAAA-MM-DD
-let doMes = [];       // operações do mês na tela, na ordem dos dias
 
 const oculto = (texto, classe = '') => `<span class="${classe}" data-valor-real="${texto}">${texto}</span>`;
 const quantas = (n) => `${n} ${n === 1 ? 'operação' : 'operações'}`;
@@ -32,7 +30,7 @@ const comSinal = (valor) => (valor === 0 ? api.dinheiro(0) : api.comSinal(valor)
 
 export function initCalendario(funcoes) {
   api = funcoes;
-  const irPara = (novo) => { mes = novo; diaAberto = null; desenharCalendario(); api.aoTrocarMes(); };
+  const irPara = (novo) => { mes = novo; diaAberto = null; desenharCalendario(); };
   const andar = (passo) => irPara(andarMes(mes ?? dataLocalISO().slice(0, 7), passo));
   el('calendario-anterior').addEventListener('click', () => andar(-1));
   el('calendario-proximo').addEventListener('click', () => andar(1));
@@ -54,9 +52,6 @@ export function focarNoCalendario(id) {
   (grade.querySelector(`[data-operacao="${id}"]`) ?? grade.querySelector(`[data-dia="${diaAberto}"]`))?.focus({ preventScroll: true });
 }
 
-/** Operações do mês desenhado por último, para o gráfico. */
-export const operacoesDoMes = () => doMes;
-
 export function desenharCalendario() {
   const trades = api.ler();
   const hoje = dataLocalISO();
@@ -66,7 +61,6 @@ export function desenharCalendario() {
   if (mes && (mes < de || mes > ate)) mes = null;
   const qual = mes ?? mesAtual;
   const m = montarMes(trades, qual);
-  doMes = m.semanas.flatMap((s) => s.dias).filter((d) => !d.fora).flatMap((d) => d.trades);
 
   const [ano, numero] = qual.split('-').map(Number);
   // "Dezembro de 2026"; no celular o meio some e fica "Dez 2026"
@@ -95,6 +89,22 @@ function desenharResumo(m) {
   escreverValor(el('cal-win-rate'), winRate === null ? '—' : `${winRate}%`);
   escreverValor(el('cal-dias'), `${m.positivos} ${m.positivos === 1 ? 'dia positivo' : 'dias positivos'}, `
     + `${m.negativos} ${m.negativos === 1 ? 'negativo' : 'negativos'}` + (m.zerados ? ` e ${m.zerados} no zero` : ''));
+  el('cal-curva').className = `cal-curva cal-${sinal(m.resultado)}`;
+  el('cal-curva').innerHTML = m.trades.length ? curva(acumuladoDoMes(m)) : '';
+}
+
+/** Só a direção do mês: sem escala, e a linha tracejada é o zero. A cor vem do CSS, que a tira no modo oculto. */
+function curva(pontos) {
+  const [L, A, FOLGA] = [420, 48, 4];
+  const [min, max] = [Math.min(...pontos), Math.max(...pontos)];
+  const x = (i) => (FOLGA + (i * (L - 2 * FOLGA)) / (pontos.length - 1)).toFixed(1);
+  const y = (v) => (A - FOLGA - ((v - min) * (A - 2 * FOLGA)) / (max - min || 1)).toFixed(1);
+  const linha = pontos.map((v, i) => `${x(i)},${y(v)}`).join(' ');
+  const [fim, zero] = [x(pontos.length - 1), y(0)];
+  return `<svg viewBox="0 0 ${L} ${A}" preserveAspectRatio="none">
+    <line x1="${FOLGA}" y1="${zero}" x2="${fim}" y2="${zero}"/>
+    <polygon points="${x(0)},${zero} ${linha} ${fim},${zero}"/>
+    <polyline points="${linha}"/></svg>`;
 }
 
 function desenharGrade(m, hoje) {

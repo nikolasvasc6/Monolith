@@ -26,7 +26,7 @@
   { "imports": {
     "./js/auth.js": "./js/auth.js?v=85338f4d",
     "./js/calculadoras.js": "./js/calculadoras.js?v=d58964f9",
-    "./js/calendario.js": "./js/calendario.js?v=a84b470a",
+    "./js/calendario.js": "./js/calendario.js?v=34c60b11",
     "./js/config.js": "./js/config.js?v=29f1ab61",
     "./js/contexto.js": "./js/contexto.js?v=b2d0a172",
     "./js/csv.js": "./js/csv.js?v=14d1b907",
@@ -44,7 +44,7 @@
     "./js/ui/auth-ui.js": "./js/ui/auth-ui.js?v=95651f94",
     "./js/ui/blocos.js": "./js/ui/blocos.js?v=f14d9911",
     "./js/ui/calculadora.js": "./js/ui/calculadora.js?v=dad8b510",
-    "./js/ui/calendario.js": "./js/ui/calendario.js?v=6f6c2493",
+    "./js/ui/calendario.js": "./js/ui/calendario.js?v=974ed9a2",
     "./js/ui/campo-setup.js": "./js/ui/campo-setup.js?v=3412d59b",
     "./js/ui/contas.js": "./js/ui/contas.js?v=f63b1241",
     "./js/ui/lightbox.js": "./js/ui/lightbox.js?v=dd0feb5b",
@@ -56,7 +56,7 @@
   </script>
 
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=seletor-2">
+  <link rel="stylesheet" href="style.css?v=faixa-1">
   <link rel="stylesheet" href="auth.css?v=acabamento-1">
 </head>
 <body>
@@ -531,14 +531,20 @@
           </div>
         </div>
 
-        <!-- Modo Calendário: o mês da conta inteira, antes do gráfico para caber na tela -->
+        <!-- Modo Calendário: o mês da conta inteira. A curva do resumo faz as vezes do gráfico -->
         <div class="view-content" id="content-calendario-view">
           <div class="cal-resumo">
-            <span>Resultado do mês <strong id="cal-resultado"></strong></span>
-            <span id="cal-operacoes"></span>
-            <span>Win rate <strong id="cal-win-rate"></strong></span>
-            <span id="cal-dias"></span>
-            <button type="button" class="btn-vazio" id="calendario-atual" hidden>Voltar ao mês atual</button>
+            <div class="cal-resumo-resultado">
+              <span>Resultado do mês</span>
+              <strong id="cal-resultado"></strong>
+            </div>
+            <div class="cal-resumo-detalhes">
+              <span id="cal-operacoes"></span>
+              <span>Win rate <strong id="cal-win-rate"></strong></span>
+              <span id="cal-dias"></span>
+              <button type="button" class="btn-vazio" id="calendario-atual" hidden>Voltar ao mês atual</button>
+            </div>
+            <div class="cal-curva" id="cal-curva" aria-hidden="true"></div>
           </div>
           <div class="cal-grade" id="calendario-grade"></div>
           <p class="cal-vazio" id="calendario-vazio" hidden>Nenhuma operação neste mês.</p>
@@ -548,13 +554,13 @@
         <div class="card-chart-container">
           <div class="chart-header">
             <div class="chart-header-left">
-              <h3 id="grafico-titulo">Evolução do bloco</h3>
+              <h3>Evolução do bloco</h3>
             </div>
           </div>
           <div class="chart-wrapper">
             <canvas id="performanceChart"></canvas>
             <p class="grafico-falhou">O gráfico não carregou. Recarregue a página para tentar de novo.</p>
-            <p class="grafico-vazio" id="grafico-vazio">A curva do bloco começa na primeira operação.</p>
+            <p class="grafico-vazio">A curva do bloco começa na primeira operação.</p>
           </div>
         </div>
 
@@ -1035,6 +1041,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=seletor-2"></script>
+  <script type="module" src="./app.js?v=faixa-1"></script>
 </body>
 </html>

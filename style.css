@@ -910,7 +910,7 @@ button {
   flex: none;
 }
 
-.vendo-mes :is(.blocos, #painel-limites, .kpi-grid, .control-bar, #content-grid-view, #content-list-view) {
+.vendo-mes :is(.blocos, #painel-limites, .kpi-grid, .card-chart-container, .control-bar, #content-grid-view, #content-list-view) {
   display: none;
 }
 
@@ -2062,6 +2062,7 @@ body.light-theme .campo-entrada select {
 .card-chart-container,
 .card-analise,
 .painel-limites,
+.cal-resumo,
 .kpi-card {
   background: linear-gradient(165deg, var(--bg-card) 0%, var(--surface-1) 100%);
   position: relative;
@@ -2575,10 +2576,6 @@ textarea:focus {
   flex-shrink: 0;
 }
 
-#content-calendario-view {
-  margin-bottom: var(--vao-secoes);
-}
-
 .cal-nav h2 {
   min-width: 164px;
   white-space: nowrap;
@@ -2614,7 +2611,7 @@ textarea:focus {
 
 /* A margem negativa guarda o toque de 44px sem empurrar o calendário ao trocar de mês */
 .cal-resumo .btn-vazio {
-  margin: -12px 0 -12px auto;
+  margin: -12px 0;
   padding: 0;
 }
 
@@ -2623,30 +2620,93 @@ textarea:focus {
   height: 18px;
 }
 
-/* Uma linha só, no lugar dos cinco cards do bloco (escolha do Nikolas) */
+/* Uma faixa no lugar dos cinco cards e do gráfico do bloco (escolha do Nikolas) */
 .cal-resumo {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 24px;
-  margin-bottom: 16px;
+  align-items: center;
+  gap: 32px;
+  margin-bottom: 24px;
+  padding: 14px 20px;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
   font-size: var(--letra-apoio);
   color: var(--text-secondary);
 }
 
+.cal-resumo-resultado {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 2px;
+}
+
+.cal-resumo-detalhes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 24px;
+  min-width: 0;
+}
+
 .cal-resumo strong {
-  margin-left: 4px;
   font-weight: 700;
   color: var(--text-active);
 }
 
-.cal-resumo #cal-resultado {
-  font-size: var(--letra-valor);
+.cal-resumo-detalhes strong {
+  margin-left: 4px;
 }
 
-.cal-resumo .cal-win { color: var(--texto-success); }
-.cal-resumo .cal-loss { color: var(--texto-danger); }
-body.valores-ocultos .cal-resumo strong { color: var(--text-secondary); }
+.cal-resumo #cal-resultado {
+  font-size: var(--letra-destaque);
+  line-height: 1.2;
+}
+
+.cal-curva {
+  flex: 1 1 160px;
+  min-width: 0;
+  max-width: 420px;
+  height: 48px;
+  margin-left: auto;
+  color: var(--text-secondary);
+}
+
+.cal-curva:empty {
+  display: none;
+}
+
+.cal-curva svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cal-curva :is(line, polyline) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.cal-curva line {
+  stroke: var(--text-secondary);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  opacity: 0.5;
+}
+
+.cal-curva polygon {
+  fill: currentColor;
+  opacity: 0.12;
+}
+
+.cal-resumo #cal-resultado.cal-win { color: var(--texto-success); }
+.cal-resumo #cal-resultado.cal-loss { color: var(--texto-danger); }
+.cal-curva.cal-win { color: var(--color-success); }
+.cal-curva.cal-loss { color: var(--color-danger); }
+body.valores-ocultos .cal-resumo :is(#cal-resultado, strong, .cal-curva) { color: var(--text-secondary); }
+body.valores-ocultos .cal-resumo #cal-resultado:is(.cal-win, .cal-loss) { color: var(--text-secondary); }
 
 .cal-grade {
   --vao-dias: 8px;
@@ -2841,7 +2901,19 @@ body.valores-ocultos .cal-grade [data-valor-real] {
     height: 44px;
   }
   .cal-resumo {
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+  }
+  .cal-resumo-detalhes {
+    order: 1;
+    flex-basis: 100%;
     gap: 4px 16px;
+  }
+  .cal-curva {
+    flex-basis: 120px;
+    height: 44px;
   }
   .cal-grade {
     --vao-dias: 4px;

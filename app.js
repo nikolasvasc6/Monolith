@@ -58,7 +58,7 @@ import { desenharPainelDeLimites, limiteAtingido } from './js/ui/painel-limites.
 import { initCalculadora, atualizarContaDaCalculadora } from './js/ui/calculadora.js';
 import { initBlocos, desenharBlocos } from './js/ui/blocos.js';
 import { initCampoSetup, preencherSetup, lerSetup, mesmoSetup } from './js/ui/campo-setup.js';
-import { initCalendario, desenharCalendario, focarNoCalendario, operacoesDoMes } from './js/ui/calendario.js';
+import { initCalendario, desenharCalendario, focarNoCalendario } from './js/ui/calendario.js';
 import { initVerOperacao, abrirOperacao, fecharOperacao, retomarOperacao, moverOperacao, atualizarOperacao, operacaoAberta } from './js/ui/ver-operacao.js';
 import { limitesDaConta, riscoPorOperacao, stopPassaDoLimite } from './js/limites.js';
 import { planilhaDeOperacoes } from './js/csv.js';
@@ -195,8 +195,6 @@ function cacheDOM() {
   DOM.btnToggleList     = document.getElementById('btn-toggle-list');
   DOM.btnModoBloco      = document.getElementById('btn-modo-bloco');
   DOM.btnModoMes        = document.getElementById('btn-modo-mes');
-  DOM.graficoTitulo     = document.getElementById('grafico-titulo');
-  DOM.graficoVazio      = document.getElementById('grafico-vazio');
   DOM.contentGridView   = document.getElementById('content-grid-view');
   DOM.contentListView   = document.getElementById('content-list-view');
   DOM.contentCalendarioView = document.getElementById('content-calendario-view');
@@ -775,7 +773,6 @@ function renderApp() {
   renderLimites();
   atualizarContaDaCalculadora({ id: state.conta.id, nome: state.conta.name, risco: riscoPorOperacao(state.conta) });
   updateKPIs(blockTrades);
-  // Antes do gráfico: no modo Calendário, é ele que sabe qual mês está aberto
   if (vendoMes) desenharCalendario();
   desenharGraficoDoDiario();
   renderDashboard();
@@ -1175,8 +1172,6 @@ function trocarModo(modo) {
     [DOM.btnModoMes, DOM.contentCalendarioView, vendoMes]
   ]);
   DOM.pageTradingJournal.classList.toggle('vendo-mes', vendoMes);
-  DOM.graficoTitulo.textContent = `Evolução do ${vendoMes ? 'mês' : 'bloco'}`;
-  DOM.graficoVazio.textContent = `A curva do ${vendoMes ? 'mês' : 'bloco'} começa na primeira operação.`;
   renderApp();
 }
 
@@ -1257,9 +1252,7 @@ function redesenharGraficosComAFonte() {
 
 function desenharGraficoDoDiario() {
   if (journalChartInstance) journalChartInstance.destroy();
-  journalChartInstance = vendoMes
-    ? renderChart(DOM.canvasChart, operacoesDoMes(), { compacto: true, startLabel: 'Início do Mês' })
-    : renderChart(DOM.canvasChart, state.blocks[String(state.activeBlockIndex)] || [], { compacto: true });
+  journalChartInstance = renderChart(DOM.canvasChart, state.blocks[String(state.activeBlockIndex)] || [], { compacto: true });
 }
 
 function desenharGraficoDaConta() {
@@ -2768,7 +2761,6 @@ function setupEventListeners() {
     ler: getAllTrades,
     estatisticas: computeStats,
     abrir: abrirOperacao,
-    aoTrocarMes: desenharGraficoDoDiario,
     dinheiro: formatCurrency,
     comSinal: formatCurrencySigned,
     escapar: escapeHTML
