@@ -28,8 +28,8 @@
     "./js/calculadoras.js": "./js/calculadoras.js?v=d58964f9",
     "./js/calendario.js": "./js/calendario.js?v=34c60b11",
     "./js/config.js": "./js/config.js?v=29f1ab61",
-    "./js/contexto.js": "./js/contexto.js?v=b2d0a172",
-    "./js/csv.js": "./js/csv.js?v=14d1b907",
+    "./js/contexto.js": "./js/contexto.js?v=2c02ee14",
+    "./js/csv.js": "./js/csv.js?v=90c7e348",
     "./js/data-local.js": "./js/data-local.js?v=470512a5",
     "./js/erros.js": "./js/erros.js?v=a4b38068",
     "./js/image-processing.js": "./js/image-processing.js?v=dae09062",
@@ -39,7 +39,7 @@
     "./js/services/preferences.js": "./js/services/preferences.js?v=a12ae80b",
     "./js/services/rascunho.js": "./js/services/rascunho.js?v=5b33d53a",
     "./js/services/trade-images.js": "./js/services/trade-images.js?v=2c58b016",
-    "./js/services/trades.js": "./js/services/trades.js?v=ae1941f9",
+    "./js/services/trades.js": "./js/services/trades.js?v=df23415b",
     "./js/supabase-client.js": "./js/supabase-client.js?v=846282f7",
     "./js/ui/auth-ui.js": "./js/ui/auth-ui.js?v=95651f94",
     "./js/ui/blocos.js": "./js/ui/blocos.js?v=f14d9911",
@@ -404,6 +404,8 @@
             <button type="button" class="analise-aba" role="tab" aria-selected="false" data-segmento="direcao">Direção</button>
             <button type="button" class="analise-aba" role="tab" aria-selected="false" data-segmento="emocao">Emoção</button>
             <button type="button" class="analise-aba" role="tab" aria-selected="false" data-segmento="plano">Seguiu o plano</button>
+            <button type="button" class="analise-aba" role="tab" aria-selected="false" data-segmento="liquidez">Liquidez</button>
+            <button type="button" class="analise-aba" role="tab" aria-selected="false" data-segmento="fvgs">FVGs rompidos</button>
           </div>
           <div class="analise-tabela-wrap">
             <table class="trades-table analise-tabela">
@@ -916,10 +918,22 @@
 
           <!-- Só no celular: recolhe plano, emoção e observações -->
           <button type="button" class="btn-leitura" id="btn-leitura" aria-expanded="false">
-            <strong>Leitura e emoção</strong>
+            <strong>Contexto e emoção</strong>
             <span id="resumo-leitura">Opcional</span>
             <i data-lucide="chevron-down"></i>
           </button>
+
+          <!-- Só com o setup iFVG marcado (atualizarCamposDoIfvg) -->
+          <div class="campos-ifvg" id="campos-ifvg" hidden>
+            <div class="form-group">
+              <span class="form-label" id="trade-liquidez-rotulo">Liquidez varrida</span>
+              <div class="chips-emocao" id="trade-liquidez" role="radiogroup" aria-labelledby="trade-liquidez-rotulo"></div>
+            </div>
+            <div class="form-group">
+              <span class="form-label" id="trade-fvgs-rotulo">FVGs rompidos</span>
+              <div class="chips-emocao" id="trade-fvgs" role="radiogroup" aria-labelledby="trade-fvgs-rotulo"></div>
+            </div>
+          </div>
 
           <div class="form-group modal-notas">
             <label for="trade-notes">Observações</label>

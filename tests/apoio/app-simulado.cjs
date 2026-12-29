@@ -274,6 +274,7 @@ async function abrirApp({ trades = [], blocoAtivo = 1, contas = [{}], contaAbert
       let fonte = fs.readFileSync(arquivo, 'utf8');
       if (path.basename(arquivo) === 'app.js') {
         fonte += '\nexport { DOM, openTradeModal, handleSaveTrade, handleSavePlan, handleDeleteTrade, trocarConta, recarregarOperacoes, exportarCSV, exportData, resetApp };'
+          + '\nexport function analisar(segmento) { segmentoAnalise = segmento; renderAnaliseContexto(); }'
                + '\nexport const estado = () => state;';
       }
       m = new vm.SourceTextModule(fonte, { context: contexto, identifier: arquivo });

@@ -60,7 +60,7 @@ async function ambiente(instante) {
   await app.evaluate();
   const campos = ['modalTitle', 'tradeIdInput', 'tradeSlotInput', 'tradeDate',
     'tradeAsset', 'tradeType', 'tradePnL', 'tradeNotes', 'tradeRisk', 'tradeDirection', 'btnDeleteTrade', 'tradeModal',
-    'btnCancelModal', 'btnDescartarRascunho', 'avisoRascunho', 'tradeR', 'tradeRDetalhe', 'avisoLimite', 'avisoRisco', 'resumoLeitura', 'btnLeitura', 'modalBody'];
+    'btnCancelModal', 'btnDescartarRascunho', 'avisoRascunho', 'tradeR', 'tradeRDetalhe', 'avisoLimite', 'avisoRisco', 'resumoLeitura', 'btnLeitura', 'modalBody', 'camposIfvg'];
   for (const nome of campos) {
     app.namespace.DOM[nome] = {
       value: '', dataset: {}, style: {}, disabled: false,
@@ -68,7 +68,7 @@ async function ambiente(instante) {
     };
   }
   // Grupos de botões, aqui sem botões (só o estado importa)
-  for (const nome of ['tradeEmotion', 'tradeFollowedPlan', 'tradeTypeOpcoes', 'tradeDirectionOpcoes']) {
+  for (const nome of ['tradeEmotion', 'tradeFollowedPlan', 'tradeTypeOpcoes', 'tradeDirectionOpcoes', 'tradeLiquidez', 'tradeFvgs']) {
     app.namespace.DOM[nome] = { querySelectorAll: () => [], querySelector: () => null };
   }
   return {

@@ -13,7 +13,9 @@ import {
   normalizaSetup,
   normalizaEmocao,
   normalizaSeguiuPlano,
-  normalizaDirecao
+  normalizaDirecao,
+  normalizaLiquidez,
+  normalizaFvgs
 } from '../contexto.js';
 
 const TABLE = 'trades';
@@ -70,7 +72,7 @@ async function buscarTodasAsLinhas(userId) {
   return [...linhas.values()];
 }
 
-export async function insertTrade(userId, { accountId, blockIndex, position, asset, type, pnl, date, notes, images, riskReward, entryTime, setup, emotion, followedPlan, direction, riskUsd }) {
+export async function insertTrade(userId, { accountId, blockIndex, position, asset, type, pnl, date, notes, images, riskReward, entryTime, setup, emotion, followedPlan, direction, riskUsd, liquidez, fvgsRompidos }) {
   const payload = {
     user_id:     userId,
     account_id:  accountId,
@@ -92,7 +94,9 @@ export async function insertTrade(userId, { accountId, blockIndex, position, ass
     emotion:       normalizaEmocao(emotion),
     followed_plan: normalizaSeguiuPlano(followedPlan),
     direction:     normalizaDirecao(direction),
-    risk_usd:      normalizaRisco(riskUsd)
+    risk_usd:      normalizaRisco(riskUsd),
+    liquidez:      normalizaLiquidez(liquidez),
+    fvgs_rompidos: normalizaFvgs(fvgsRompidos)
   };
   const { data, error } = await supabase
     .from(TABLE)
@@ -103,7 +107,7 @@ export async function insertTrade(userId, { accountId, blockIndex, position, ass
   return rowToTrade(data);
 }
 
-export async function updateTrade(tradeId, { asset, type, pnl, date, notes, blockIndex, position, images, riskReward, entryTime, setup, emotion, followedPlan, direction, riskUsd }) {
+export async function updateTrade(tradeId, { asset, type, pnl, date, notes, blockIndex, position, images, riskReward, entryTime, setup, emotion, followedPlan, direction, riskUsd, liquidez, fvgsRompidos }) {
   const payload = {
     asset,
     type,
@@ -127,6 +131,8 @@ export async function updateTrade(tradeId, { asset, type, pnl, date, notes, bloc
   if (followedPlan !== undefined) payload.followed_plan = normalizaSeguiuPlano(followedPlan);
   if (direction    !== undefined) payload.direction     = normalizaDirecao(direction);
   if (riskUsd      !== undefined) payload.risk_usd      = normalizaRisco(riskUsd);
+  if (liquidez     !== undefined) payload.liquidez      = normalizaLiquidez(liquidez);
+  if (fvgsRompidos !== undefined) payload.fvgs_rompidos = normalizaFvgs(fvgsRompidos);
 
   const { data, error } = await supabase
     .from(TABLE)
@@ -219,7 +225,9 @@ export async function bulkImportTrades(userId, entradas) {
         emotion:       normalizaEmocao(t.emotion),
         followed_plan: normalizaSeguiuPlano(t.followedPlan),
         direction:     normalizaDirecao(t.direction),
-        risk_usd:      normalizaRisco(t.riskUsd)
+        risk_usd:      normalizaRisco(t.riskUsd),
+        liquidez:      normalizaLiquidez(t.liquidez),
+        fvgs_rompidos: normalizaFvgs(t.fvgsRompidos)
       });
     });
   }
@@ -308,6 +316,8 @@ function rowToTrade(row) {
     emotion:      row.emotion ?? null,
     followedPlan: row.followed_plan ?? null,
     direction:    row.direction ?? null,
+    liquidez:     row.liquidez ?? null,
+    fvgsRompidos: row.fvgs_rompidos ?? null,
     // `== null` cobre também a coluna ausente (banco sem a seção 12 do schema)
     riskUsd:      row.risk_usd == null ? null : Number(row.risk_usd),
     blockIndex: row.block_index,

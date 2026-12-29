@@ -76,7 +76,10 @@ import {
 import {
   EMOCOES,
   SEGUIU_PLANO,
-  DIRECOES
+  DIRECOES,
+  LIQUIDEZES,
+  FVGS_ROMPIDOS,
+  ehIfvg
 } from './js/contexto.js';
 import {
   lerRascunho,
@@ -232,6 +235,9 @@ function cacheDOM() {
   DOM.btnDescartarRascunho = document.getElementById('btn-descartar-rascunho');
   DOM.tradeEmotion      = document.getElementById('trade-emotion');
   DOM.tradeFollowedPlan = document.getElementById('trade-followed-plan');
+  DOM.camposIfvg        = document.getElementById('campos-ifvg');
+  DOM.tradeLiquidez     = document.getElementById('trade-liquidez');
+  DOM.tradeFvgs         = document.getElementById('trade-fvgs');
   DOM.tradeImagesStrip  = document.getElementById('trade-images-strip');
   DOM.tradeImageInput   = document.getElementById('trade-image-input');
   DOM.btnAddImage       = document.getElementById('btn-add-image');
@@ -750,7 +756,9 @@ function renderLimites() {
 
 /** Virou o dia com o app aberto: o limite de ontem não pode seguir mandando parar. */
 function conferirViradaDoDia() {
-  if (bootDataLoaded && diaDosLimites !== dataLocalISO()) renderLimites();
+  if (!bootDataLoaded || diaDosLimites === dataLocalISO()) return;
+  renderLimites();
+  if (vendoMes) desenharCalendario(); // "hoje" e o mês atual também viraram
 }
 
 // ==========================================================================
@@ -1245,7 +1253,9 @@ function descreverOperacao(trade) {
       ['Seguiu o plano', rotulo(SEGUIU_PLANO, trade.followedPlan)],
       ['Emoção', rotulo(EMOCOES, trade.emotion)],
       ['Horário', trade.entryTime ? escapeHTML(trade.entryTime) : null],
-      ['Setup', trade.setup ? escapeHTML(trade.setup) : null]
+      ['Setup', trade.setup ? escapeHTML(trade.setup) : null],
+      ['Liquidez varrida', rotulo(LIQUIDEZES, trade.liquidez)],
+      ['FVGs rompidos', rotulo(FVGS_ROMPIDOS, trade.fvgsRompidos)]
     ].filter(([, valor]) => valor),
     notas: escapeHTML(trade.notes || '')
   };
@@ -1703,12 +1713,16 @@ function atualizarOpcoesDosFiltros() {
 
 const ROTULO_SEGMENTO = {
   ativo: 'Ativo', dia: 'Dia da semana', direcao: 'Direção',
-  emocao: 'Emoção', plano: 'Seguiu o plano'
+  emocao: 'Emoção', plano: 'Seguiu o plano', liquidez: 'Liquidez', fvgs: 'FVGs rompidos'
 };
+
+/** Abas que só contam as operações de iFVG. */
+const SEGMENTOS_DO_IFVG = new Set(['liquidez', 'fvgs']);
 
 /** Grupo das operações sem o dado (antigas ou deixadas em branco): sempre por último. */
 const ROTULO_SEM_DADO = {
-  direcao: 'Sem direção', emocao: 'Sem emoção', plano: 'Não informado'
+  direcao: 'Sem direção', emocao: 'Sem emoção', plano: 'Não informado',
+  liquidez: 'Não informada', fvgs: 'Não informado'
 };
 
 function somaPnl(trades) {
@@ -1740,7 +1754,7 @@ function agruparParaAnalise(trades, segmento) {
 }
 
 /**
- * Direção, emoção e seguiu o plano, na ordem das listas. As operações sem o
+ * Direção, emoção, seguiu o plano e os dois do iFVG, na ordem das listas. As operações sem o
  * dado viram um grupo próprio, no fim e marcado: elas são a maior parte do
  * histórico antigo e não podem sumir da conta nem se misturar.
  */
@@ -1748,8 +1762,12 @@ function agruparPorContexto(trades, segmento) {
   const [campo, opcoes] = {
     direcao: ['direction', DIRECOES],
     emocao:  ['emotion', EMOCOES],
-    plano:   ['followedPlan', SEGUIU_PLANO]
+    plano:   ['followedPlan', SEGUIU_PLANO],
+    liquidez: ['liquidez', LIQUIDEZES],
+    fvgs:    ['fvgsRompidos', FVGS_ROMPIDOS]
   }[segmento];
+  // Outros setups não têm liquidez nem FVG: não são "não informado"
+  if (SEGMENTOS_DO_IFVG.has(segmento)) trades = trades.filter((t) => t[campo] || ehIfvg(t.setup));
   const linhas = opcoes
     .map((o) => ({ rotulo: o.rotulo, trades: trades.filter((t) => t[campo] === o.valor) }))
     .filter((l) => l.trades.length > 0);
@@ -1794,6 +1812,11 @@ function renderAnaliseContexto() {
     return;
   }
 
+  if (grupos.length === 0) {
+    DOM.analiseCorpo.innerHTML = '<tr><td colspan="7" class="analise-vazio">Nenhuma operação de iFVG neste filtro. O dado vem do registro, com o setup iFVG marcado.</td></tr>';
+    return;
+  }
+
   const linhas = grupos.map((g) => ({ rotulo: g.rotulo, semDado: !!g.semDado, ...estatisticasDoGrupo(g.trades) }));
   const maiorAbs = Math.max(...linhas.map((l) => Math.abs(l.accumulated)), 0);
 
@@ -1831,6 +1854,7 @@ function renderAnaliseContexto() {
 
 const FATORES_DE_CONTEXTO = [
   (t) => normalizaAtivo(t.asset),
+  (t) => LIQUIDEZES.find((l) => l.valor === t.liquidez)?.rotulo ?? null,
   (t) => DIRECOES.find((d) => d.valor === t.direction)?.rotulo ?? null,
   (t) => (t.emotion ? `Estado “${EMOCOES.find((e) => e.valor === t.emotion)?.rotulo ?? t.emotion}”` : null),
   (t) => { const d = diaDaSemana(t.date); return d === null ? null : DIAS_DA_SEMANA[d]; }
@@ -1942,6 +1966,8 @@ function montarCamposDeEscolha() {
   }, { fixo: true });
   montarGrupoDeEscolha(DOM.tradeFollowedPlan, SEGUIU_PLANO, aoMudarFormulario);
   montarGrupoDeEscolha(DOM.tradeEmotion, EMOCOES, aoMudarFormulario, { classe: 'chip-emocao' });
+  montarGrupoDeEscolha(DOM.tradeLiquidez, LIQUIDEZES, aoMudarFormulario, { classe: 'chip-emocao' });
+  montarGrupoDeEscolha(DOM.tradeFvgs, FVGS_ROMPIDOS, aoMudarFormulario, { classe: 'chip-emocao' });
   initCampoSetup({ aoMudar: aoMudarFormulario });
 }
 
@@ -2022,8 +2048,22 @@ function lerFormulario() {
     followedPlan: escolhaMarcada(DOM.tradeFollowedPlan),
     emotion:      escolhaMarcada(DOM.tradeEmotion),
     setup:        lerSetup(),
+    ...lerCamposDoIfvg(),
     notes:        DOM.tradeNotes.value
   };
+}
+
+/** Escondidos, não valem: trocar o setup não grava uma liquidez que ninguém vê. */
+function lerCamposDoIfvg() {
+  const vale = ehIfvg(lerSetup());
+  return {
+    liquidez:     vale ? escolhaMarcada(DOM.tradeLiquidez) : null,
+    fvgsRompidos: vale ? escolhaMarcada(DOM.tradeFvgs) : null
+  };
+}
+
+function atualizarCamposDoIfvg() {
+  DOM.camposIfvg.hidden = !ehIfvg(lerSetup());
 }
 
 function preencherFormulario(d) {
@@ -2042,6 +2082,9 @@ function preencherFormulario(d) {
   marcarEscolha(DOM.tradeFollowedPlan, d.followedPlan);
   marcarEscolha(DOM.tradeEmotion, d.emotion);
   preencherSetup(d.setups ?? setupsUsados(), d.setup);
+  marcarEscolha(DOM.tradeLiquidez, d.liquidez);
+  marcarEscolha(DOM.tradeFvgs, d.fvgsRompidos);
+  atualizarCamposDoIfvg();
   DOM.tradeNotes.value = d.notes;
 }
 
@@ -2052,6 +2095,7 @@ function retratoDoFormulario() {
 
 /** Uma mudança qualquer: refaz a conta e guarda o rascunho (só de operação nova). */
 function aoMudarFormulario() {
+  atualizarCamposDoIfvg();
   atualizarRiscoRetorno();
   atualizarAvisoDeRisco();
   atualizarResumoDaLeitura();
@@ -2143,10 +2187,14 @@ function atualizarAvisoDeRisco() {
   aplicarOcultacao(DOM.avisoRisco);
 }
 
-/** No celular, plano, emoção e observações ficam recolhidos atrás de um resumo. */
+/** No celular, o contexto e as observações ficam recolhidos atrás de um resumo. */
 function atualizarResumoDaLeitura() {
-  const { followedPlan, emotion, notes } = lerFormulario();
+  const { followedPlan, emotion, notes, liquidez, fvgsRompidos } = lerFormulario();
   const partes = [];
+  const varrida = LIQUIDEZES.find((l) => l.valor === liquidez);
+  if (varrida) partes.push(varrida.rotulo);
+  const fvgs = FVGS_ROMPIDOS.find((f) => f.valor === fvgsRompidos);
+  if (fvgs) partes.push(`${fvgs.rotulo} ${fvgs.valor === '1' ? 'FVG' : 'FVGs'}`);
   const plano = SEGUIU_PLANO.find((p) => p.valor === followedPlan);
   if (plano) partes.push(`Plano: ${plano.rotulo.toLowerCase()}`);
   const emocao = EMOCOES.find((e) => e.valor === emotion);
@@ -2503,7 +2551,8 @@ function openTradeModal(trade = null, slotIndex = null) {
     preencherFormulario({
       asset: ultima?.asset ?? '', date: dataLocalISO(), direction: '', type: '',
       pnl: '', risk: ultima?.riskUsd ?? limitesNaData(dataLocalISO()).risco ?? '', followedPlan: null, emotion: null, notes: '',
-      setup: setupsUsados().find((n) => ultima?.setup && mesmoSetup(n, ultima.setup)) ?? null
+      setup: setupsUsados().find((n) => ultima?.setup && mesmoSetup(n, ultima.setup)) ?? null,
+      liquidez: null, fvgsRompidos: null // mudam a cada operação: não vêm da última
     });
     resetModalImagens([]);
     formularioAoAbrir = retratoDoFormulario();
@@ -2533,7 +2582,8 @@ function openTradeModal(trade = null, slotIndex = null) {
       // devolver "0" ao campo. Vazio é o correto aqui.
       pnl: trade.type === 'zero' ? '' : Math.abs(trade.pnl), risk: trade.riskUsd ?? '',
       followedPlan: trade.followedPlan ?? null, emotion: trade.emotion ?? null, notes: trade.notes || '',
-      setup: trade.setup, setups: setupsUsados(trade.setup)
+      setup: trade.setup, setups: setupsUsados(trade.setup),
+      liquidez: trade.liquidez, fvgsRompidos: trade.fvgsRompidos
     });
     resetModalImagens(trade.images || []);
     formularioAoAbrir = retratoDoFormulario();
@@ -2638,6 +2688,13 @@ async function handleSaveTrade() {
     falta[0][2]?.focus();
     return;
   }
+  // O campo de data aceita "26" como o ano 0026: a operação sumiria do mês e dos limites
+  const ano = Number(date.split('-')[0]);
+  if (ano < 2000 || ano > new Date().getFullYear() + 1) {
+    toast('Confira o ano da data: ele precisa ter quatro dígitos, como 2026.', 'error');
+    DOM.tradeDate.focus();
+    return;
+  }
   if (type !== 'zero' && rawPnl < 0) {
     toast('Digite o valor sem o sinal de menos: Take ou Stop já diz se foi ganho ou perda.', 'error');
     return;
@@ -2672,7 +2729,8 @@ async function handleSaveTrade() {
     riskUsd: isNaN(rawRisk) ? null : rawRisk,
     emotion: escolhaMarcada(DOM.tradeEmotion),
     followedPlan: escolhaMarcada(DOM.tradeFollowedPlan),
-    setup: lerSetup()
+    setup: lerSetup(),
+    ...lerCamposDoIfvg()
   };
 
   setSubmitLoading(true);
@@ -2713,6 +2771,13 @@ async function handleSaveTrade() {
   }
 }
 
+/** Primeiro bloco com vaga a partir de `desde` (pode precisar pular vários cheios). */
+function blocoComVaga(blocks, desde) {
+  let indice = desde;
+  while ((blocks[String(indice)]?.length ?? 0) >= TRADES_PER_BLOCK) indice++;
+  return indice;
+}
+
 async function createTrade(campos) {
   const MAX_TENTATIVAS = 3;
   const contaId = contaDoFormulario; // a aberta agora pode ser outra
@@ -2723,14 +2788,8 @@ async function createTrade(campos) {
     const conta  = contaPorId(contaId);
     if (!conta) throw Object.assign(new Error('A operação não foi salva: a conta dela foi excluída em outro aparelho.'), { contaSumiu: true });
     const blocks = state.blocosPorConta[contaId];
-    blockIndex   = conta.activeBlockIndex;
-    let blockArr = blocks[String(blockIndex)] || [];
-
-    // Avança até o primeiro bloco com vaga (pode precisar pular vários cheios)
-    while (blockArr.length >= TRADES_PER_BLOCK) {
-      blockIndex = blockIndex + 1;
-      blockArr = (blocks[String(blockIndex)] ??= []);
-    }
+    blockIndex   = blocoComVaga(blocks, conta.activeBlockIndex);
+    const blockArr = (blocks[String(blockIndex)] ??= []);
     if (blockIndex !== conta.activeBlockIndex) {
       conta.activeBlockIndex = blockIndex;
       await salvarBlocoAtivo(contaId);
@@ -2811,6 +2870,7 @@ async function editTrade(id, fields) {
   renderApp();
 }
 
+/** Devolve se a operação saiu do banco: quem chamou só fecha o formulário nesse caso. */
 async function handleDeleteTrade(id) {
   setSubmitLoading(true);
   try {
@@ -2833,7 +2893,10 @@ async function handleDeleteTrade(id) {
         list[i].position = i;
         changes.push({ id: list[i].id, blockIndex: Number(bIdx), position: i });
       }
-      if (changes.length) await updateTradePlacements(changes);
+      // A operação já saiu do banco: falha aqui não pode parecer que ela continua lá.
+      // A lacuna se fecha na próxima abertura ou gravação (healBlockLayout).
+      await updateTradePlacements(changes)
+        .catch((e) => console.warn('Posições não renumeradas após a exclusão:', e));
       break;
     }
     avisarEscritaLocal();
@@ -2846,8 +2909,10 @@ async function handleDeleteTrade(id) {
       await removeTradeImages(imagensDoTrade)
         .catch((e) => console.warn('Imagens não removidas do Storage:', e));
     }
+    return true;
   } catch (err) {
     toast(err.message, 'error');
+    return false;
   } finally {
     setSubmitLoading(false);
   }
@@ -2962,9 +3027,9 @@ function setupEventListeners() {
 
   // Modal
   DOM.btnNewTradeHeader.addEventListener('click', () => {
-    const idx = state.activeBlockIndex;
-    const trades = state.blocks[String(idx)] || [];
-    openTradeModal(null, Math.min(trades.length, TRADES_PER_BLOCK - 1));
+    // Com um bloco cheio aberto, a operação vai para o próximo com vaga
+    const trades = state.blocks[String(blocoComVaga(state.blocks, state.activeBlockIndex))] ?? [];
+    openTradeModal(null, trades.length);
   });
   DOM.btnCloseModalX.addEventListener('click', fecharPeloUsuario);
   DOM.btnCancelModal.addEventListener('click', fecharPeloUsuario);
@@ -3059,8 +3124,8 @@ function setupEventListeners() {
   DOM.btnDeleteTrade.addEventListener('click', async () => {
     const id = DOM.tradeIdInput.value;
     if (id && confirm('Deseja realmente excluir esta operação?')) {
-      await handleDeleteTrade(id);
-      closeTradeModal();
+      // Recusada (sem rede, por exemplo), o que foi digitado continua na tela
+      if (await handleDeleteTrade(id)) closeTradeModal();
     }
   });
 
