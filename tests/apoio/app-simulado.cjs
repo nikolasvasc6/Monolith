@@ -93,7 +93,11 @@ async function abrirApp({ trades = [], blocoAtivo = 1, contas = [{}], contaAbert
   };
   const ctl = { banco, falhaNoPlano, falhaNaLeitura: false, sessaoMorta: false, realtimeVivo: true,
     emVoo: 0, leituras: 0, confirmacoes: [], responder: () => true, avisos: [],
-    semRede: false, agora, intervalos: [], senhasTrocadas: [], guardado: new Map() };
+    semRede: false, agora, intervalos: [], senhasTrocadas: [], guardado: new Map(),
+    // interceptar(consulta, erro) pode responder no lugar do banco; arquivosApagados são os do Storage
+    interceptar: null, arquivosApagados: [], arquivosEnviados: [], maiorLote: 0, falhaNoStorage: false,
+    // Comprimir imagem precisa de canvas: o teste que envia print diz o que acontece enquanto isso
+    aoComprimir: async () => {} };
   let seq = 0;
   let ouvinteRealtime = null;
   let statusRealtime = null;
@@ -107,7 +111,7 @@ async function abrirApp({ trades = [], blocoAtivo = 1, contas = [{}], contaAbert
     eq(c, v) { this.filtros.push([c, v]); return this; }
     order() { return this; }
     range(de, a) { this.faixa = [de, a]; return this; }
-    single() { this.um = true; return this; }
+    single() { this.um = true; this.exige = true; return this; }
     maybeSingle() { this.um = true; return this; }
     insert(p) { this.op = 'insert'; this.p = p; return this; }
     update(p) { this.op = 'update'; this.p = p; return this; }
@@ -120,8 +124,13 @@ async function abrirApp({ trades = [], blocoAtivo = 1, contas = [{}], contaAbert
       const ehTrades = this.tabela === 'trades';
       const ocupada = (z, menos) => linhas.some((x) => x !== menos && x.account_id === z.account_id && x.block_index === z.block_index && x.position === z.position);
       const duplicada = () => erro('duplicate key value violates unique constraint "trades_account_block_pos_uniq"', '23505');
+      // Como a chave trades_conta_do_dono: operação só entra em conta que existe
+      const semConta = (r) => ehTrades && !banco.accounts.some((c) => c.id === r.account_id);
+      const chaveRecusada = () => erro('violates foreign key constraint', '23503');
       let saida = [];
       let count = null;
+      const forcada = ctl.interceptar?.(this, erro);
+      if (forcada) return forcada;
       // Como o fetch do navegador sem internet: o SDK devolve a mensagem crua em inglês
       if (ctl.semRede) return erro('TypeError: Failed to fetch');
       if (this.op === 'select') {
@@ -138,10 +147,13 @@ async function abrirApp({ trades = [], blocoAtivo = 1, contas = [{}], contaAbert
       } else if (this.op === 'insert') {
         if (ctl.sessaoMorta) return erro('new row violates row-level security policy', '42501');
         saida = [].concat(this.p).map((p) => ({ id: `n${++seq}`, created_at: `z${seq}`, ...(ehTrades && { account_id: CONTA }), ...p }));
+        if (saida.some(semConta)) return chaveRecusada();
         if (ehTrades && saida.some((r) => ocupada(r))) return duplicada();
         linhas.push(...saida);
       } else if (this.op === 'update') {
-        saida = linhas.filter(bate);
+        saida = ctl.sessaoMorta ? [] : linhas.filter(bate); // o RLS não acha a linha e não dá erro
+        const { active_account_id: aberta } = this.p;
+        if (aberta && !banco.accounts.some((c) => c.id === aberta)) return chaveRecusada();
         for (const r of saida) {
           if (ehTrades && ocupada({ ...r, ...this.p }, r)) return duplicada();
           Object.assign(r, this.p);
@@ -150,9 +162,15 @@ async function abrirApp({ trades = [], blocoAtivo = 1, contas = [{}], contaAbert
         const atual = linhas.find((r) => r.user_id === this.p.user_id);
         if (atual) Object.assign(atual, this.p); else linhas.push({ ...this.p });
       } else {
-        banco[this.tabela] = linhas.filter((r) => !bate(r));
+        saida = ctl.sessaoMorta ? [] : linhas.filter(bate);
+        if (this.tabela === 'accounts') {
+          if (saida.some((c) => banco.trades.some((t) => t.account_id === c.id))) return chaveRecusada();
+          for (const p of banco.user_preferences) if (saida.some((c) => c.id === p.active_account_id)) p.active_account_id = null;
+        }
+        banco[this.tabela] = linhas.filter((r) => !saida.includes(r));
       }
       if (ehTrades && this.op !== 'select' && ctl.realtimeVivo) setTimeout(ctl.evento, 8);
+      if (this.exige && saida.length === 0) return erro('JSON object requested, multiple (or no) rows returned', 'PGRST116');
       saida = structuredClone(saida);
       return { data: this.um ? (saida[0] ?? null) : saida, error: null, count };
     }
@@ -188,7 +206,12 @@ async function abrirApp({ trades = [], blocoAtivo = 1, contas = [{}], contaAbert
       subscribe(fn) { ouvinteRealtime = this.fn; statusRealtime = fn; return this; }
     }),
     removeChannel() { ouvinteRealtime = null; },
-    storage: { from: () => ({ remove: async () => ({ error: null }), createSignedUrls: async () => ({ data: [], error: null }) }) }
+    storage: { from: () => ({ remove: async (caminhos) => {
+      if (ctl.falhaNoStorage) return { data: null, error: { message: 'Failed to fetch' } };
+      ctl.arquivosApagados.push(...caminhos);
+      ctl.maiorLote = Math.max(ctl.maiorLote, caminhos.length);
+      return { data: [], error: null };
+    }, upload: async (caminho) => { ctl.arquivosEnviados.push(caminho); return { data: {}, error: null }; }, createSignedUrls: async () => ({ data: [], error: null }) }) }
   };
 
   const elementos = {};
@@ -224,7 +247,7 @@ async function abrirApp({ trades = [], blocoAtivo = 1, contas = [{}], contaAbert
       key: (i) => [...ctl.guardado.keys()][i] ?? null
     }).map(([nome, fn]) => [nome, (...a) => { if (semStorage) throw new Error('SecurityError'); return fn(...a); }]).concat([['length', 999]])),
     URL: { createObjectURL: (f) => `blob:${f.name}`, revokeObjectURL() {} },
-    lucide: { createIcons() {} }, Chart: class { destroy() {} },
+    crypto: globalThis.crypto, lucide: { createIcons() {} }, Chart: class { destroy() {} },
     getComputedStyle: () => ({ getPropertyValue: () => '' }),
     prompt: () => 'DELETAR',
     confirm: (m) => { ctl.confirmacoes.push(m); return ctl.responder(m); },
@@ -240,10 +263,17 @@ async function abrirApp({ trades = [], blocoAtivo = 1, contas = [{}], contaAbert
     if (arquivo.endsWith('supabase-client.js')) {
       m = new vm.SyntheticModule(['supabase'], function () { this.setExport('supabase', supabase); },
         { context: contexto, identifier: arquivo });
+    } else if (arquivo.endsWith('image-processing.js')) {
+      m = new vm.SyntheticModule(['processImageFile'], function () {
+        this.setExport('processImageFile', async () => {
+          await ctl.aoComprimir();
+          return { full: { blob: {}, w: 1, h: 1 }, thumb: { blob: {} } };
+        });
+      }, { context: contexto, identifier: arquivo });
     } else {
       let fonte = fs.readFileSync(arquivo, 'utf8');
       if (path.basename(arquivo) === 'app.js') {
-        fonte += '\nexport { DOM, openTradeModal, handleSaveTrade, handleSavePlan, handleDeleteTrade, trocarConta, exportarCSV, exportData, resetApp };'
+        fonte += '\nexport { DOM, openTradeModal, handleSaveTrade, handleSavePlan, handleDeleteTrade, trocarConta, recarregarOperacoes, exportarCSV, exportData, resetApp };'
                + '\nexport const estado = () => state;';
       }
       m = new vm.SourceTextModule(fonte, { context: contexto, identifier: arquivo });

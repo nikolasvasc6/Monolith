@@ -64,7 +64,7 @@ async function ambiente(instante) {
   for (const nome of campos) {
     app.namespace.DOM[nome] = {
       value: '', dataset: {}, style: {}, disabled: false,
-      classList: { add() {}, toggle() {} }, setAttribute() {}, focus() {}, querySelectorAll: () => []
+      classList: { add() {}, toggle() {}, contains: () => false }, setAttribute() {}, focus() {}, querySelectorAll: () => []
     };
   }
   // Grupos de botões, aqui sem botões (só o estado importa)

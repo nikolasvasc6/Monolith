@@ -84,8 +84,13 @@ class Query {
       else rows.push({ ...this.payload, updated_at: new Date().toISOString() });
       result = [this.payload];
     } else if (this.op === 'delete') {
-      db[this.table] = rows.filter(r => !matches(r, this.filters));
-      result = [];
+      // Como no banco: devolve o que apagou, e conta com operação é recusada
+      result = rows.filter(r => matches(r, this.filters));
+      if (this.table === 'accounts') {
+        if (db.trades.some(t => result.some(c => c.id === t.account_id))) return { data: null, error: { code: '23503', message: 'stub: conta com operações' } };
+        db.user_preferences.forEach(p => { if (result.some(c => c.id === p.active_account_id)) p.active_account_id = null; });
+      }
+      db[this.table] = rows.filter(r => !result.includes(r));
     }
 
     saveDB(db);
@@ -130,5 +135,12 @@ export const supabase = {
   channel(name) {
     return { on() { return this; }, subscribe() { return this; } };
   },
-  removeChannel() {}
+  removeChannel() {},
+  // Sem arquivos de verdade: todo print aparece como o ícone do app
+  storage: { from() {
+    return {
+      async remove(caminhos) { console.info('[stub] apagados do Storage:', caminhos.join(', ')); return { data: [], error: null }; },
+      async createSignedUrls(caminhos) { return { data: caminhos.map(path => ({ path, signedUrl: 'favicon.svg' })), error: null }; }
+    };
+  } }
 };

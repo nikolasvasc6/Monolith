@@ -13,6 +13,7 @@ import { processImageFile } from '../image-processing.js';
 
 const BUCKET = 'trade-images';
 const TTL_SEGUNDOS = 3600; // 1 h
+const LOTE_DO_STORAGE = 1000; // máximo de arquivos por chamada
 // Renova um pouco antes de expirar, para não servir URL morta na virada
 const MARGEM_MS = 5 * 60 * 1000;
 
@@ -63,8 +64,10 @@ export async function removeTradeImages(images) {
   const caminhos = (images || []).flatMap((img) => [img.full, img.thumb]).filter(Boolean);
   if (caminhos.length === 0) return;
   caminhos.forEach(invalidateSignedUrl);
-  const { error } = await supabase.storage.from(BUCKET).remove(caminhos);
-  if (error) throw new Error('Falha ao remover imagens: ' + mensagemDeErro(error));
+  for (let i = 0; i < caminhos.length; i += LOTE_DO_STORAGE) {
+    const { error } = await supabase.storage.from(BUCKET).remove(caminhos.slice(i, i + LOTE_DO_STORAGE));
+    if (error) throw new Error('Falha ao remover imagens: ' + mensagemDeErro(error));
+  }
 }
 
 /**

@@ -10,6 +10,18 @@ export function ehFalhaDeConexao(erro) {
   return FALHA_DE_CONEXAO.test(String(erro?.message ?? erro ?? ''));
 }
 
+/**
+ * Erro de quem grava numa conta do diário que não está mais no banco: a chave é
+ * recusada (23503) ou nenhuma linha é achada (PGRST116). `contaSumiu` avisa o app,
+ * que relê as contas: "nenhuma linha" também é o que uma sessão vencida devolve.
+ */
+export function erroNaConta(prefixo, error) {
+  if (error.code !== '23503' && error.code !== 'PGRST116') return new Error(prefixo + mensagemDeErro(error));
+  const err = new Error(prefixo + 'a conta não foi encontrada. Ela pode ter sido excluída em outro aparelho.');
+  err.contaSumiu = true;
+  return err;
+}
+
 /** Para compor depois de um prefixo ("Falha ao salvar operação: …"). */
 export function mensagemDeErro(erro) {
   if (ehFalhaDeConexao(erro)) return 'sem conexão com o servidor. Confira a internet e tente de novo.';

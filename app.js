@@ -18,6 +18,7 @@ import {
   updateTradePlacements,
   deleteTrade as remoteDeleteTrade,
   deleteAllTrades,
+  deleteTradesOfAccount,
   bulkImportTrades,
   subscribeRealtime,
   unsubscribeRealtime
@@ -30,6 +31,7 @@ import {
   fetchAccounts,
   createAccount,
   updateAccount,
+  deleteAccount,
   resetActiveBlocks,
   CAMPOS_DE_LIMITE
 } from './js/services/accounts.js';
@@ -130,6 +132,8 @@ let renderPendente = false;  // a recarga em andamento precisa redesenhar sempre
 let domReady       = false;
 let bootDataLoaded = false;  // a carga inicial de dados já concluiu?
 let loadInFlight   = null;   // promessa da carga em andamento (evita corrida)
+let contaDoFormulario = null; // conta em que o formulário de operação foi aberto
+let excluindoConta = null;   // conta que ESTE aparelho está excluindo agora
 
 // ==========================================================================
 // DOM CACHE
@@ -540,6 +544,8 @@ async function relerDiario(userId) {
  */
 function aplicarDiario({ contas, blocosPorConta }) {
   const antes = JSON.stringify([state.contas, state.blocosPorConta]);
+  const sumidas = state.contas.filter((c) => !contaPorId(c.id, contas));
+  const abertaAntes = state.contaAbertaId;
   state.contas = contas.map((lida) => {
     const blocks = (blocosPorConta[lida.id] ??= { '1': [] });
     const bloco = contaPorId(lida.id)?.activeBlockIndex ?? lida.activeBlockIndex;
@@ -547,6 +553,12 @@ function aplicarDiario({ contas, blocosPorConta }) {
   });
   state.blocosPorConta = blocosPorConta;
   if (!contaPorId(state.contaAbertaId)) state.contaAbertaId = state.contas[0].id;
+  fecharFormularioSemConta();
+  for (const { id, name } of sumidas) {
+    if (id === excluindoConta) continue; // é o eco da exclusão feita aqui
+    esquecerRascunhoDaConta(id);
+    if (id === abertaAntes) toast(`A conta "${name}" foi excluída em outro aparelho.`, 'info');
+  }
   return JSON.stringify([state.contas, state.blocosPorConta]) !== antes;
 }
 
@@ -589,6 +601,7 @@ async function persistPreferences(patch) {
     await updatePreferences(currentUser.id, patch);
   } catch (err) {
     toast(err.message, 'error');
+    if (err.contaSumiu) recarregarOperacoes();
   }
 }
 
@@ -605,6 +618,7 @@ function salvarBlocoAtivo(contaId) {
       await updateAccount(contaId, { activeBlockIndex: conta.activeBlockIndex });
     } catch (err) {
       toast(err.message, 'error');
+      if (err.contaSumiu) recarregarOperacoes();
     }
   });
   return filaDoBloco;
@@ -632,12 +646,95 @@ async function salvarConta(dados, id) {
     await trocarConta(nova.id);
     return;
   }
-  const salva = await updateAccount(id, dados);
+  const salva = await updateAccount(id, dados).catch((err) => {
+    if (err.contaSumiu) recarregarOperacoes(); // some da tela, e o diálogo fecha junto
+    throw err;
+  });
   const conta = contaPorId(id);
   // O bloco aberto é deste aparelho; o que voltou do banco pode ser o de outro
   if (conta) Object.assign(conta, salva, { activeBlockIndex: conta.activeBlockIndex });
   avisarEscritaLocal();
   renderApp();
+}
+
+function resumoDaConta(id) {
+  const trades = Object.values(state.blocosPorConta[id]).flat();
+  return { nome: contaPorId(id).name, ids: trades.map((t) => t.id).sort(), imagens: trades.flatMap((t) => t.images) };
+}
+
+/**
+ * O que a conta tem AGORA no banco, para a confirmação não mentir: a tela pode
+ * estar defasada. Lança quando ela não pode ser excluída.
+ */
+async function conferirExclusao(id) {
+  if (DOM.tradeModal.classList.contains('active')) throw new Error('Feche a operação que está aberta antes de excluir a conta.');
+  const userId = currentUser.id;
+  const diario = await relerDiario(userId);
+  if (currentUser?.id !== userId) throw new Error('Sua sessão foi encerrada. Nada foi apagado.');
+  avisarEscritaLocal(); // uma recarga em voo pode ter lido antes desta
+  if (aplicarDiario(diario)) renderApp();
+  if (!contaPorId(id)) throw new Error('Esta conta já foi excluída em outro aparelho.');
+  if (state.contas.length === 1) throw new Error('Esta é a sua única conta. Crie outra antes de excluí-la.');
+  return resumoDaConta(id);
+}
+
+/**
+ * Exclui a conta com tudo o que é dela. `confirmado` é o que a pessoa leu ao
+ * confirmar: se mudou, pergunta de novo (`err.resumo` traz os números novos).
+ *
+ * As operações saem ANTES da conta, então uma falha no meio deixa uma conta vazia,
+ * nunca operações sem conta. Prints e rascunho vêm por último, como na exclusão de
+ * uma operação. Se algo falha, quem diz o que aconteceu é uma nova leitura do banco.
+ */
+async function excluirConta(id, confirmado) {
+  const userId = currentUser.id;
+  const antes = await conferirExclusao(id);
+  if (antes.ids.join() !== confirmado.ids.join() || antes.imagens.length !== confirmado.imagens.length) {
+    throw Object.assign(new Error('A conta mudou desde que você abriu esta tela. Confira os números e confirme de novo.'), { resumo: antes });
+  }
+  const apagarPrints = () => removeTradeImages(antes.imagens).then(() => true, (e) => {
+    console.warn('Prints da conta não removidos do Storage:', e);
+    return false;
+  });
+
+  excluindoConta = id;
+  try {
+    await filaDoBloco; // gravação de bloco em voo acharia a conta já apagada
+    try {
+      await deleteTradesOfAccount(userId, id);
+      await deleteAccount(id);
+    } catch (err) {
+      const diario = await relerDiario(userId).catch(() => {
+        throw new Error('Não consegui confirmar se a conta foi excluída. Confira a internet e recarregue a página antes de tentar de novo.');
+      });
+      if (currentUser?.id !== userId) return; // saiu no meio: a tela já não é desta pessoa
+      if (contaPorId(id, diario.contas)) {
+        const restantes = new Set(Object.values(diario.blocosPorConta[id]).flat().map((t) => t.id));
+        const apagou = antes.ids.length > 0 && !antes.ids.some((t) => restantes.has(t));
+        if (apagou) await apagarPrints();
+        avisarEscritaLocal();
+        aplicarDiario(diario);
+        renderApp();
+        const oQueHouve = apagou ? 'As operações foram apagadas, mas a conta não.' : 'Nada foi apagado.';
+        throw Object.assign(new Error(`${oQueHouve} ${err.message} Tente de novo.`), { resumo: resumoDaConta(id) });
+      }
+      // A conta não está mais lá: só a resposta se perdeu no caminho
+    }
+
+    if (currentUser?.id !== userId) return;
+    state.contas = state.contas.filter((c) => c.id !== id);
+    delete state.blocosPorConta[id];
+    if (state.contaAbertaId === id) state.contaAbertaId = state.contas[0]?.id ?? null;
+    esquecerRascunhoDaConta(id);
+    avisarEscritaLocal();
+    renderApp();
+    const semPrints = await apagarPrints();
+    await persistPreferences({ activeAccountId: state.contaAbertaId });
+    if (semPrints) toast(`Conta "${antes.nome}" excluída.`, 'success');
+    else toast(`Conta "${antes.nome}" excluída, mas os prints dela continuam ocupando espaço na nuvem.`, 'error');
+  } finally {
+    excluindoConta = null;
+  }
 }
 
 function limitesNaData(data) {
@@ -1876,8 +1973,24 @@ let formularioAoAbrir = '';     // retrato para saber se houve mudança
 let rrAnotadoDoModal  = null;   // R:R digitado nas operações antigas
 
 /** Um rascunho por conta: o começado numa não pode ser salvo na outra. */
-function chaveDoRascunho() {
-  return `${currentUser?.id}:${state.contaAbertaId}`;
+function chaveDoRascunho(contaId = DOM.tradeModal.classList.contains('active') ? contaDoFormulario : state.contaAbertaId) {
+  return `${currentUser?.id}:${contaId}`;
+}
+
+function esquecerRascunhoDaConta(contaId) {
+  apagarRascunho(chaveDoRascunho(contaId));
+  soltarImagensDoRascunho(chaveDoRascunho(contaId));
+}
+
+/**
+ * A conta do formulário não existe mais (excluída em outro aparelho): fecha sem
+ * guardar, porque a tela já passou para outra conta e o Salvar gravaria nela.
+ * Durante um salvamento quem fecha é ele, ao terminar.
+ */
+function fecharFormularioSemConta() {
+  if (!DOM.tradeModal.classList.contains('active') || salvandoOperacao || contaPorId(contaDoFormulario)) return;
+  closeTradeModal();
+  esquecerRascunhoDaConta(contaDoFormulario);
 }
 
 function rascunhoAtual() {
@@ -2373,6 +2486,7 @@ function openTradeModal(trade = null, slotIndex = null) {
   cardDoTeclado = null;
   // Sem trava de foco, dá para abrir outra operação com uma nova pela metade
   guardarImagensDoRascunho();
+  contaDoFormulario = state.contaAbertaId;
 
   const numero = String(slotIndex + 1).padStart(2, '0');
   DOM.tradeSlotInput.value = slotIndex !== null ? slotIndex : '';
@@ -2563,8 +2677,9 @@ async function handleSaveTrade() {
 
   setSubmitLoading(true);
   bloquearFechamentoModal(true);
+  let images = [];
   try {
-    const images = await resolverImagensDoModal();
+    images = await resolverImagensDoModal();
 
     if (nova) {
       const criada = await createTrade({ ...campos, images });
@@ -2583,6 +2698,10 @@ async function handleSaveTrade() {
     closeTradeModal();
   } catch (err) {
     toast(err.message, 'error');
+    if (err.contaSumiu) {
+      if (nova && images.length) removeTradeImages(images).catch((e) => console.warn('Imagem órfã não removida:', e));
+      recarregarOperacoes();
+    }
   } finally {
     // Desliga a flag ANTES de setSubmitLoading(false): é ela que decide, lá
     // dentro, se este loading:false pode reabilitar "Salvar Operação" (ver
@@ -2590,18 +2709,19 @@ async function handleSaveTrade() {
     // handleSaveTrade — o dono do salvamento — quem está de fato terminando.
     bloquearFechamentoModal(false);
     setSubmitLoading(false);
+    fecharFormularioSemConta();
   }
 }
 
 async function createTrade(campos) {
   const MAX_TENTATIVAS = 3;
-  // Retrato: a operação é da conta em que o formulário foi aberto
-  const contaId = state.contaAbertaId;
+  const contaId = contaDoFormulario; // a aberta agora pode ser outra
   let blockIndex;
   let trade;
   for (let tentativa = 1; ; tentativa++) {
     if (!currentUser) throw new Error('Sua sessão foi encerrada. A operação não foi salva.');
     const conta  = contaPorId(contaId);
+    if (!conta) throw Object.assign(new Error('A operação não foi salva: a conta dela foi excluída em outro aparelho.'), { contaSumiu: true });
     const blocks = state.blocosPorConta[contaId];
     blockIndex   = conta.activeBlockIndex;
     let blockArr = blocks[String(blockIndex)] || [];
@@ -2620,6 +2740,7 @@ async function createTrade(campos) {
       trade = await insertTrade(currentUser.id, { ...campos, accountId: contaId, blockIndex, position: blockArr.length });
       break;
     } catch (err) {
+      if (err.contaSumiu) err.message = 'A operação não foi salva: a conta dela foi excluída em outro aparelho.';
       if (!err.posicaoOcupada || tentativa >= MAX_TENTATIVAS) throw err;
       // A tela estava defasada (outro aparelho gravou aqui) ou sobrou lacuna de
       // uma exclusão interrompida. O banco recusou a linha inteira, então nada
@@ -2757,6 +2878,9 @@ function setupEventListeners() {
     total: (id) => somaPnl(Object.values(state.blocosPorConta[id] ?? {}).flat()),
     aoTrocar: trocarConta,
     aoSalvar: salvarConta,
+    conferirExclusao,
+    aoExcluir: excluirConta,
+    baixarBackup: exportData,
     dinheiro: formatCurrency,
     comSinal: formatCurrencySigned,
     escapar: escapeHTML

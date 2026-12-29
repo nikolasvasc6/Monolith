@@ -31,22 +31,22 @@
     "./js/contexto.js": "./js/contexto.js?v=b2d0a172",
     "./js/csv.js": "./js/csv.js?v=14d1b907",
     "./js/data-local.js": "./js/data-local.js?v=470512a5",
-    "./js/erros.js": "./js/erros.js?v=cb61a068",
+    "./js/erros.js": "./js/erros.js?v=a4b38068",
     "./js/image-processing.js": "./js/image-processing.js?v=dae09062",
     "./js/limites.js": "./js/limites.js?v=f95772d2",
-    "./js/services/accounts.js": "./js/services/accounts.js?v=f020c494",
+    "./js/services/accounts.js": "./js/services/accounts.js?v=19b184a4",
     "./js/services/plan.js": "./js/services/plan.js?v=f58f5a80",
-    "./js/services/preferences.js": "./js/services/preferences.js?v=d5237fbc",
+    "./js/services/preferences.js": "./js/services/preferences.js?v=a12ae80b",
     "./js/services/rascunho.js": "./js/services/rascunho.js?v=5b33d53a",
-    "./js/services/trade-images.js": "./js/services/trade-images.js?v=d8e33258",
-    "./js/services/trades.js": "./js/services/trades.js?v=44c7f3a5",
+    "./js/services/trade-images.js": "./js/services/trade-images.js?v=2c58b016",
+    "./js/services/trades.js": "./js/services/trades.js?v=ae1941f9",
     "./js/supabase-client.js": "./js/supabase-client.js?v=846282f7",
     "./js/ui/auth-ui.js": "./js/ui/auth-ui.js?v=95651f94",
     "./js/ui/blocos.js": "./js/ui/blocos.js?v=f14d9911",
     "./js/ui/calculadora.js": "./js/ui/calculadora.js?v=dad8b510",
     "./js/ui/calendario.js": "./js/ui/calendario.js?v=2544dae8",
     "./js/ui/campo-setup.js": "./js/ui/campo-setup.js?v=3412d59b",
-    "./js/ui/contas.js": "./js/ui/contas.js?v=1865e2fa",
+    "./js/ui/contas.js": "./js/ui/contas.js?v=7513f60f",
     "./js/ui/lightbox.js": "./js/ui/lightbox.js?v=dd0feb5b",
     "./js/ui/menu-celular.js": "./js/ui/menu-celular.js?v=9afe2d6c",
     "./js/ui/ocultar-valores.js": "./js/ui/ocultar-valores.js?v=5915be70",
@@ -56,7 +56,7 @@
   </script>
 
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=foco-conta-1">
+  <link rel="stylesheet" href="style.css?v=excluir-conta-1">
   <link rel="stylesheet" href="auth.css?v=acabamento-1">
 </head>
 <body>
@@ -1011,12 +1011,39 @@
             <span class="conta-risco-usd" id="conta-risco-usd" aria-live="polite"></span>
           </div>
           <p class="conta-ajuda">Só o nome é obrigatório. Limite em branco não avisa nada.</p>
+          <p class="conta-ajuda" id="conta-unica" hidden>Esta é a sua única conta. Para excluí-la, crie outra antes.</p>
         </div>
         <div class="modal-actions">
           <span class="conta-erro" id="conta-erro" role="alert"></span>
+          <button type="button" class="btn-danger-action" id="btn-excluir-conta" hidden>Excluir conta</button>
           <div class="modal-actions-right">
             <button type="button" class="btn-secondary" id="btn-cancelar-conta">Cancelar</button>
             <button type="submit" class="btn-primary" id="btn-salvar-conta">Salvar conta</button>
+          </div>
+        </div>
+      </form>
+      <!-- Confirmação da exclusão: entra no lugar dos campos -->
+      <form id="conta-excluir" novalidate hidden>
+        <div class="modal-campos">
+          <p class="conta-excluir-texto" id="conta-excluir-texto"></p>
+          <div class="modal-campos" id="conta-excluir-cuidado">
+            <div class="conta-backup">
+              <button type="button" class="btn-secondary" id="btn-backup-conta">Baixar backup antes</button>
+              <p class="conta-ajuda">Leva as operações de todas as contas, sem os prints.</p>
+            </div>
+            <div class="form-group">
+              <label for="conta-excluir-nome" id="conta-excluir-pedido">Digite o nome da conta para confirmar</label>
+              <div class="campo-entrada">
+                <input type="text" id="conta-excluir-nome" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <span class="conta-erro" id="conta-excluir-erro" role="alert"></span>
+          <div class="modal-actions-right">
+            <button type="button" class="btn-secondary" id="btn-voltar-conta">Voltar</button>
+            <button type="submit" class="btn-danger-action" id="btn-confirmar-exclusao">Excluir conta</button>
           </div>
         </div>
       </form>
@@ -1041,6 +1068,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=atalho-n-1"></script>
+  <script type="module" src="./app.js?v=excluir-conta-1"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@
  * cliente estar autenticado. O RLS no banco impede qualquer leak.
  */
 import { supabase } from '../supabase-client.js';
-import { mensagemDeErro } from '../erros.js';
+import { mensagemDeErro, erroNaConta } from '../erros.js';
 import { dataLocalISO } from '../data-local.js';
 import {
   normalizaHorario,
@@ -162,6 +162,16 @@ export async function deleteTrade(tradeId) {
   if (error) throw new Error('Falha ao excluir operação: ' + mensagemDeErro(error));
 }
 
+/** Apaga as operações de uma conta (usado pelo "Excluir conta"). */
+export async function deleteTradesOfAccount(userId, accountId) {
+  const { error } = await supabase
+    .from(TABLE)
+    .delete()
+    .eq('user_id', userId)
+    .eq('account_id', accountId);
+  if (error) throw new Error('Falha ao excluir as operações: ' + mensagemDeErro(error));
+}
+
 /**
  * Apaga TODOS os trades do usuário, de todas as contas (usado pelo "Resetar Dados").
  */
@@ -248,7 +258,7 @@ export function unsubscribeRealtime(channel) {
  * tentar na posição certa.
  */
 function erroDeGravacao(prefixo, error) {
-  if (error.code !== '23505') return new Error(prefixo + mensagemDeErro(error));
+  if (error.code !== '23505') return erroNaConta(prefixo, error);
   const err = new Error(prefixo + 'o diário mudou em outra tela ou aparelho. Tente de novo.');
   err.posicaoOcupada = true;
   return err;

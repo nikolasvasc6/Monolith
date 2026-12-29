@@ -4173,15 +4173,34 @@ body.light-theme .painel-limites.limite-atingido {
   visibility: hidden;
 }
 
-#conta-form {
+#conta-form,
+#conta-excluir {
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
 }
 
-#conta-form .form-group {
+.modal-conta [hidden] {
+  display: none !important; /* vence o display dos botões e das duas etapas */
+}
+
+.modal-conta .form-group {
   margin-bottom: 0;
+}
+
+.conta-excluir-texto {
+  font-size: var(--letra-corpo);
+  line-height: 1.5;
+  color: var(--text-active);
+  overflow-wrap: anywhere;
+}
+
+.conta-backup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 }
 
 .conta-risco-usd {
@@ -4193,8 +4212,11 @@ body.light-theme .painel-limites.limite-atingido {
   color: var(--text-secondary);
 }
 
-#conta-form .modal-actions {
-  margin-top: 18px;
+.modal-conta .modal-actions {
+  flex-wrap: wrap;
+  /* Sem o avanço lateral do celular, que aqui criava uma barra de rolagem */
+  margin: 18px 0 0;
+  padding-inline: 0;
 }
 
 .conta-ajuda {
@@ -4203,8 +4225,13 @@ body.light-theme .painel-limites.limite-atingido {
 }
 
 .conta-erro {
+  flex: 1 1 100%;
   font-size: var(--letra-apoio);
   color: var(--texto-danger);
+}
+
+.conta-erro:empty {
+  display: none;
 }
 
 /* ==========================================================================

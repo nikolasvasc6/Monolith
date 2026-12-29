@@ -7,6 +7,9 @@
  *   total(id)           → resultado somado da conta, em US$
  *   aoTrocar(id)        → abre a conta
  *   aoSalvar(dados, id) → grava (id null = conta nova); se lançar, o diálogo fica
+ *   conferirExclusao(id) → { nome, ids das operações, imagens } lidos do banco agora; lança se não pode
+ *   aoExcluir(id, resumo) → exclui o que foi confirmado; se lançar, `err.resumo` traz os números novos
+ *   baixarBackup()
  *   dinheiro, comSinal, escapar → formatação
  */
 import { aplicarOcultacao } from './ocultar-valores.js';
@@ -25,7 +28,8 @@ const EM_PORCENTAGEM = new Set(['maxDrawdownPct', 'riskPerTrade']);
 const el = (id) => document.getElementById(id);
 let api = null;
 let editandoId = null;   // null = conta nova
-let salvando = false;
+let salvando = false;     // gravando ou excluindo: o diálogo não fecha
+let aExcluir = null;      // o que a confirmação de exclusão está mostrando
 let listaDesenhada = '';
 
 export function initContas(funcoes) {
@@ -53,6 +57,15 @@ export function initContas(funcoes) {
   el('btn-cancelar-conta').addEventListener('click', fecharDialogo);
   el('conta-form').addEventListener('input', () => { mostrarErro(''); mostrarRiscoEmDolar(); });
   el('conta-form').addEventListener('submit', (e) => { e.preventDefault(); return salvar(); });
+  el('btn-excluir-conta').addEventListener('click', pedirExclusao);
+  el('btn-voltar-conta').addEventListener('click', () => {
+    if (salvando) return;
+    mostrarExclusao(null);
+    el('btn-excluir-conta').focus();
+  });
+  el('btn-backup-conta').addEventListener('click', () => api.baixarBackup());
+  el('conta-excluir').addEventListener('input', () => { el('conta-excluir-erro').textContent = ''; });
+  el('conta-excluir').addEventListener('submit', (e) => { e.preventDefault(); return excluir(); });
 }
 
 /** Nome no botão e, com o menu aberto, a lista. Chamado a cada render do app. */
@@ -60,6 +73,8 @@ export function desenharContas() {
   if (!api) return;
   const { contas, abertaId } = api.ler();
   el('conta-aberta-nome').textContent = contas.find((c) => c.id === abertaId)?.name ?? 'Conta';
+  // A conta que o diálogo editava foi excluída em outro aparelho
+  if (dialogoDaContaAberto() && editandoId && !contas.some((c) => c.id === editandoId)) fecharDialogo();
   if (el('menu-contas').hidden) return;
   const html = contas.map((c) => {
     const total = api.total(c.id);
@@ -98,11 +113,14 @@ export function dialogoDaContaAberto() {
 function abrirDialogo(conta) {
   abrirMenu(false);
   editandoId = conta?.id ?? null;
-  el('conta-titulo').textContent = conta ? 'Limites da conta' : 'Nova conta';
   el('conta-nome').value = conta?.name ?? '';
   for (const [campo, [id]] of Object.entries(CAMPOS)) el(id).value = conta?.[campo] ?? '';
   mostrarErro('');
   mostrarRiscoEmDolar();
+  const unica = api.ler().contas.length === 1;
+  el('btn-excluir-conta').hidden = !conta || unica;
+  el('conta-unica').hidden = !conta || !unica;
+  mostrarExclusao(null);
   el('conta-modal').classList.add('active');
   el('conta-nome').focus();
 }
@@ -162,5 +180,71 @@ async function salvar() {
   } finally {
     salvando = false;
     el('btn-salvar-conta').disabled = false;
+  }
+}
+
+// ---------- Excluir ----------
+const quantos = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+/** Troca os campos pela confirmação, no mesmo diálogo (null volta aos campos). */
+function mostrarExclusao(resumo) {
+  aExcluir = resumo;
+  el('conta-form').hidden = !!resumo;
+  el('conta-excluir').hidden = !resumo;
+  el('conta-titulo').textContent = resumo ? 'Excluir conta' : editandoId ? 'Limites da conta' : 'Nova conta';
+  el('conta-excluir-erro').textContent = '';
+  if (!resumo) return;
+  const { nome, ids, imagens } = resumo;
+  const prints = imagens.length ? ` e ${quantos(imagens.length, 'print', 'prints')}` : '';
+  el('conta-excluir-texto').textContent = ids.length
+    ? `A conta "${nome}" será apagada com ${quantos(ids.length, 'operação', 'operações')}${prints}. Não tem volta.`
+    : `A conta "${nome}" não tem operações. Ela e os limites dela serão apagados. Não tem volta.`;
+  el('conta-excluir-cuidado').hidden = !ids.length;
+  el('conta-excluir-pedido').textContent = `Digite "${nome}" para confirmar`;
+  el('conta-excluir-nome').value = '';
+}
+
+async function pedirExclusao() {
+  const id = editandoId;
+  const botao = el('btn-excluir-conta');
+  if (salvando || botao.disabled) return;
+  botao.disabled = true;
+  mostrarErro('');
+  try {
+    const resumo = await api.conferirExclusao(id);
+    if (!dialogoDaContaAberto() || editandoId !== id) return; // fechou durante a leitura
+    mostrarExclusao(resumo);
+    // Sem nome a digitar, o foco fica no botão que não apaga nada
+    el(resumo.ids.length ? 'conta-excluir-nome' : 'btn-voltar-conta').focus();
+  } catch (err) {
+    mostrarErro(err.message);
+  } finally {
+    botao.disabled = false;
+  }
+}
+
+async function excluir() {
+  if (salvando || !aExcluir) return;
+  const digitado = el('conta-excluir-nome').value.trim().toLowerCase();
+  if (aExcluir.ids.length && digitado !== aExcluir.nome.trim().toLowerCase()) {
+    el('conta-excluir-erro').textContent = 'Digite o nome da conta como está escrito acima.';
+    el('conta-excluir-nome').focus();
+    return;
+  }
+  const botao = el('btn-confirmar-exclusao');
+  salvando = true;
+  botao.disabled = true;
+  botao.textContent = 'Excluindo…';
+  try {
+    await api.aoExcluir(editandoId, aExcluir);
+    salvando = false;
+    fecharDialogo();
+  } catch (err) {
+    if (err.resumo) mostrarExclusao(err.resumo);
+    el('conta-excluir-erro').textContent = err.message;
+  } finally {
+    salvando = false;
+    botao.disabled = false;
+    botao.textContent = 'Excluir conta';
   }
 }

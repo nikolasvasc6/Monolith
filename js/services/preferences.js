@@ -7,7 +7,7 @@
  * é de cada conta (accounts.js); a coluna antiga daqui não é mais usada.
  */
 import { supabase } from '../supabase-client.js';
-import { mensagemDeErro } from '../erros.js';
+import { mensagemDeErro, erroNaConta } from '../erros.js';
 
 const TABLE = 'user_preferences';
 
@@ -46,7 +46,7 @@ export async function updatePreferences(userId, patch) {
     .from(TABLE)
     .update(payload)
     .eq('user_id', userId);
-  if (error) throw new Error('Falha ao salvar preferências: ' + mensagemDeErro(error));
+  if (error) throw erroNaConta('Falha ao salvar preferências: ', error);
 }
 
 function normalize(row) {
