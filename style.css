@@ -339,6 +339,7 @@ button {
 
 .nav-item.active {
   background-color: var(--color-primary);
+  font-weight: 700;
   color: var(--text-active);
   box-shadow: var(--shadow-primary);
 }
