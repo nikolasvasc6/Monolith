@@ -75,7 +75,11 @@ são nomes velhos do mesmo app.
 - **Contas** (`js/ui/contas.js`; spec em `docs/superpowers/specs/`): cada uma tem operações, blocos
   (a partir do 1), KPIs, gráfico, drawdown e limites próprios. `state.blocks` e `state.activeBlockIndex`
   são **leitura da conta aberta**; quem grava ou espera um `await` usa `state.blocosPorConta[contaId]`,
-  com o id retratado antes. Relê-se tudo junto por `relerDiario`/`aplicarDiario`. Não há como apagar conta.
+  com o id retratado antes. Relê-se tudo junto por `relerDiario`/`aplicarDiario`.
+- **Excluir conta** (`excluirConta`, no diálogo "Limites da conta"): operações **antes** da conta, prints e
+  rascunho por último; depois de falha, quem diz o que houve é a releitura do banco, e zero linhas apagadas
+  (sessão vencida) não é sucesso. A única conta não sai. O formulário grava em `contaDoFormulario`, nunca na
+  conta aberta, que pode ter mudado se outro aparelho excluiu a dele. `tests/excluir-conta.test.cjs`.
 - **Limites de perda** (`js/limites.js`, `js/ui/painel-limites.js`): soma **líquida** da conta inteira no
   dia e na semana (**domingo a sábado**, escolha do Nikolas: o mercado reabre no domingo à noite), pela data local; fechar bloco não zera. O app **avisa e nunca
   impede de salvar**. Aviso do formulário, nesta ordem: risco acima do seu, stop que passa do limite na
