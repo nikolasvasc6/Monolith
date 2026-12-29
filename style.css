@@ -426,6 +426,22 @@ button {
   color: var(--text-active);
 }
 
+/* Entre duas linhas, para não ficar colado no Sair. Não pode ser o último: o menu abre para cima, e o
+   último aparece embaixo do cursor, onde um clique duplo em Opções cairia nele */
+.sidebar-menu-item.sidebar-menu-item-danger {
+  position: relative;
+  margin-block: 13px;
+  color: var(--texto-danger);
+}
+
+.sidebar-menu-item.sidebar-menu-item-danger::before {
+  content: '';
+  position: absolute;
+  inset: -7px 12px -7px 22px;
+  border-block: 1px solid var(--border-color);
+  pointer-events: none;
+}
+
 .sidebar-menu-item.sidebar-menu-item-danger:hover {
   background-color: rgba(244, 63, 94, 0.08);
   color: var(--texto-danger);

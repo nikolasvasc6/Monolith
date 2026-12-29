@@ -57,6 +57,7 @@ import {
 import { initMenuCelular } from './js/ui/menu-celular.js';
 import { initContas, desenharContas, fecharContas, dialogoDaContaAberto } from './js/ui/contas.js';
 import { desenharPainelDeLimites, limiteAtingido } from './js/ui/painel-limites.js';
+import { lembrarPagina, paginaLembrada } from './js/ui/pagina-aberta.js';
 import { initCalculadora, atualizarContaDaCalculadora } from './js/ui/calculadora.js';
 import { initBlocos, desenharBlocos } from './js/ui/blocos.js';
 import { initCampoSetup, preencherSetup, lerSetup, mesmoSetup } from './js/ui/campo-setup.js';
@@ -3056,6 +3057,7 @@ function setupEventListeners() {
       const target = tabToPage[tabName];
       if (target) {
         target.classList.add('active');
+        lembrarPagina(tabName);
         if (tabName === 'trading-journal') renderApp();
         else if (tabName === 'dashboard') renderDashboard();
         else if (tabName === 'analise-contexto') renderAnaliseContexto();
@@ -3070,6 +3072,13 @@ function setupEventListeners() {
       }
     });
   });
+
+  // Recarregou: abre onde estava. Só troca a página; o conteúdo vem no renderApp, depois dos dados
+  const lembrada = paginaLembrada(Object.keys(tabToPage));
+  if (lembrada) {
+    DOM.navItems.forEach(nav => nav.classList.toggle('active', nav.getAttribute('data-tab') === lembrada));
+    DOM.pageSections.forEach(s => s.classList.toggle('active', s === tabToPage[lembrada]));
+  }
 
   // Modal
   DOM.btnNewTradeHeader.addEventListener('click', () => {

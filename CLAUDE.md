@@ -228,6 +228,9 @@ são nomes velhos do mesmo app.
 - **Nomes no topo** (28/12/2026, a pedido do Nikolas): menu lateral só "Monolith"; topo "Monolith | Ferramenta de
   gestão de risco" e "Plataforma de Gestão". "Excelência Trading" saiu: não reintroduzir.
 - **Menu lateral** de 212px (`--largura-menu`; era 270, estreitado a pedido do Nikolas, dez/2026). A página aberta fica em negrito, além do azul.
+  Diário primeiro. Recarregar volta na mesma página (`js/ui/pagina-aberta.js`, `sessionStorage`); abrir o app de novo começa no
+  Diário. Em Opções, "Resetar Dados" fica em vermelho entre duas linhas, e nunca por último: o menu abre para cima e o
+  último item aparece embaixo do cursor.
 - **Celular e tablet:** até 900px a sidebar é gaveta de 270px (`js/ui/menu-celular.js`, mesma largura no CSS);
   regras no bloco "CELULAR E TABLET", no fim do `style.css`. Alvo de toque de 44px; em até 600px a
   lista esconde observações e ações (tocar na linha abre a operação).
