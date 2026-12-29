@@ -61,6 +61,7 @@ import { initCalculadora, atualizarContaDaCalculadora } from './js/ui/calculador
 import { initBlocos, desenharBlocos } from './js/ui/blocos.js';
 import { initCampoSetup, preencherSetup, lerSetup, mesmoSetup } from './js/ui/campo-setup.js';
 import { initCalendario, desenharCalendario, focarNoCalendario } from './js/ui/calendario.js';
+import { initGrupoDaAnalise, fecharGrupo, grupoAberto, botaoDoGrupo, operacoesDoGrupo, focoNaAnalise, focarNaAnalise } from './js/ui/grupo-da-analise.js';
 import { initVerOperacao, abrirOperacao, fecharOperacao, retomarOperacao, moverOperacao, atualizarOperacao, operacaoAberta } from './js/ui/ver-operacao.js';
 import { limitesDaConta, riscoPorOperacao, stopPassaDoLimite } from './js/limites.js';
 import { planilhaDeOperacoes } from './js/csv.js';
@@ -1116,7 +1117,7 @@ function renderGridView(trades) {
   if (focoNaGrade) focarCardDaGrade(focoNaGrade, { preventScroll: true });
   // Os cards nascem de template string, sem passar por escreverValor
   aplicarOcultacao(DOM.gridContainer);
-  hidratarMiniaturasDoGrid(trades);
+  hidratarMiniaturas(DOM.gridContainer, trades);
 }
 
 /** Zero exato é neutro também em take/stop antigo ou importado com valor 0. */
@@ -1167,11 +1168,11 @@ function marcarImagemIndisponivel(caixa) {
 }
 
 /**
- * Assina as URLs de todas as miniaturas do bloco de uma vez só — 35 cards
+ * Assina as URLs de todas as miniaturas da área de uma vez só — 35 cards
  * pedindo sozinhos seriam 35 requisições. Se uma URL expirar com o app
  * aberto, o onerror pede outra e tenta mais uma vez.
  */
-async function hidratarMiniaturasDoGrid(trades) {
+async function hidratarMiniaturas(area, trades) {
   const caminhos = trades
     .filter((t) => Array.isArray(t.images) && t.images.length > 0)
     .map((t) => t.images[0].thumb);
@@ -1181,12 +1182,12 @@ async function hidratarMiniaturasDoGrid(trades) {
   try {
     mapa = await getSignedUrls(caminhos);
   } catch (err) {
-    console.warn('Falha ao assinar miniaturas do bloco:', err);
-    DOM.gridContainer.querySelectorAll('.slot-thumb').forEach(marcarImagemIndisponivel);
+    console.warn('Falha ao assinar as miniaturas:', err);
+    area.querySelectorAll('.slot-thumb').forEach(marcarImagemIndisponivel);
     return;
   }
 
-  DOM.gridContainer.querySelectorAll('.slot-thumb').forEach((caixa) => {
+  area.querySelectorAll('.slot-thumb').forEach((caixa) => {
     const caminho = caixa.dataset.caminho;
     const url = mapa.get(caminho);
     if (!url) { marcarImagemIndisponivel(caixa); return; }
@@ -1226,13 +1227,27 @@ async function ampliarImagens(imagensDoTrade, clicada) {
   }
 }
 
-/** Bloco e posição de uma operação da conta aberta (a leitura busca de novo a cada redesenho). */
-function localizarOperacao(id) {
+/**
+ * Onde está uma operação da conta aberta (a leitura busca de novo a cada redesenho).
+ * `trades` e `posicao` são da lista que as setas percorrem: o bloco ou, com `grupo` (ids),
+ * o grupo da Análise. `noBloco` é sempre a posição no bloco.
+ */
+function localizarOperacao(id, grupo = null) {
   for (const trades of Object.values(state.blocks)) {
-    const posicao = trades.findIndex((t) => t.id === id);
-    if (posicao !== -1) return { trades, posicao };
+    const noBloco = trades.findIndex((t) => t.id === id);
+    if (noBloco === -1) continue;
+    if (!grupo) return { trades, posicao: noBloco, noBloco };
+    const porId = new Map(getAllTrades().map((t) => [t.id, t]));
+    const doGrupo = grupo.filter((g) => porId.has(g)).map((g) => porId.get(g));
+    return { trades: doGrupo, posicao: doGrupo.findIndex((t) => t.id === id), noBloco };
   }
   return null;
+}
+
+/** Resultado de uma operação por extenso: o 0x0 é rótulo, não valor. */
+function textoDoResultado(trade) {
+  if (trade.type === 'zero') return '0 x 0';
+  return trade.pnl === 0 ? formatCurrency(0) : formatCurrencySigned(trade.pnl);
 }
 
 /** Textos da leitura. Dado que a operação não tem (as antigas) não vira linha vazia. */
@@ -1242,7 +1257,7 @@ function descreverOperacao(trade) {
   const r = resultadoEmR(trade);
   return {
     titulo: escapeHTML(trade.asset),
-    resultado: oculto(trade.type === 'zero' ? '0 x 0' : trade.pnl === 0 ? formatCurrency(0) : formatCurrencySigned(trade.pnl)),
+    resultado: oculto(textoDoResultado(trade)),
     classe: { win: 'pnl-positive', loss: 'pnl-negative', zero: 'pnl-neutral' }[corDoResultado(trade)],
     linhas: [
       ['Data', trade.date ? escapeHTML(trade.date.split('-').reverse().join('/')) : null],
@@ -1817,9 +1832,10 @@ function renderAnaliseContexto() {
     return;
   }
 
-  const linhas = grupos.map((g) => ({ rotulo: g.rotulo, semDado: !!g.semDado, ...estatisticasDoGrupo(g.trades) }));
+  const linhas = grupos.map((g) => ({ rotulo: g.rotulo, trades: g.trades, semDado: !!g.semDado, ...estatisticasDoGrupo(g.trades) }));
   const maiorAbs = Math.max(...linhas.map((l) => Math.abs(l.accumulated)), 0);
 
+  const foco = focoNaAnalise();
   DOM.analiseCorpo.innerHTML = linhas.map((l) => {
     const pouca = l.count < AMOSTRA_MINIMA;
     if (l.count === 0) {
@@ -1832,18 +1848,22 @@ function renderAnaliseContexto() {
     const med = l.average === 0 ? formatCurrency(0) : formatCurrencySigned(l.average);
     const wr  = l.winRate === null ? '—' : `${l.winRate}%`;
     const tituloR = l.comR === l.count ? '' : ` title="Calculada com ${l.comR} de ${l.count} trades (os que têm risco informado)"`;
-    const classes = [pouca && 'analise-amostra-pequena', l.semDado && 'analise-sem-dado'].filter(Boolean).join(' ');
-    return `<tr class="${classes}">
-      <td>${escapeHTML(l.rotulo)}</td>
+    const aberta = grupoAberto(l.rotulo);
+    const classes = ['analise-linha', pouca && 'analise-amostra-pequena', l.semDado && 'analise-sem-dado', aberta && 'analise-aberta'].filter(Boolean).join(' ');
+    return `<tr class="${classes}" data-grupo="${escapeHTML(l.rotulo)}">
+      <td>${botaoDoGrupo(l.rotulo)}</td>
       <td class="num">${l.count}</td>
       <td class="num" data-valor-real="${wr}">${wr}</td>
       <td class="num ${classeDeValor(l.accumulated)}" data-valor-real="${escapeHTML(res)}">${escapeHTML(res)}</td>
       <td class="num ${classeDeValor(l.average)}" data-valor-real="${escapeHTML(med)}">${escapeHTML(med)}</td>
       <td class="num ${classeDeValor(l.expectativa ?? 0)}" data-valor-real="${formatR(l.expectativa)}"${tituloR}>${formatR(l.expectativa)}</td>
       <td class="analise-col-barra"><span class="analise-barra ${corBarra}" style="width:${largura}%"></span></td>
-    </tr>`;
+    </tr>${aberta ? operacoesDoGrupo(l.trades) : ''}`;
   }).join('');
   aplicarOcultacao(DOM.analiseCorpo);
+  // Sem rolar: o redesenho pode vir de outro aparelho
+  if (foco) focarNaAnalise(foco);
+  hidratarMiniaturas(DOM.analiseCorpo, linhas.find((l) => grupoAberto(l.rotulo))?.trades ?? []);
 }
 
 // ---------- Destaques: contexto que mais rende / mais custa ----------
@@ -2305,7 +2325,7 @@ function renderModalImagens() {
         const mapa = caminhos.length > 0 ? await getSignedUrls(caminhos) : new Map();
 
         // Índice anotado durante a montagem, para valer sobre a lista já
-        // filtrada (ver o mesmo cuidado em hidratarMiniaturasDoGrid)
+        // filtrada (ver o mesmo cuidado em hidratarMiniaturas)
         const lista = [];
         let indiceNaLista = -1;
         for (const entrada of instantaneo) {
@@ -2959,7 +2979,8 @@ function setupEventListeners() {
     esquecer: invalidateSignedUrl,
     ampliar: ampliarImagens,
     aoEditar: openTradeModal,
-    aoFechar: ({ id, posicao, mudou }) => {
+    aoFechar: ({ id, posicao, mudou, doGrupo }) => {
+      if (doGrupo) { focarNaAnalise({ id }); return; }
       if (vendoMes) { focarNoCalendario(id); return; }
       // Sem rolar, porque o card clicado está à vista; quem andou pelas setas cai no último lido
       focarCardDaGrade({ id, posicao }, { preventScroll: true });
@@ -2976,6 +2997,16 @@ function setupEventListeners() {
     escapar: escapeHTML
   });
 
+  initGrupoDaAnalise({
+    corpo: DOM.analiseCorpo,
+    redesenhar: renderAnaliseContexto,
+    abrir: abrirOperacao,
+    valor: textoDoResultado,
+    resultadoDe: corDoResultado,
+    data: formatDateBR,
+    escapar: escapeHTML
+  });
+
   // Análise por contexto: filtros e abas re-renderizam só a tabela
   DOM.analisePeriodo.addEventListener('change', renderAnaliseContexto);
   DOM.analiseAtivo.addEventListener('change', renderAnaliseContexto);
@@ -2983,6 +3014,7 @@ function setupEventListeners() {
   DOM.analiseAbas.forEach((aba) => {
     aba.addEventListener('click', () => {
       segmentoAnalise = aba.dataset.segmento;
+      fecharGrupo();
       DOM.analiseAbas.forEach((a) => {
         const ativa = a === aba;
         a.classList.toggle('active', ativa);

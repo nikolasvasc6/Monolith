@@ -3785,6 +3785,142 @@ body.light-theme .analise-filtro select {
   font-weight: 400;
 }
 
+/* ---------- Linha que abre as operações do grupo (js/ui/grupo-da-analise.js) ---------- */
+.analise-linha {
+  cursor: pointer;
+  scroll-margin-top: 88px; /* a topbar é fixa */
+}
+
+.analise-abrir {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.analise-abrir::before {
+  content: '';
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border: solid var(--text-secondary);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+
+.analise-abrir[aria-expanded="true"]::before {
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.analise-tabela .analise-aberta td {
+  border-bottom-color: transparent;
+}
+
+.analise-tabela tbody tr.analise-operacoes,
+.analise-tabela tbody tr.analise-operacoes:hover {
+  background: none;
+}
+
+.analise-tabela .analise-operacoes td {
+  padding: 4px 16px 20px;
+}
+
+.analise-grade {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.analise-operacao {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-4);
+  color: var(--text-secondary);
+  font-family: var(--font-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.analise-operacao-win { border-color: var(--slot-win-border); }
+.analise-operacao-loss { border-color: var(--slot-loss-border); }
+
+.analise-operacao :is(.slot-thumb, .analise-sem-print) {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+  font-size: var(--letra-legenda);
+}
+
+.analise-operacao .slot-thumb {
+  overflow: hidden;
+  background-color: var(--surface-3);
+}
+
+.analise-operacao .slot-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity var(--transition-normal);
+}
+
+.analise-operacao .slot-thumb img.carregada {
+  opacity: 1;
+}
+
+.analise-operacao-texto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border-light);
+}
+
+.analise-operacao strong {
+  font-size: var(--letra-secao);
+  color: var(--text-active);
+  white-space: nowrap;
+}
+
+.analise-operacao small {
+  font-size: var(--letra-legenda);
+}
+
+.analise-operacao-win strong { color: var(--slot-win-texto); }
+.analise-operacao-loss strong { color: var(--slot-loss-texto); }
+
+body.valores-ocultos .analise-operacao strong {
+  color: var(--text-secondary);
+}
+
+.analise-operacoes .btn-vazio {
+  display: block;
+  margin: 12px auto 0;
+}
+
+@media (max-width: 1100px) {
+  .analise-grade {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* Sem operação no filtro, o resto da página só repetiria que não há nada */
 .analise-sem-operacao :is(.analise-destaques, .analise-abas, .analise-tabela thead, .analise-nota) {
   display: none;
@@ -4557,10 +4693,32 @@ body.light-theme .painel-limites.limite-atingido {
     white-space: nowrap;
   }
 
-  /* Análise: até o resultado aparece de cara; média e expectativa seguem na
-     rolagem lateral. A barra só repete o resultado, então sai. */
-  .analise-tabela :is(th, td):nth-child(7) {
+  /* Análise: cabe sem rolar para o lado. A média sai, porque a expectativa diz o
+     mesmo em R, e a barra só repete o resultado. */
+  .analise-tabela :is(th, td):is(:nth-child(5), :nth-child(7)) {
     display: none;
+  }
+  .analise-tabela :is(th, td) {
+    padding-inline: 5px;
+  }
+  .analise-tabela th {
+    letter-spacing: 0;
+  }
+  .analise-tabela :is(th, td):first-child {
+    padding-left: 12px;
+  }
+  .analise-tabela :is(th, td):nth-child(6) {
+    padding-right: 12px;
+  }
+  .analise-abrir {
+    gap: 8px;
+  }
+  .analise-tabela .analise-operacoes td {
+    padding: 4px 12px 16px;
+  }
+  .analise-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
   .analise-tabela th.num {
     white-space: normal;
@@ -4986,5 +5144,21 @@ body.light-theme .painel-limites.limite-atingido {
   .operacao-lado {
     margin-top: 10px;
     overflow: visible;
+  }
+}
+
+/* Celular de 360px: a tabela da Análise ainda cabe sem rolar para o lado */
+@media (max-width: 380px) {
+  .analise-tabela :is(th, td) {
+    padding-inline: 3px;
+  }
+  .analise-tabela :is(th, td):first-child {
+    padding-left: 8px;
+  }
+  .analise-tabela :is(th, td):nth-child(6) {
+    padding-right: 8px;
+  }
+  .analise-abrir {
+    gap: 6px;
   }
 }

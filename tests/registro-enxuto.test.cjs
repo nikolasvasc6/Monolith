@@ -91,8 +91,8 @@ test('a expectativa da análise usa o dinheiro quando há risco e a regra antiga
     { asset: 'B', type: 'take', pnl: 300, risk_reward: 3 }
   ] });
   const linhas = x.app.DOM.analiseCorpo.innerHTML.split('<tr').slice(1);
-  assert.match(linhas.find((l) => l.includes('<td>A</td>')), /\+1,00R/);
-  assert.match(linhas.find((l) => l.includes('<td>B</td>')), /\+3,00R/);
+  assert.match(linhas.find((l) => l.includes('>A</button>')), /\+1,00R/);
+  assert.match(linhas.find((l) => l.includes('>B</button>')), /\+3,00R/);
 });
 
 test('o card mostra o risco/retorno real: take em X:1, stop em R', async () => {

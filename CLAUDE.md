@@ -125,6 +125,10 @@ são nomes velhos do mesmo app.
   combinação de DOIS fatores (ativo, liquidez, direção, emoção, dia) com 5+ trades, pelo resultado somado.
   Mesmas regras dos KPIs (0x0 fora do win rate). Grupo com menos de 5 trades fica esmaecido.
   Expectativa em R só com trades que têm risco. Setup, horário e o mapa dia × hora saíram com os campos.
+- **Linha da Análise abre as operações** (28/12/2026; `js/ui/grupo-da-analise.js`): tocar num grupo mostra as operações dele
+  abaixo da linha, com print, da mais recente para a mais antiga: 10 e "Ver todas". Uma linha aberta por vez; guarda o rótulo do grupo,
+  nunca o elemento. A leitura aberta dali anda pelo **grupo**, não pelo bloco (`abrirOperacao(id, ids)`), e o "#N" segue sendo o do
+  bloco. No celular a coluna Média sai, para a tabela caber sem rolar para o lado.
 - **Bloco ou Calendário** (28/12/2026; no código, modo `mes`): o seletor no topo do Diário escolhe o que a página inteira mostra (`trocarModo`), com os números
   dos blocos ou as setas do mês ao lado. Nada mistura os dois. **Bloco:** painel de limites (Hoje e Semana), indicadores,
   gráfico, Grid Visual ou Lista. **Calendário:** uma faixa com o resumo do mês e uma curva pequena, sem

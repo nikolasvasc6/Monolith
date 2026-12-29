@@ -1,13 +1,14 @@
 /**
- * Leitura de uma operação: print grande, dados ao lado e setas para a vizinha do bloco.
+ * Leitura de uma operação: print grande, dados ao lado e setas para a vizinha.
  * --------------------------------------------------------------
  * Só tela e só leitura. Quem guarda o estado, assina imagem e abre o formulário é o
  * app.js, pelas funções recebidas em initVerOperacao:
- *   localizar(id)   → { trades, posicao } do bloco em que ela está, ou null
+ *   localizar(id, grupo) → { trades, posicao, noBloco }, ou null: a lista das setas (o bloco dela ou o
+ *                     grupo da Análise, em ids) e a posição no bloco
  *   descrever(t)    → { titulo, resultado, classe, linhas: [[rótulo, html]], notas } (já escapado)
  *   resultadoDe(t)  → 'win' | 'loss' | 'zero'
  *   assinar(caminhos), esquecer(caminho) → URLs assinadas
- *   ampliar(imagens, clicada), aoEditar(trade, posicao), aoFechar({ id, posicao, mudou })
+ *   ampliar(imagens, clicada), aoEditar(trade, posicao), aoFechar({ id, posicao, mudou, doGrupo })
  *
  * Guarda o id, nunca o índice: o Realtime pode reordenar o bloco com a leitura aberta.
  * Enquanto está aberta, o app fica `inert`; com o formulário por cima, é ela que fica.
@@ -16,7 +17,7 @@ import { aplicarOcultacao } from './ocultar-valores.js';
 
 const el = (id) => document.getElementById(id);
 let api = null;
-let aberta = null;    // { id, primeira, posicao, imagem: caminho escolhido na faixa de miniaturas }
+let aberta = null;    // { id, primeira, grupo: ids ou null, posicao (no bloco), imagem: caminho escolhido na faixa de miniaturas }
 let naTela = null;    // caminho do print já pedido: redesenhar não o recarrega
 let pedido = 0;       // só a resposta do último print pedido vale
 
@@ -53,9 +54,10 @@ export function operacaoAberta() {
   return aberta !== null;
 }
 
-export function abrirOperacao(id) {
+/** Com `grupo` (ids), as setas andam por ele em vez do bloco. */
+export function abrirOperacao(id, grupo = null) {
   if (!api.localizar(id)) return;
-  aberta = { id, primeira: id, posicao: null, imagem: null };
+  aberta = { id, primeira: id, grupo, posicao: null, imagem: null };
   el('app-shell').inert = true;
   el('operacao-modal').inert = false;
   el('operacao-modal').classList.add('active');
@@ -66,7 +68,7 @@ export function abrirOperacao(id) {
 
 export function fecharOperacao() {
   if (!aberta) return;
-  const { id, primeira, posicao } = aberta;
+  const { id, primeira, posicao, grupo } = aberta;
   aberta = null;
   naTela = null;
   pedido += 1;
@@ -74,7 +76,7 @@ export function fecharOperacao() {
   el('operacao-modal').inert = true;
   el('operacao-img').removeAttribute('src');
   el('app-shell').inert = false; // antes do foco, que volta para o card
-  api.aoFechar({ id, posicao, mudou: id !== primeira });
+  api.aoFechar({ id, posicao, mudou: id !== primeira, doGrupo: grupo !== null });
 }
 
 /** O formulário fechou: a leitura volta a receber teclado e mouse, e o foco se ele estava solto. */
@@ -85,21 +87,21 @@ export function retomarOperacao(comFoco) {
 }
 
 export function moverOperacao(passo) {
-  const achada = aberta && api.localizar(aberta.id);
+  const achada = localizarAberta();
   if (achada) irPara(achada.trades[achada.posicao + passo]?.id);
 }
 
 /** Redesenha com o estado atual. Chamado a cada render do app; operação que sumiu fecha a leitura. */
 export function atualizarOperacao() {
   if (!aberta) return;
-  const achada = api.localizar(aberta.id);
+  const achada = localizarAberta();
   if (!achada) { fecharOperacao(); return; }
-  const { trades, posicao } = achada;
+  const { trades, posicao, noBloco } = achada;
   const trade = trades[posicao];
-  aberta.posicao = posicao;
+  aberta.posicao = noBloco;
 
   const { titulo, resultado, classe, linhas, notas } = api.descrever(trade);
-  el('operacao-titulo').innerHTML = `#${posicao + 1} ${titulo}`;
+  el('operacao-titulo').innerHTML = `#${noBloco + 1} ${titulo}`;
   el('operacao-resultado').className = `operacao-resultado ${classe}`;
   el('operacao-resultado').innerHTML = resultado;
   el('operacao-dados').innerHTML = linhas.map(([rotulo, valor]) => `<div><dt>${rotulo}</dt><dd>${valor}</dd></div>`).join('');
@@ -115,8 +117,10 @@ export function atualizarOperacao() {
   mostrarPrint(trade, trades);
 }
 
+const localizarAberta = () => aberta && api.localizar(aberta.id, aberta.grupo);
+
 function tradeAberto() {
-  const achada = aberta && api.localizar(aberta.id);
+  const achada = localizarAberta();
   return achada ? achada.trades[achada.posicao] : null;
 }
 
@@ -129,10 +133,10 @@ function irPara(id) {
 }
 
 function editar() {
-  const achada = aberta && api.localizar(aberta.id);
+  const achada = localizarAberta();
   if (!achada) return;
   el('operacao-modal').inert = true;
-  api.aoEditar(achada.trades[achada.posicao], achada.posicao);
+  api.aoEditar(achada.trades[achada.posicao], achada.noBloco);
 }
 
 /** Botão desabilitado perde o foco: se era ele, passa para o outro lado. */

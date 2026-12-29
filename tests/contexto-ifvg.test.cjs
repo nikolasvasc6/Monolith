@@ -24,7 +24,7 @@ async function salvar(x) {
 const abrirAba = async (x, segmento) => {
   x.app.analisar(segmento);
   return x.app.DOM.analiseCorpo.innerHTML.split('<tr').slice(1)
-    .map((l) => [...l.matchAll(/<td[^>]*>([^<]*)/g)].slice(0, 2).map((m) => m[1]).join(' '));
+    .map((l) => [...l.matchAll(/<td[^>]*>(?:<button[^>]*>)?([^<]*)/g)].slice(0, 2).map((m) => m[1]).join(' '));
 };
 
 test('só aparecem com um setup de iFVG, em qualquer grafia', async () => {
