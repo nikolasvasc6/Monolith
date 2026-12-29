@@ -43,3 +43,21 @@ test('navegador que bloqueia o armazenamento não derruba o app', async () => {
   assert.doesNotThrow(() => lembrarPagina('dashboard'));
   assert.equal(paginaLembrada(PAGINAS), null);
 });
+
+test('Bloco ou Calendário: volta o último; sem nada, com valor estranho ou bloqueado, é Bloco', async () => {
+  const m = new Map();
+  const trocar = (valor) => Object.defineProperty(globalThis, 'localStorage', { value: valor, configurable: true, writable: true });
+  trocar({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) });
+  const { lembrarModo, modoLembrado } = await importar('ui/pagina-aberta.js');
+  assert.equal(modoLembrado(), 'bloco');
+  lembrarModo('mes');
+  assert.equal(modoLembrado(), 'mes');
+  lembrarModo('bloco');
+  assert.equal(modoLembrado(), 'bloco');
+  lembrarModo('outro');
+  assert.equal(modoLembrado(), 'bloco');
+  const erro = () => { throw new Error('SecurityError'); };
+  trocar({ getItem: erro, setItem: erro });
+  assert.doesNotThrow(() => lembrarModo('mes'));
+  assert.equal(modoLembrado(), 'bloco');
+});

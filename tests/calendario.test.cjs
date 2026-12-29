@@ -129,3 +129,14 @@ test('texto da operação sai escapado', async () => {
   await clicar(x, 'calendario-grade', 'button[data-dia]', { dia: '2026-12-09' });
   assert.match(x.el('calendario-grade').innerHTML, /&lt;b&gt;X&lt;\/b&gt;/);
 });
+
+// ---------- A escolha fica guardada no aparelho ----------
+test('cada troca entre Bloco e Calendário é guardada', async () => {
+  const x = await abrirApp({ trades: OPS });
+  const guardado = () => x.ctl.guardado.get('monolith:diario');
+  assert.equal(guardado(), undefined);
+  await x.el('btn-modo-mes').disparar('click');
+  assert.equal(guardado(), 'mes');
+  await x.el('btn-modo-bloco').disparar('click');
+  assert.equal(guardado(), 'bloco');
+});

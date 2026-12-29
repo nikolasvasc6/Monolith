@@ -57,7 +57,7 @@ import {
 import { initMenuCelular } from './js/ui/menu-celular.js';
 import { initContas, desenharContas, fecharContas, dialogoDaContaAberto } from './js/ui/contas.js';
 import { desenharPainelDeLimites, limiteAtingido } from './js/ui/painel-limites.js';
-import { lembrarPagina, paginaLembrada } from './js/ui/pagina-aberta.js';
+import { lembrarPagina, paginaLembrada, lembrarModo, modoLembrado } from './js/ui/pagina-aberta.js';
 import { initCalculadora, atualizarContaDaCalculadora } from './js/ui/calculadora.js';
 import { initBlocos, desenharBlocos } from './js/ui/blocos.js';
 import { initCampoSetup, preencherSetup, lerSetup, mesmoSetup } from './js/ui/campo-setup.js';
@@ -1308,13 +1308,18 @@ function trocarVisao(visao) {
 
 /** Bloco ou calendário (modo 'mes'): vale para a página inteira (indicadores, gráfico e operações). */
 function trocarModo(modo) {
+  marcarModo(modo);
+  lembrarModo(modo);
+  renderApp();
+}
+
+function marcarModo(modo) {
   vendoMes = modo === 'mes';
   mostrarVisao([
     [DOM.btnModoBloco, null, !vendoMes],
     [DOM.btnModoMes, DOM.contentCalendarioView, vendoMes]
   ]);
   DOM.pageTradingJournal.classList.toggle('vendo-mes', vendoMes);
-  renderApp();
 }
 
 function mostrarVisao(opcoes) {
@@ -3073,7 +3078,8 @@ function setupEventListeners() {
     });
   });
 
-  // Recarregou: abre onde estava. Só troca a página; o conteúdo vem no renderApp, depois dos dados
+  // Abre onde estava. Aqui só se marca a tela; o conteúdo vem no renderApp, depois dos dados
+  marcarModo(modoLembrado());
   const lembrada = paginaLembrada(Object.keys(tabToPage));
   if (lembrada) {
     DOM.navItems.forEach(nav => nav.classList.toggle('active', nav.getAttribute('data-tab') === lembrada));

@@ -132,7 +132,8 @@ são nomes velhos do mesmo app.
   nunca o elemento. A leitura aberta dali anda pelo **grupo**, não pelo bloco (`abrirOperacao(id, ids)`), e o "#N" segue sendo o do
   bloco. No celular a coluna Média sai, para a tabela caber sem rolar para o lado.
 - **Bloco ou Calendário** (28/12/2026; no código, modo `mes`): o seletor no topo do Diário escolhe o que a página inteira mostra (`trocarModo`), com os números
-  dos blocos ou as setas do mês ao lado. Nada mistura os dois. **Bloco:** painel de limites (Hoje e Semana), indicadores,
+  dos blocos ou as setas do mês ao lado. Nada mistura os dois. Vale sempre a última escolha no aparelho, até ao abrir o app de novo
+  (`localStorage`, em `js/ui/pagina-aberta.js`). **Bloco:** painel de limites (Hoje e Semana), indicadores,
   gráfico, Grid Visual ou Lista. **Calendário:** uma faixa com o resumo do mês e uma curva pequena, sem
   escala (`acumuladoDoMes`), e o mês; sem os cinco cards, o painel de limites nem o gráfico grande, que ficava cortado (escolhas do
   Nikolas, que também recusou dias mais altos).
