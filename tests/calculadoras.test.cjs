@@ -213,3 +213,35 @@ test('conta sem risco definido segue com 100 e diz onde definir', async () => {
   assert.match(texto(x, 'calc-risco-origem'), /Defina o risco da conta no Diário/);
   assert.equal(x.el('calc-usar-risco').hidden, true);
 });
+
+// ---------- Ativo da última operação ----------
+const naTela = (x) => [x.el('calc-ativo').value, x.el('calc-stop').value, x.el('calc-stop-rotulo').textContent];
+
+test('abre no ativo da última operação, com o stop em branco para não dar um lote enganoso', async () => {
+  const x = await abrirApp({ contas: COM_RISCO, trades: [{ asset: 'EURUSD' }, { asset: ' ustec ' }] });
+  assert.deepEqual(naTela(x), ['USTEC', '', 'Stop (em pips)']);
+  assert.equal(texto(x, 'calc-tamanho'), '—');
+  await digitar(x, 'calc-stop', 500);
+  assert.equal(texto(x, 'calc-tamanho'), '2.50'); // 125 ÷ (500 × 0,10)
+});
+
+test('o nome com barra vale, e o contrato futuro abre a aba dele', async () => {
+  assert.equal(naTela(await abrirApp({ trades: [{ asset: 'xau/usd' }] }))[0], 'XAUUSD');
+  assert.deepEqual(naTela(await abrirApp({ trades: [{ asset: 'MNQ' }] })), ['MNQ', '', 'Stop (em pontos)']);
+});
+
+test('sem operação, ou com ativo que não está aqui, segue como sempre', async () => {
+  assert.deepEqual(naTela(await abrirApp()), ['EURUSD', '20', 'Stop (em pips)']);
+  assert.deepEqual(naTela(await abrirApp({ trades: [{ asset: 'PETR4' }] })), ['EURUSD', '20', 'Stop (em pips)']);
+});
+
+test('depois que a pessoa mexe, operação nova não troca o ativo; trocar de conta recomeça', async () => {
+  const x = await abrirApp({ contas: COM_RISCO, trades: [{ asset: 'USTEC' }, { asset: 'XAUUSD', account_id: 'conta-2', position: 0 }] });
+  await digitar(x, 'calc-ativo', 'GBPUSD');
+  await digitar(x, 'calc-stop', 30);
+  await x.registrar();
+  await x.assentar();
+  assert.deepEqual(naTela(x).slice(0, 2), ['GBPUSD', '30']);
+  await x.app.trocarConta('conta-2');
+  assert.deepEqual(naTela(x).slice(0, 2), ['XAUUSD', '']);
+});

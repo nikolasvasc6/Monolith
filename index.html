@@ -43,7 +43,7 @@
     "./js/supabase-client.js": "./js/supabase-client.js?v=846282f7",
     "./js/ui/auth-ui.js": "./js/ui/auth-ui.js?v=95651f94",
     "./js/ui/blocos.js": "./js/ui/blocos.js?v=f14d9911",
-    "./js/ui/calculadora.js": "./js/ui/calculadora.js?v=dad8b510",
+    "./js/ui/calculadora.js": "./js/ui/calculadora.js?v=6c0f83ea",
     "./js/ui/calendario.js": "./js/ui/calendario.js?v=2544dae8",
     "./js/ui/campo-setup.js": "./js/ui/campo-setup.js?v=3412d59b",
     "./js/ui/contas.js": "./js/ui/contas.js?v=7513f60f",
@@ -57,7 +57,7 @@
   </script>
 
   <!-- Arquivo CSS -->
-  <link rel="stylesheet" href="style.css?v=linha-abre-1">
+  <link rel="stylesheet" href="style.css?v=ajustes-1">
   <link rel="stylesheet" href="auth.css?v=acabamento-1">
 </head>
 <body>
@@ -328,11 +328,6 @@
                 <h3>Performance da Conta</h3>
                 <p>Evolução acumulada de todos os blocos</p>
               </div>
-            </div>
-            <div class="chart-header-right" id="dash-stats-summary">
-              <span class="summary-item">Trades: <strong id="dash-summary-trades-count">0</strong></span>
-              <span class="summary-item">Win Rate: <strong id="dash-summary-winrate">0%</strong></span>
-              <span class="summary-item">P/L: <strong id="dash-summary-pl">$ 0.00</strong></span>
             </div>
           </div>
           <div class="chart-wrapper">
@@ -756,6 +751,7 @@
           </div>
 
           <div class="plan-actions">
+            <span class="plan-mudou" id="plan-mudou" role="status"></span>
             <button type="submit" class="btn-primary" id="btn-save-plan">
               Salvar Plano
             </button>
@@ -1083,6 +1079,6 @@
   </div>
 
   <!-- Script principal (ES Module) -->
-  <script type="module" src="./app.js?v=linha-abre-1"></script>
+  <script type="module" src="./app.js?v=ajustes-1"></script>
 </body>
 </html>

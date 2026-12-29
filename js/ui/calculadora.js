@@ -7,6 +7,9 @@
  * O risco em US$ já vem com o da conta aberta e vale para todas as abas em dólar; o que
  * for digitado por cima fica até trocar de conta. A B3 é em reais e tem o risco dela.
  *
+ * Abre no ativo da última operação da conta, se ele existe aqui, e com o stop em branco: os 20
+ * pips de exemplo do EUR/USD são 2 pontos no USTEC. Depois que a pessoa mexe, não muda sozinha.
+ *
  * initCalculadora recebe `formatar`, um formatador por moeda: { USD, BRL }.
  */
 import { CALCULADORAS, calcularPosicao } from '../calculadoras.js';
@@ -20,6 +23,8 @@ let aba = 'forex';
 let conta = { id: null, nome: '', risco: null };
 let riscoDigitado = null;      // null = segue o da conta
 let riscoEmReais = '200.00';
+let mexeu = false;             // já escolheu ou digitou algo nesta conta
+let ultimoAtivo;               // da última operação da conta
 // O que cada aba guarda enquanto a página está aberta
 const guardado = Object.fromEntries(Object.entries(CALCULADORAS)
   .map(([nome, c]) => [nome, { ativo: c.ativos[0].id, stop: c.stopInicial }]));
@@ -28,10 +33,11 @@ const riscoDaConta = () => (conta.risco ? conta.risco.toFixed(2) : RISCO_SEM_CON
 
 export function initCalculadora(formatadores) {
   formatar = formatadores;
-  for (const nome of Object.keys(CALCULADORAS)) el(`calc-aba-${nome}`).addEventListener('click', () => abrirAba(nome));
-  el('calc-ativo').addEventListener('change', () => { guardado[aba].ativo = el('calc-ativo').value; calcular(); });
-  el('calc-stop').addEventListener('input', () => { guardado[aba].stop = el('calc-stop').value; calcular(); });
+  for (const nome of Object.keys(CALCULADORAS)) el(`calc-aba-${nome}`).addEventListener('click', () => { mexeu = true; abrirAba(nome); });
+  el('calc-ativo').addEventListener('change', () => { mexeu = true; guardado[aba].ativo = el('calc-ativo').value; calcular(); });
+  el('calc-stop').addEventListener('input', () => { mexeu = true; guardado[aba].stop = el('calc-stop').value; calcular(); });
   el('calc-risco').addEventListener('input', () => {
+    mexeu = true;
     const texto = el('calc-risco').value;
     if (CALCULADORAS[aba].moeda === 'BRL') riscoEmReais = texto;
     else riscoDigitado = Number(texto) === Number(riscoDaConta()) ? null : texto;
@@ -46,9 +52,32 @@ export function initCalculadora(formatadores) {
   abrirAba(aba);
 }
 
-/** Conta aberta e o risco dela em US$ (null = não definido). Chamado a cada render do app. */
-export function atualizarContaDaCalculadora({ id = null, nome = '', risco = null }) {
-  if (!formatar || (id === conta.id && nome === conta.nome && risco === conta.risco)) return;
+/** Aba e ativo daqui para o nome escrito no Diário ("eur/usd" = EURUSD), ou null. */
+function procurarAtivo(nome) {
+  const limpo = (s) => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  for (const [nomeDaAba, c] of Object.entries(CALCULADORAS)) {
+    const ativo = c.ativos.find((a) => a.id === limpo(nome));
+    if (ativo) return [nomeDaAba, ativo.id];
+  }
+  return null;
+}
+
+function seguirUltimoAtivo() {
+  const achado = mexeu ? null : procurarAtivo(ultimoAtivo);
+  if (!achado) return;
+  guardado[achado[0]] = { ativo: achado[1], stop: '' };
+  abrirAba(achado[0]);
+}
+
+/** Conta aberta, o risco dela em US$ (null = não definido) e o ativo da última operação. Chamado a cada render do app. */
+export function atualizarContaDaCalculadora({ id = null, nome = '', risco = null, ultimoAtivo: ativo }) {
+  if (!formatar) return;
+  if (id !== conta.id) mexeu = false;
+  if (id !== conta.id || ativo !== ultimoAtivo) {
+    ultimoAtivo = ativo;
+    seguirUltimoAtivo();
+  }
+  if (id === conta.id && nome === conta.nome && risco === conta.risco) return;
   if (id !== conta.id) riscoDigitado = null;
   conta = { id, nome, risco };
   // Com o campo seguindo a conta, o valor novo entra; o digitado não é tocado

@@ -765,16 +765,8 @@ button {
 
 .chart-header {
   display: flex;
-  /* Sem espaço para os dois lados, o resumo desce em vez de vazar do card */
-  flex-wrap: wrap;
-  gap: 12px;
-  justify-content: space-between;
   align-items: center;
   margin-bottom: 16px;
-}
-
-.summary-item {
-  white-space: nowrap;
 }
 
 /* O reset zera todas as margens e o body não define `line-height`, então o h3 e
@@ -793,21 +785,6 @@ button {
   font-size: var(--letra-legenda);
   color: var(--text-muted);
   line-height: 1.4;
-}
-
-.chart-header-right {
-  display: flex;
-  gap: 16px;
-  font-size: var(--letra-legenda);
-  background-color: var(--surface-2);
-  border: 1px solid var(--border-color);
-  padding: 6px 14px;
-  border-radius: var(--radius-md);
-  color: var(--text-secondary);
-}
-
-.chart-header-right strong {
-  color: var(--text-active);
 }
 
 /* Positive and Negative highlights in chart header */
@@ -2997,7 +2974,7 @@ body.valores-ocultos .cal-grade [data-valor-real] {
    reescreve className a cada render e apagaria qualquer ajuste feito em JS.
    ========================================================================== */
 body.valores-ocultos :is(.kpi-value, .table-pnl, .analise-tabela td, .limite-valor, .menu-conta-total, .operacao-resultado):is(.pnl-positive, .pnl-negative),
-body.valores-ocultos :is(#dash-summary-pl, #dash-ind-drawdown) {
+body.valores-ocultos #dash-ind-drawdown {
   color: var(--text-secondary) !important;
 }
 
@@ -3252,7 +3229,14 @@ body.light-theme .plan-card .form-group select {
 /* Ações do formulário */
 .plan-actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 16px;
+}
+
+.plan-mudou {
+  color: var(--text-secondary);
+  font-size: var(--letra-apoio);
 }
 
 .plan-actions .btn-primary:disabled {
@@ -4648,13 +4632,6 @@ body.light-theme .painel-limites.limite-atingido {
     gap: 8px;
   }
   #page-trading-journal .kpi-card {
-    padding: 8px 12px;
-  }
-  .chart-header-right {
-    flex-grow: 1;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 4px 10px;
     padding: 8px 12px;
   }
 

@@ -84,6 +84,8 @@ são nomes velhos do mesmo app.
   dia e na semana (**domingo a sábado**, escolha do Nikolas: o mercado reabre no domingo à noite), pela data local; fechar bloco não zera. O app **avisa e nunca
   impede de salvar**. Aviso do formulário, nesta ordem: risco acima do seu, stop que passa do limite na
   data digitada (só operação nova), seu risco. `conferirViradaDoDia` zera com a tela aberta.
+- **Plano Operacional não salvo** (`planoMudou`): "Mudanças não salvas" ao lado do botão, aviso ao trocar de página e ao sair
+  da conta, e a pergunta do navegador ao recarregar (o Safari do iPhone não pergunta).
 - **Exportar:** CSV é da conta aberta (`;`, vírgula, BOM, texto que o Excel leria como fórmula é
   neutralizado). O backup JSON leva todas as contas; importar casa pelo **nome**, cria a que falta e
   nunca muda limite de conta que existe. Backup antigo (`blocks` na raiz) entra na conta aberta.
@@ -141,7 +143,8 @@ são nomes velhos do mesmo app.
 - **Calculadora** (página única desde dez/2026; dados e conta em `js/calculadoras.js`, tela em
   `js/ui/calculadora.js`): abas Forex, Futuros EUA, B3 e BTC CFD, um formulário e um painel. Calcula **a
   cada tecla**, sem botão nem aviso flutuante; campo vazio mostra `—`, nunca o tamanho antigo. O risco em
-  US$ vem da conta aberta e vale para as três abas em dólar; o digitado fica até trocar de conta. A B3 é
+  US$ vem da conta aberta e vale para as três abas em dólar; o digitado fica até trocar de conta. Abre no ativo da última
+  operação (nome igual ao daqui), com o **stop em branco**, até a pessoa mexer. A B3 é
   em reais e nunca recebe o risco da conta. Nada persiste.
   **Arredonda para baixo**, sempre por `arredondarPosicao()` (`Math.floor` direto perde um passo por
   ruído de ponto flutuante). XAU/USD: 1 lote = 100 oz, 1 pip = US$ 0,01 → $1/lote (stop de US$ 5 = 500
@@ -188,7 +191,7 @@ são nomes velhos do mesmo app.
   inteira sem rolar. Gráfico de 200px, a pedido do Nikolas; em troca, os cards de operação (224:232 acima de
   1320px) e de indicador são mais baixos. Aumentar um pede diminuir o outro. Os indicadores **continuam em cards** (escolha do Nikolas, em vez de um painel só). Medidas no
   bloco "DIÁRIO COMPACTO" do `style.css`, presas a `#page-trading-journal`; `--altura-grafico` é menor ali
-  e o gráfico do Dashboard segue alto. O resumo Trades/Win Rate/P&L do gráfico saiu porque repetia os cards.
+  e o gráfico do Dashboard segue alto. O resumo Trades/Win Rate/P&L do gráfico saiu dos dois porque repetia os cards.
   No painel de limites, resultado positivo não mostra o limite nem a barra, que liam como meta. No celular, Hoje e Semana são
   uma linha cada ("Cabem 2 stops", sem o "de $125.00"), e no Calendário a última semana aparece inteira acima do botão em 390 × 844.
   No PC, o espaço entre os dias (8 a 16px) e a altura deles (84 a 104px) crescem com a janela, para o mês ir até perto do fim da tela.

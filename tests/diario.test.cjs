@@ -43,8 +43,6 @@ test('saldo que fecha em zero sai neutro, sem sinal e sem cor', async () => {
       assert.equal(real(el), '$0.00');
       assert.equal(el.className, 'kpi-value');
     }
-    assert.equal(real(DOM.dashSummaryPL), '$0.00');
-    assert.equal(DOM.dashSummaryPL.className, '');
     for (const card of [DOM.kpiAccumulatedCard, DOM.dashKpiAccumulatedCard]) {
       assert.equal(card.classList.contains('loss-trend') || card.classList.contains('win-trend'), false);
     }

@@ -182,9 +182,6 @@ function cacheDOM() {
   DOM.canvasChart       = document.getElementById('performanceChart');
 
   DOM.canvasDashChart        = document.getElementById('dashboardChart');
-  DOM.dashSummaryTradesCount = document.getElementById('dash-summary-trades-count');
-  DOM.dashSummaryWinrate     = document.getElementById('dash-summary-winrate');
-  DOM.dashSummaryPL          = document.getElementById('dash-summary-pl');
 
   DOM.dashKpiAccumulatedCard = document.getElementById('dash-kpi-accumulated');
   DOM.dashKpiWinrateCard     = document.getElementById('dash-kpi-winrate');
@@ -262,6 +259,7 @@ function cacheDOM() {
   DOM.btnLogout         = document.getElementById('btn-logout');
   DOM.planForm          = document.getElementById('plan-form');
   DOM.btnSavePlan       = document.getElementById('btn-save-plan');
+  DOM.planMudou         = document.getElementById('plan-mudou');
   DOM.appLoading        = document.getElementById('app-loading');
 }
 
@@ -419,6 +417,7 @@ function teardownAuthenticatedApp() {
   realtimeChan = null;
   currentUser  = null;
   bootDataLoaded = false;
+  planoNaTela  = null;
   mostrarFalhaDeCarga(false);
   state        = criarEstado();
   if (journalChartInstance) { journalChartInstance.destroy(); journalChartInstance = null; }
@@ -780,8 +779,26 @@ const PLAN_FIELDS = {
   noTradeRules:      'plan-no-trade-rules'
 };
 
+// O plano como estava ao carregar ou no último salvamento, para saber se há algo a perder
+let planoNaTela = null;
+
+function planoMudou() {
+  return !!currentUser && planoNaTela !== null && JSON.stringify(collectPlanForm()) !== planoNaTela;
+}
+
+function mostrarSePlanoMudou() {
+  DOM.planMudou.textContent = planoMudou() ? 'Mudanças não salvas' : '';
+}
+
+function guardarRetratoDoPlano(plano = collectPlanForm()) {
+  planoNaTela = JSON.stringify(plano);
+  mostrarSePlanoMudou();
+}
+
 function renderPlanForm() {
-  if (!domReady || !state.plan) return;
+  if (!domReady) return;
+  // Sem o plano (falhou ao carregar), o que for digitado também é mudança não salva
+  if (!state.plan) { if (planoNaTela === null) guardarRetratoDoPlano(); return; }
   for (const [key, id] of Object.entries(PLAN_FIELDS)) {
     const el = document.getElementById(id);
     if (!el) continue;
@@ -791,6 +808,7 @@ function renderPlanForm() {
       el.value = state.plan[key] ?? '';
     }
   }
+  guardarRetratoDoPlano();
 }
 
 function collectPlanForm() {
@@ -844,6 +862,7 @@ async function handleSavePlan() {
     const plan = collectPlanForm();
     await savePlan(currentUser.id, plan);
     state.plan = plan;
+    guardarRetratoDoPlano(plan);
     toast('Plano operacional salvo.', 'success');
   } catch (err) {
     toast(err.message, 'error');
@@ -877,7 +896,7 @@ function renderApp() {
 
   desenharContas();
   renderLimites();
-  atualizarContaDaCalculadora({ id: state.conta.id, nome: state.conta.name, risco: riscoPorOperacao(state.conta) });
+  atualizarContaDaCalculadora({ id: state.conta.id, nome: state.conta.name, risco: riscoPorOperacao(state.conta), ultimoAtivo: getAllTrades().at(-1)?.asset });
   updateKPIs(blockTrades);
   if (vendoMes) desenharCalendario();
   desenharGraficoDoDiario();
@@ -1618,14 +1637,6 @@ function renderDashboard() {
 
   renderDrawdownKPI(DOM.dashValDrawdown, DOM.dashKpiDrawdownCard, maxDrawdown);
   renderDrawdownLimit(maxDrawdown);
-
-  // Resumo do card do gráfico
-  DOM.dashSummaryTradesCount.textContent = count;
-  escreverValor(DOM.dashSummaryWinrate, winRate === null ? '—' : `${winRate}%`);
-  escreverValor(DOM.dashSummaryPL, formatCurrency(accumulated));
-  DOM.dashSummaryPL.className = accumulated > 0 ? 'pnl-positive'
-                              : accumulated < 0 ? 'pnl-negative'
-                              : '';
 
   desenharGraficoDaConta();
 }
@@ -3036,6 +3047,9 @@ function setupEventListeners() {
     item.addEventListener('click', (e) => {
       e.preventDefault();
       const tabName = item.getAttribute('data-tab');
+      if (tabName !== 'trading-plan' && DOM.pageTradingPlan.classList.contains('active') && planoMudou()) {
+        toast('O Plano Operacional tem mudanças não salvas.', 'info');
+      }
       DOM.navItems.forEach(nav => nav.classList.remove('active'));
       item.classList.add('active');
       DOM.pageSections.forEach(s => s.classList.remove('active'));
@@ -3178,6 +3192,13 @@ function setupEventListeners() {
   });
 
   // Plano Operacional
+  DOM.planForm.addEventListener('input', mostrarSePlanoMudou);
+  // Recarregar ou fechar a página. O Safari do iPhone não pergunta: lá ficam o aviso na tela e o da troca de página
+  window.addEventListener('beforeunload', (e) => {
+    if (!planoMudou()) return;
+    e.preventDefault();
+    e.returnValue = ''; // navegadores antigos só perguntam assim
+  });
   DOM.planForm.addEventListener('submit', (e) => {
     e.preventDefault();
     handleSavePlan();
@@ -3206,7 +3227,7 @@ function setupEventListeners() {
   // Logout
   if (DOM.btnLogout) {
     DOM.btnLogout.addEventListener('click', async () => {
-      if (!confirm('Tem certeza que deseja sair?')) return;
+      if (!confirm(planoMudou() ? 'O Plano Operacional tem mudanças não salvas. Sair mesmo assim?' : 'Tem certeza que deseja sair?')) return;
       const userId = currentUser?.id;
       try {
         await signOut();
